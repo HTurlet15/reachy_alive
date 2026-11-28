@@ -25,13 +25,15 @@ class MotionGenerator:
     and the generator keeps the breathing's clock: how long the robot has been
     resting is what tells the IdleManager when an idle move is due.
 
-    Everything plays where the head points. A move describes the head
-    relative to the robot's front; the generator turns each head pose by the
-    head's direction, and the body by the body's, so a yawn recorded facing
-    the front is played toward whoever the robot looks at. A proposal with a
-    direction turns the head there, easing in and out, until another one
-    does. When the head goes beyond the dead zone from the body, the body
+    Everything plays where the head points. A move describes the head in the
+    local frame, straight ahead and level; the head trajectory points each
+    head pose where the head looks (left or right, up or down), and the
+    generator turns the body by the body's yaw, so a yawn recorded facing the
+    front is played toward whoever the robot looks at. A proposal with a
+    LookAt gives the head a new target, which it reaches easing in and out.
+    When the head's target is beyond the dead zone from the body, the body
     starts turning there with it, more slowly: a glance turns the head alone.
+    The body only turns: it never tilts.
     """
 
     # A head turn beyond the dead zone brings the body along, this many times

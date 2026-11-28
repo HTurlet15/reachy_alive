@@ -98,7 +98,7 @@ class FaceGlanceReflex:
         """Return a proposal to turn the head toward yaw_rad."""
         return Proposal(
             source="face glance",
-            look_at=LookAt(yaw_rad=yaw_rad, duration_s=self.TURN_DURATION_S),
+            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=0.0, duration_s=self.TURN_DURATION_S),
         )
 
     def _head_direction_rad(self) -> float:
