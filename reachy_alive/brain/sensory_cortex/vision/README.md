@@ -14,6 +14,8 @@ One `VisionFeatures` 5 times a second:
   - `distance_m`: how far it is from the camera, estimated from its size;
   - `yaw_rad`: its angle from where the camera points, positive to the
     robot's left, computed with the camera's focal length.
+  - `pitch_rad`: its angle above or below where the camera points,
+    positive below, like the SDK's head pitch.
 - Like every sense: `perceived_at` and `robot_moving_itself`.
 
 No image: the sense finds the faces, detectors read them. Details in

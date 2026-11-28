@@ -79,7 +79,7 @@ class VisionSense(Sense):
     def seen_face(
         face: Face, image_width_px: int, image_height_px: int, focal_px: float
     ) -> SeenFace:
-        """Describe a face found by the face finder: where it is, how far, and at what angle.
+        """Describe a face found by the face finder: where it is, how far, and at what angles.
 
         Args:
             face: A face found by the face finder, in pixels.
@@ -98,4 +98,7 @@ class VisionSense(Sense):
             distance_m=focal_px * VisionSense.AVERAGE_FACE_WIDTH_M / width_px,
             # The same pinhole camera: an offset of focal_px from the center is 45°.
             yaw_rad=math.atan2(image_width_px / 2 - center_x_px, focal_px),
+            # Up and down too: the camera's pixels are square (its focal lengths
+            # differ by 0.2 %), so one focal length serves both ways.
+            pitch_rad=math.atan2(center_y_px - image_height_px / 2, focal_px),
         )

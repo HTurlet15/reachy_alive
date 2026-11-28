@@ -9,7 +9,7 @@ from reachy_alive.brain.brainstem.reflexes.face_glance_reflex import FaceGlanceR
 from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
 from reachy_alive.shared_state import CommandedPose, SharedState
 
-FACE_ON_THE_LEFT = SeenFace(x=-0.5, y=0.0, distance_m=1.0, yaw_rad=math.radians(15))
+FACE_ON_THE_LEFT = SeenFace(x=-0.5, y=0.0, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=0.0)
 
 
 def head_turned_by(yaw_rad):

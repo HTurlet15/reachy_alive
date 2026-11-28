@@ -17,12 +17,15 @@ class SeenFace:
         distance_m: Estimated distance from the camera, in meters.
         yaw_rad: Its angle from where the camera points, in radians:
             positive to the robot's left, like a Direction.
+        pitch_rad: Its angle above or below where the camera points, in
+            radians: positive below, like the SDK's head pitch.
     """
 
     x: float
     y: float
     distance_m: float
     yaw_rad: float
+    pitch_rad: float
 
 
 @dataclass(frozen=True)
