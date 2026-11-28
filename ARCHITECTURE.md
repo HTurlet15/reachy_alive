@@ -82,8 +82,8 @@ flowchart LR
 A **decision-maker** says what the robot should do. It never drives the
 robot.
 
-Each one builds a **`Proposal`**: a move to start, a direction to look at,
-or both. A proposal is an order for one tick: it is passed on, never stored.
+Each one builds a **`Proposal`**: a move to start, where to look
+(`LookAt`), or both. A proposal is an order for one tick: it is passed on, never stored.
 
 There are three today:
 
@@ -123,14 +123,14 @@ anything to the robot.
 - **A move:** it cuts it into poses, one per tick, then eases back to
   neutral from the last pose sent.
 - **Nothing to play:** the robot breathes.
-- **A direction:** the head turns there, easing in and out. A small turn
+- **Where to look** (`LookAt`): the head turns there, easing in and out. A small turn
   moves the head alone; a large one brings the body along, more slowly, so
   the head leads.
 
 It keeps what plays and since when, and where the head and the body point.
 A move is written facing the front; the generator turns every pose toward
-where the robot looks. Nothing proposes a direction yet, so the robot faces
-the front.
+where the robot looks. Until something proposes where to look, the robot
+faces the front.
 
 ## 4 · Send
 
@@ -229,9 +229,11 @@ what lets reflexes and deliberation join later without touching the rest.
   Today, `IdleManager`; later, reflexes and deliberation. The app's page
   proposes too, through its routes.
 - **Proposal**: what a decision-maker wants the robot to do, for one tick:
-  a move to start, a direction to look at, or both. Never stored.
-- **Direction**: where to look, and how long to take getting there. The
-  head turns there; the body follows if the turn is large.
+  a move to start, where to look, or both. Never stored.
+- **LookAt**: an order in a proposal: where to look, and how long to take
+  getting there. The head turns there; the body follows if the turn is
+  large. An order is named as an imperative (`LookAt`, `move_to_start`); the
+  state that follows it, as a noun.
 - **Command**: what the `MotionGenerator` returns for one tick, and the
   `RobotController` sends: a pose, and the sounds due.
 - **`SharedState`**: the facts any module may read at any time, such as

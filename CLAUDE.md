@@ -28,12 +28,12 @@ E (deliberation), F (arbitration).
   not a behavior. It runs when a decision-maker asks for it. A robot that
   tracks everyone by default reads as a security camera, not a creature.
 - **The robot faces a direction; everything plays toward it.** A
-  decision-maker proposes a `Direction` in its `Proposal`, once, like a
-  move to start; the `MotionGenerator` keeps where the head points and where the
-  body faces, and turns every pose by them, breathing, moves and the way
-  back alike. A glance turns the head alone; a large turn brings the body
-  along at once, slower, so the head leads. A direction is not a move: an
-  annoyed reflex must not end up complaining at the wall.
+  decision-maker proposes where to look (`LookAt`) in its `Proposal`, once,
+  like a move to start; the `MotionGenerator` keeps where the head points
+  and where the body faces, and turns every pose by them, breathing, moves
+  and the way back alike. A glance turns the head alone; a large turn brings
+  the body along at once, slower, so the head leads. Looking somewhere is
+  not a move: an annoyed reflex must not end up complaining at the wall.
 - **Volume and microphone stay in Reachy Mini Control.** They are robot-wide
   settings the daemon persists across apps; the app never changes them.
 - **One word: "move".** Code, routes and docs say "move", like the SDK; idle

@@ -69,8 +69,8 @@ class MotionGenerator:
         Args:
             now: This tick's time.monotonic() reading.
             proposal: An order for this tick only: the proposal the
-                ActionSelector chose (a move to start, a direction to face,
-                or both). None on most ticks: a move is still playing, or
+                ActionSelector chose (a move to start, where to look, or
+                both). None on most ticks: a move is still playing, or
                 nothing was proposed.
         """
         self._update_head_direction(now, proposal)
@@ -82,13 +82,13 @@ class MotionGenerator:
 
     def _update_head_direction(self, now: float, proposal: Proposal | None) -> None:
         """Start the turn proposed, if it is a new one, then move the head along its turn."""
-        direction = proposal.direction if proposal is not None else None
-        if direction is not None and direction.yaw_rad != self._head_turn.to_rad:
+        look_at = proposal.look_at if proposal is not None else None
+        if look_at is not None and look_at.yaw_rad != self._head_turn.to_rad:
             self._head_turn = Turn(
                 from_rad=self._current_head_direction_rad,
-                to_rad=direction.yaw_rad,
+                to_rad=look_at.yaw_rad,
                 started_at=now,
-                duration_s=direction.duration_s,
+                duration_s=look_at.duration_s,
             )
         self._current_head_direction_rad = self._head_turn.direction_at(now)
 

@@ -6,11 +6,14 @@ from reachy_alive.moves.base import Move
 
 
 @dataclass(frozen=True)
-class Direction:
-    """Where to look, and how long to take getting there.
+class LookAt:
+    """An order: look there, and take this long to get there.
+
+    An order, like move_to_start: the head follows it, and the
+    MotionGenerator keeps where the head points now.
 
     Attributes:
-        yaw_rad: The direction, left of the robot's front, in radians.
+        yaw_rad: Where to look, left of the robot's front, in radians.
         duration_s: How long the head takes to turn there; 0 turns it at
             once.
     """
@@ -31,10 +34,10 @@ class Proposal:
     Attributes:
         source: Who proposes it: "page", "idle", or "try-move" today.
         move_to_start: The move to start now, or None.
-        direction: The direction to face from now on, or None to keep
-            facing where the robot faces.
+        look_at: Where to look from now on, or None to keep looking where
+            the robot looks.
     """
 
     source: str
     move_to_start: Move | None = None
-    direction: Direction | None = None
+    look_at: LookAt | None = None

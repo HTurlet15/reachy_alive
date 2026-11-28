@@ -33,7 +33,7 @@ def test_it_looks_at_a_face_that_appears(state):
     proposal = FaceGlanceReflex(state).propose(now=1.1)
 
     assert proposal.move_to_start is None
-    assert proposal.direction.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
 def test_it_looks_once_while_the_face_stays(state):
@@ -55,7 +55,7 @@ def test_it_looks_again_at_a_face_that_comes_back(state):
 
     proposal = reflex.propose(now=6.1)
 
-    assert proposal.direction.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
 def test_the_angle_adds_to_where_the_head_already_points(state):
@@ -66,7 +66,7 @@ def test_the_angle_adds_to_where_the_head_already_points(state):
 
     proposal = FaceGlanceReflex(state).propose(now=1.1)
 
-    assert proposal.direction.yaw_rad == pytest.approx(math.radians(45))
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
 
 
 # Letting go
@@ -101,7 +101,7 @@ def test_once_interest_fades_the_head_comes_back_over_the_body(state):
 
     proposal = reflex.propose(now=1.0 + FaceGlanceReflex.HOLD_S)
 
-    assert proposal.direction.yaw_rad == pytest.approx(math.radians(10))
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(10))
 
 
 # A lost face
@@ -138,7 +138,7 @@ def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
 
     proposal = reflex.propose(now=2.6)
 
-    assert proposal.direction.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
 def test_a_face_that_comes_back_is_a_new_sign_of_interest(state):
