@@ -59,9 +59,9 @@ class MotionGenerator:
         # target is set only in _update_head_trajectory.
         self._head_trajectory = HeadTrajectory()
         # Where the body faces, in radians: 0 is the robot's front.
-        self._current_body_direction_rad = 0.0
-        # The body's last turn, over or not. Written only in _update_body_direction.
-        self._body_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
+        self._current_body_yaw_rad = 0.0
+        # The body's last turn, over or not. Written only in _update_body_yaw.
+        self._body_yaw_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
 
     def tick(self, now: float, proposal: Proposal | None) -> RobotCommand:
         """Return this tick's command: the current move, or breathing, where the head points.
@@ -74,7 +74,7 @@ class MotionGenerator:
                 nothing was proposed.
         """
         self._update_head_trajectory(now, proposal)
-        self._update_body_direction(now)
+        self._update_body_yaw(now)
         self._update_current_move(now, proposal)
         if self._current_move is None:
             return self._breathing_tick(now)
@@ -86,21 +86,21 @@ class MotionGenerator:
         if look_at is not None and self._head_trajectory.is_new_target(look_at):
             self._head_trajectory.set_target(look_at, now)
 
-    def _update_body_direction(self, now: float) -> None:
+    def _update_body_yaw(self, now: float) -> None:
         """Turn the body where the head goes, if beyond the dead zone; move it along its turn."""
         head_target_rad = self._head_trajectory.target_yaw_rad()
-        head_target_from_body_rad = head_target_rad - self._current_body_direction_rad
+        head_target_from_body_rad = head_target_rad - self._current_body_yaw_rad
         head_target_beyond_dead_zone = abs(head_target_from_body_rad) > np.deg2rad(
             self.BODY_FOLLOW_DEAD_ZONE_DEG
         )
-        if head_target_beyond_dead_zone and self._body_turn.to_rad != head_target_rad:
-            self._body_turn = Turn(
-                from_rad=self._current_body_direction_rad,
+        if head_target_beyond_dead_zone and self._body_yaw_turn.to_rad != head_target_rad:
+            self._body_yaw_turn = Turn(
+                from_rad=self._current_body_yaw_rad,
                 to_rad=head_target_rad,
                 started_at=now,
                 duration_s=self._head_trajectory.time_to_target_s() * self.BODY_SLOWER_THAN_HEAD,
             )
-        self._current_body_direction_rad = self._body_turn.direction_at(now)
+        self._current_body_yaw_rad = self._body_yaw_turn.direction_at(now)
 
     def _update_current_move(self, now: float, proposal: Proposal | None) -> None:
         """Start the move proposed, or keep the move playing, or move on from it."""
@@ -135,12 +135,12 @@ class MotionGenerator:
         last_pose_sent = self._shared_state.last_commanded_pose()
         body_yaw_sent = last_pose_sent.body_yaw
         if body_yaw_sent is None:
-            body_yaw_sent = self._current_body_direction_rad
+            body_yaw_sent = self._current_body_yaw_rad
         return ReturningToNeutral(
             (
                 self._head_trajectory.world_to_local(last_pose_sent.head, now),
                 last_pose_sent.antennas,
-                body_yaw_sent - self._current_body_direction_rad,
+                body_yaw_sent - self._current_body_yaw_rad,
             )
         )
 
@@ -175,7 +175,7 @@ class MotionGenerator:
         return RobotCommand(
             head=self._head_trajectory.local_to_world(head, now),
             antennas=antennas,
-            body_yaw=self._current_body_direction_rad,
+            body_yaw=self._current_body_yaw_rad,
         )
 
     def _move_tick(self, now: float) -> RobotCommand:
@@ -189,7 +189,7 @@ class MotionGenerator:
         return RobotCommand(
             head=self._head_trajectory.local_to_world(head, now),
             antennas=antennas,
-            body_yaw=self._current_body_direction_rad + body_yaw,
+            body_yaw=self._current_body_yaw_rad + body_yaw,
             sounds=tuple(sounds),
             from_move=True,
         )
