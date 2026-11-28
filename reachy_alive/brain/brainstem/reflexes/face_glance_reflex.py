@@ -83,33 +83,52 @@ class FaceGlanceReflex:
             return None
         self._looked_at_appearance_at = appeared_at
         self._looking = True
-        # The face's angle is measured from where the camera, in the head, pointed.
-        toward_face_rad = self._head_direction_rad() + face.yaw_rad
-        logger.info("A face appeared: looking at %.0f°", np.degrees(toward_face_rad))
-        return self._turn_to(toward_face_rad)
-
-    def _let_go(self) -> Proposal:
-        """Stop looking, and propose to bring the head back over the body."""
-        self._looking = False
-        logger.info("Letting go of the face")
-        return self._turn_to(self._body_direction_rad())
-
-    def _turn_to(self, yaw_rad: float) -> Proposal:
-        """Return a proposal to turn the head toward yaw_rad."""
+        # The face's angles are measured from where the camera, in the head, pointed.
+        head_yaw_rad, head_pitch_rad = self._head_direction_rad()
+        toward_face_yaw_rad = head_yaw_rad + face.yaw_rad
+        toward_face_pitch_rad = head_pitch_rad + face.pitch_rad
+        logger.info(
+            "A face appeared: looking at %.0f°, %.0f° below level",
+            np.degrees(toward_face_yaw_rad),
+            np.degrees(toward_face_pitch_rad),
+        )
         return Proposal(
             source="face glance",
-            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=0.0, duration_s=self.TURN_DURATION_S),
+            look_at=LookAt(
+                yaw_rad=toward_face_yaw_rad,
+                pitch_rad=toward_face_pitch_rad,
+                duration_s=self.TURN_DURATION_S,
+            ),
         )
 
-    def _head_direction_rad(self) -> float:
-        """Return where the head pointed in the last pose sent: 0 is the robot's front."""
+    def _let_go(self) -> Proposal:
+        """Stop looking, and propose to bring the head back over the body, level."""
+        self._looking = False
+        logger.info("Letting go of the face")
+        return Proposal(
+            source="face glance",
+            look_at=LookAt(
+                yaw_rad=self._body_yaw_rad(),
+                pitch_rad=0.0,
+                duration_s=self.TURN_DURATION_S,
+            ),
+        )
+
+    def _head_direction_rad(self) -> tuple[float, float]:
+        """Return where the head pointed in the last pose sent: yaw, then pitch.
+
+        Both 0 for straight ahead, level. The pose was tilted, then turned
+        (HeadTrajectory.local_to_world), so its yaw and pitch read back from it.
+        """
         last_pose_sent = self._shared_state.last_commanded_pose()
         if last_pose_sent is None:
-            return 0.0
+            return 0.0, 0.0
         head = last_pose_sent.head
-        return float(np.arctan2(head[1, 0], head[0, 0]))
+        yaw_rad = float(np.arctan2(head[1, 0], head[0, 0]))
+        pitch_rad = float(np.arcsin(-head[2, 0]))
+        return yaw_rad, pitch_rad
 
-    def _body_direction_rad(self) -> float:
+    def _body_yaw_rad(self) -> float:
         """Return where the body faced in the last pose sent: 0 is the robot's front."""
         last_pose_sent = self._shared_state.last_commanded_pose()
         if last_pose_sent is None or last_pose_sent.body_yaw is None:
