@@ -4,7 +4,7 @@ import logging
 
 import numpy as np
 
-from reachy_alive.brain.basal_ganglia.proposal import Direction, Proposal
+from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
 from reachy_alive.shared_state import SharedState
 
 logger = logging.getLogger(__name__)
@@ -98,7 +98,7 @@ class FaceGlanceReflex:
         """Return a proposal to turn the head toward yaw_rad."""
         return Proposal(
             source="face glance",
-            direction=Direction(yaw_rad=yaw_rad, duration_s=self.TURN_DURATION_S),
+            look_at=LookAt(yaw_rad=yaw_rad, duration_s=self.TURN_DURATION_S),
         )
 
     def _head_direction_rad(self) -> float:

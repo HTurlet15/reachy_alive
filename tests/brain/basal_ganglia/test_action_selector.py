@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.basal_ganglia.action_selector import ActionSelector
-from reachy_alive.brain.basal_ganglia.proposal import Direction, Proposal
+from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
 from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
@@ -204,7 +204,7 @@ def test_the_robot_rests_for_the_whole_delay_between_two_idle_moves(
 class AlwaysLooking:
     """A reflex that proposes looking left on every tick."""
 
-    PROPOSAL = Proposal(source="reflex", direction=Direction(yaw_rad=0.5, duration_s=1.0))
+    PROPOSAL = Proposal(source="reflex", look_at=LookAt(yaw_rad=0.5, duration_s=1.0))
 
     def propose(self, now):
         return self.PROPOSAL
