@@ -85,7 +85,7 @@ class MotionGenerator:
         look_at = proposal.look_at if proposal is not None else None
         if look_at is not None and look_at.yaw_rad != self._head_turn.to_rad:
             self._head_turn = Turn(
-                from_rad=self._current_head_direction_rad,
+                from_rad=self._head_turn.direction_at(now),
                 to_rad=look_at.yaw_rad,
                 started_at=now,
                 duration_s=look_at.duration_s,

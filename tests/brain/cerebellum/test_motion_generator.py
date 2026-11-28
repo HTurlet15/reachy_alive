@@ -121,9 +121,12 @@ def test_a_new_direction_mid_turn_starts_from_where_the_head_points():
         later_proposals={20: Proposal(source="test", look_at=look_right_in_1_s)},
     )
 
+    only_left = play(Proposal(source="test", look_at=look_left_in_1_s), until_s=2.0)
+
     yaws = [yaw_of(command.head) for command in commands]
     assert 0.0 < yaws[19] < LEFT
-    assert yaws[20] == pytest.approx(yaws[19])  # no jump
+    # On the tick of the new direction, the head is where the first turn had it.
+    assert yaws[20] == pytest.approx(yaw_of(only_left[20].head))
     assert yaws[70] == pytest.approx(-LEFT)
 
 
