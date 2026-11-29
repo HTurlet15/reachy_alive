@@ -88,9 +88,11 @@ class FaceGlanceReflex:
         toward_face_yaw_rad = head_yaw_rad + face.yaw_rad
         toward_face_pitch_rad = head_pitch_rad + face.pitch_rad
         logger.info(
-            "A face appeared: looking at %.0f°, %.0f° below level",
-            np.degrees(toward_face_yaw_rad),
-            np.degrees(toward_face_pitch_rad),
+            "A face appeared: looking %.0f° %s, %.0f° %s",
+            abs(np.degrees(toward_face_yaw_rad)),
+            "left" if toward_face_yaw_rad >= 0 else "right",
+            abs(np.degrees(toward_face_pitch_rad)),
+            "down" if toward_face_pitch_rad >= 0 else "up",
         )
         return Proposal(
             source="face glance",

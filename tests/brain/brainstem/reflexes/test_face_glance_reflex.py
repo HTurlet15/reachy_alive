@@ -1,5 +1,6 @@
 """Unit tests for FaceGlanceReflex: one glance per face that appears, then letting go."""
 
+import logging
 import math
 
 import numpy as np
@@ -97,6 +98,17 @@ def test_the_pitch_adds_to_where_the_head_already_points(state):
 
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
     assert proposal.look_at.pitch_rad == pytest.approx(math.radians(-10))
+
+
+def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
+    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-20))  # up and left
+    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
+
+    with caplog.at_level(logging.INFO):
+        FaceGlanceReflex(state).propose(now=1.1)
+
+    assert "looking 45° left, 10° up" in caplog.text
 
 
 # Letting go
