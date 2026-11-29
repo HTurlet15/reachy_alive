@@ -88,7 +88,7 @@ def test_a_move_is_played_where_the_head_points():
         assert command.body_yaw == pytest.approx(StillMove.BODY_YAW_RAD)
 
 
-def test_the_way_back_starts_from_the_last_pose_sent_without_a_jump():
+def test_the_way_back_starts_where_the_move_ended_without_a_jump():
     move = StillMove(duration=1.0)
     commands = play(Proposal(source="test", move_to_start=move, look_at=LOOK_LEFT))
 

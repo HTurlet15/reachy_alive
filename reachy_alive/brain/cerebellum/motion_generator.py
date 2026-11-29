@@ -20,8 +20,8 @@ class MotionGenerator:
     is the only one to write what is playing; the ActionSelector only asks
     whether a move is playing.
 
-    A move plays to its end, then eases back to neutral from the last pose
-    sent; until both are over, a move is playing. In between, the robot breathes,
+    A move plays to its end, then eases back to neutral from where it
+    ended; until both are over, a move is playing. In between, the robot breathes,
     and the generator keeps the breathing's clock: how long the robot has been
     breathing tells the IdleManager when an idle move is due.
 
@@ -119,32 +119,20 @@ class MotionGenerator:
 
         # 3. A move just ended: ease back to neutral from the last pose sent.
         if current is not None and not isinstance(current, ReturningToNeutral):
-            self._set_current_move(self._way_back(now), now)
+            self._set_current_move(self._way_back_from(current), now)
             return
 
         # 4. The way back is over, or nothing was playing: the robot breathes.
         self._current_move = None
 
-    def _way_back(self, now: float) -> ReturningToNeutral:
-        """Return the way back to neutral from the last pose sent.
+    @staticmethod
+    def _way_back_from(move: Move) -> ReturningToNeutral:
+        """Return the way back to neutral from where move ends.
 
-        The pose sent is in the world frame: it already includes where the
-        head points and where the body faces. The way back is a move like the
-        others, written in the local frame, straight ahead, so both
-        directions come off its start first; otherwise they would be added
-        twice, and the robot would jump on the first tick.
+        Both are written in the local frame, straight ahead: the way back is
+        pointed where the head looks like any move, so it starts without a jump.
         """
-        last_pose_sent = self._shared_state.last_commanded_pose()
-        body_yaw_sent = last_pose_sent.body_yaw
-        if body_yaw_sent is None:
-            body_yaw_sent = self._current_body_yaw_rad
-        return ReturningToNeutral(
-            (
-                self._head_trajectory.world_to_local(last_pose_sent.head, now),
-                last_pose_sent.antennas,
-                body_yaw_sent - self._current_body_yaw_rad,
-            )
-        )
+        return ReturningToNeutral(move.evaluate(move.duration))
 
     def _set_current_move(self, move: Move, now: float) -> None:
         """Make move the one cut into ticks from now."""

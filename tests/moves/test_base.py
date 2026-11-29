@@ -63,17 +63,18 @@ def test_every_move_ends_with_its_way_back_to_neutral(play, fake_reachy_mini):
     fake_reachy_mini.goto_target.assert_not_called()
 
 
-def test_the_way_back_starts_from_the_last_pose_sent(play):
+def test_the_way_back_starts_where_the_move_ends(play):
     class _TurnedAway(_SoundMove):
         def evaluate(self, t):
             return np.eye(4), [0.5, -0.5], 0.3 + t  # never the same pose twice
 
-    commands = play(_TurnedAway(SNEEZE))
+    move = _TurnedAway(SNEEZE)
+    commands = play(move)
 
     yaws = [command.body_yaw for command in commands]
     last_of_move = max(range(len(yaws)), key=lambda i: yaws[i])  # the yaw only grows
     first_of_return = commands[last_of_move + 1]
-    assert first_of_return.body_yaw == pytest.approx(yaws[last_of_move], abs=1e-3)
+    assert first_of_return.body_yaw == pytest.approx(0.3 + move.duration, abs=1e-3)
     np.testing.assert_allclose(first_of_return.antennas, [0.5, -0.5], atol=1e-3)
 
 

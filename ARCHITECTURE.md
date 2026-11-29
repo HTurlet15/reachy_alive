@@ -129,7 +129,7 @@ into one command per tick: a pose, and the sounds due. It never sends
 anything to the robot.
 
 - **A move:** it cuts it into poses, one per tick, then eases back to
-  neutral from the last pose sent.
+  neutral from where the move ended.
 - **Nothing to play:** the robot breathes.
 - **Where to look** (`LookAt`): the head turns there, easing in and out. A small turn
   moves the head alone; a large one brings the body along, more slowly, so

@@ -135,7 +135,7 @@ def test_a_sound_goes_out_once_on_the_first_tick_at_its_cue(fake_reachy_mini):
     fake_reachy_mini.media.play_sound.assert_called_once_with("/robot/sneeze.wav")
 
 
-def test_the_way_back_starts_from_the_last_pose_sent_and_ends_at_neutral(fake_reachy_mini):
+def test_the_way_back_starts_where_the_move_ended_and_ends_at_neutral(fake_reachy_mini):
     idle_manager = idle_proposing(StillMove(duration=0.1))
     loop = Loop(idle_manager, fake_reachy_mini)
     loop.tick(1.0)  # the move starts
