@@ -1,4 +1,4 @@
-"""The gaze: the robot looks at a face that just appeared, then lets go."""
+"""The gaze: the robot looks at a face, for as long as it shows interest."""
 
 import logging
 
@@ -18,19 +18,26 @@ class GazeManager:
     holds its attention, the ActionSelector plays no idle move.
 
     It reacts to each appearance once: a face that stays in view is not a
-    new one. Interest lasts HOLD_S after its last sign: a face appearing,
-    or someone speaking. A face lost is not a sign: it keeps looking where
-    the face was, and a face that comes back is looked at again. It only
-    proposes directions: the head turns toward the face, and the body
-    follows if the turn is large. Letting go brings the head back over the
-    body, which stays where it turned.
+    new one. Each sign of interest renews it for its own time, and interest
+    lasts until the latest one runs out: the face, FACE_HOLD_S after it was
+    last seen, but never more than FACE_INTEREST_MAX_S after it appeared;
+    speech, SPEECH_HOLD_S after it ended. So a lost face keeps it looking
+    where the face was for a while, and a face that comes back is looked at
+    again. Someone speaking while a face is in view brings its gaze back to
+    that face. It only proposes directions: the head turns toward the face,
+    and the body follows if the turn is large. Letting go brings the head
+    back over the body, which stays where it turned.
     """
 
     # How long the head takes to turn. Provisional: to check on the robot.
     TURN_DURATION_S = 1.0
-    # How long it keeps looking after the last sign of interest: the face
-    # appearing, or speech. Provisional: to check on the robot.
-    HOLD_S = 4.0
+    # How long a face keeps its interest once it is no longer seen.
+    FACE_HOLD_S = 4.0
+    # How long a silent face in view keeps its interest, since it appeared.
+    # Provisional, until habituation decides how long a face is worth looking at.
+    FACE_INTEREST_MAX_S = 10.0
+    # How long speech keeps the interest once it ended.
+    SPEECH_HOLD_S = 4.0
 
     def __init__(self, shared_state: SharedState) -> None:
         """Keep where the facts are read.
@@ -45,7 +52,7 @@ class GazeManager:
         self._looking = False
 
     def propose(self, now: float) -> Proposal | None:
-        """Propose to look at a face that just appeared, or to let go of it; otherwise None.
+        """Propose to look at a face, or to let go of it; otherwise None.
 
         Args:
             now: This tick's time.monotonic() reading.
@@ -57,11 +64,16 @@ class GazeManager:
         if appeared_at is not None and appeared_at != self._looked_at_appearance_at:
             return self._look_at_face(appeared_at)
 
-        # 2. It is looking: it lets go once interest faded.
+        # 2. Someone speaks while it no longer looks: it looks back at the face in view.
+        someone_speaks = self._shared_state.hearing.speaking_since() is not None
+        if appeared_at is not None and someone_speaks and not self._looking:
+            return self._look_at_face(appeared_at)
+
+        # 3. It is looking: it lets go once interest faded.
         if self._looking and self._interest_faded(now):
             return self._let_go()
 
-        # 3. Nothing new.
+        # 4. Nothing new.
         return None
 
     def holds_attention(self, now: float) -> bool:
@@ -73,22 +85,38 @@ class GazeManager:
         return self._looking and not self._interest_faded(now)
 
     def _interest_faded(self, now: float) -> bool:
-        """Return whether HOLD_S went by since the last sign of interest."""
-        return now - self._last_sign_of_interest_at(now) >= self.HOLD_S
+        """Return whether no sign holds the interest any more: neither the face nor speech."""
+        return not (self._face_holds_interest(now) or self._speech_holds_interest(now))
 
-    def _last_sign_of_interest_at(self, now: float) -> float:
-        """Return when interest last showed: now while someone speaks, else the latest sign.
+    def _face_holds_interest(self, now: float) -> bool:
+        """Return whether the face still holds the interest.
 
-        The signs: the face appearing, and the last speech ending. Speech counts
-        whoever speaks: the robot can't tell whether it comes from the face.
+        While it is in view, and FACE_HOLD_S after it was last seen; never
+        more than FACE_INTEREST_MAX_S after it appeared.
+        """
+        if now - self._looked_at_appearance_at >= self.FACE_INTEREST_MAX_S:
+            return False
+        vision = self._shared_state.vision
+        face_in_view = vision.face_seen_since() is not None
+        if face_in_view:
+            return True
+        last_seen_at = max(self._looked_at_appearance_at, vision.last_face_lost_at() or 0.0)
+        return now - last_seen_at < self.FACE_HOLD_S
+
+    def _speech_holds_interest(self, now: float) -> bool:
+        """Return whether speech still holds the interest.
+
+        While someone speaks, and SPEECH_HOLD_S after. Speech counts whoever
+        speaks: the robot can't tell whether it comes from the face.
         """
         hearing = self._shared_state.hearing
-        if hearing.speaking_since() is not None:
-            return now
+        someone_speaks = hearing.speaking_since() is not None
+        if someone_speaks:
+            return True
         last_speech_ended_at = hearing.last_speech_ended_at()
         if last_speech_ended_at is None:
-            return self._looked_at_appearance_at
-        return max(self._looked_at_appearance_at, last_speech_ended_at)
+            return False
+        return now - last_speech_ended_at < self.SPEECH_HOLD_S
 
     def _look_at_face(self, appeared_at: float) -> Proposal | None:
         """Start looking at the face in view, and propose its direction."""
@@ -102,7 +130,7 @@ class GazeManager:
         toward_face_yaw_rad = head_yaw_rad + face.yaw_rad
         toward_face_pitch_rad = head_pitch_rad + face.pitch_rad
         logger.info(
-            "A face appeared: looking %.0f° %s, %.0f° %s",
+            "Face in view: looking %.0f° %s, %.0f° %s",
             abs(np.degrees(toward_face_yaw_rad)),
             "left" if toward_face_yaw_rad >= 0 else "right",
             abs(np.degrees(toward_face_pitch_rad)),

@@ -1,4 +1,4 @@
-"""Unit tests for GazeManager: one glance per face that appears, then letting go."""
+"""Unit tests for GazeManager: looking at a face, for as long as it shows interest."""
 
 import logging
 import math
@@ -62,10 +62,10 @@ def test_it_looks_again_at_a_face_that_comes_back(state):
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
     gaze.propose(now=1.1)
     state.vision.record_face_lost(2.0)
-    gaze.propose(now=1.0 + GazeManager.HOLD_S)  # lets go
-    state.vision.record_face_appeared(6.0, FACE_ON_THE_LEFT)
+    gaze.propose(now=2.0 + GazeManager.FACE_HOLD_S)  # lets go
+    state.vision.record_face_appeared(7.0, FACE_ON_THE_LEFT)
 
-    proposal = gaze.propose(now=6.1)
+    proposal = gaze.propose(now=7.1)
 
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
@@ -131,38 +131,52 @@ def looking_at_a_face(state):
     return gaze
 
 
-def test_it_keeps_looking_while_interest_lasts(state):
+SILENT_FACE_DONE_AT = 1.0 + GazeManager.FACE_INTEREST_MAX_S
+
+
+# A silent face in view
+
+
+def test_it_keeps_looking_at_a_silent_face_in_view_for_face_interest_max_s(state):
     gaze = looking_at_a_face(state)
 
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S - 0.1) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT - 0.1) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None
 
 
 def test_once_interest_fades_the_head_comes_back_over_the_body(state):
     gaze = looking_at_a_face(state)
     sent_with_body_at(state, math.radians(10))
 
-    proposal = gaze.propose(now=1.0 + GazeManager.HOLD_S)
+    proposal = gaze.propose(now=SILENT_FACE_DONE_AT)
 
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(10))
     assert proposal.look_at.pitch_rad == 0.0  # level again
 
 
+def test_after_letting_go_it_does_not_look_again_at_the_same_silent_face(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
+
+
 # A lost face
 
 
-def test_a_lost_face_does_not_end_the_glance(state):
+def test_a_lost_face_keeps_it_looking_where_the_face_was_for_face_hold_s(state):
     gaze = looking_at_a_face(state)
     state.vision.record_face_lost(1.5)
 
-    assert gaze.propose(now=1.6) is None
+    assert gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S - 0.1) is None
+    assert gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S) is not None
 
 
-def test_a_lost_face_with_nobody_speaking_lets_go_once_interest_faded(state):
+def test_a_face_lost_late_still_lets_go_face_interest_max_s_after_it_appeared(state):
     gaze = looking_at_a_face(state)
-    state.vision.record_face_lost(1.5)
-    gaze.propose(now=1.6)
+    state.vision.record_face_lost(SILENT_FACE_DONE_AT - 1.0)
 
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S) is not None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None
 
 
 def test_it_keeps_looking_where_a_lost_face_was_while_someone_speaks(state):
@@ -170,7 +184,7 @@ def test_it_keeps_looking_where_a_lost_face_was_while_someone_speaks(state):
     state.hearing.record_speaking_since(1.2)
     state.vision.record_face_lost(1.5)
 
-    assert gaze.propose(now=1.0 + 2 * GazeManager.HOLD_S) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
 
 
 def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
@@ -184,48 +198,63 @@ def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
-def test_a_face_that_comes_back_is_a_new_sign_of_interest(state):
+def test_a_face_that_comes_back_counts_from_its_new_appearance(state):
     gaze = looking_at_a_face(state)
     state.vision.record_face_lost(1.5)
     state.vision.record_face_appeared(2.5, FACE_ON_THE_LEFT)
     gaze.propose(now=2.6)
 
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S) is None  # not since 1.0
-    assert gaze.propose(now=2.5 + GazeManager.HOLD_S) is not None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is None  # not since 1.0
+    assert gaze.propose(now=2.5 + GazeManager.FACE_INTEREST_MAX_S) is not None
 
 
-def test_after_letting_go_it_does_not_look_again_at_the_same_face(state):
-    gaze = looking_at_a_face(state)
-    gaze.propose(now=1.0 + GazeManager.HOLD_S)  # lets go; the face stays
-
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S + 0.1) is None
-
-
-# Speech keeps the interest
+# Speech
 
 
 def test_it_keeps_looking_while_someone_speaks(state):
     gaze = looking_at_a_face(state)
     state.hearing.record_speaking_since(2.0)
 
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S + 5.0) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
 
 
-def test_it_lets_go_hold_s_after_the_speech_ends(state):
+def test_it_lets_go_speech_hold_s_after_the_speech_ends(state):
     gaze = looking_at_a_face(state)
     state.hearing.record_speaking_since(2.0)
-    state.hearing.record_speech_ended(3.0)
+    state.hearing.record_speech_ended(SILENT_FACE_DONE_AT)
 
-    assert gaze.propose(now=3.0 + GazeManager.HOLD_S - 0.1) is None
-    assert gaze.propose(now=3.0 + GazeManager.HOLD_S) is not None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + GazeManager.SPEECH_HOLD_S - 0.1) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + GazeManager.SPEECH_HOLD_S) is not None
 
 
-def test_speech_that_ended_before_the_face_appeared_does_not_count(state):
-    state.hearing.record_speech_ended(0.5)
+def test_someone_speaking_brings_the_gaze_back_to_the_face_in_view(state):
     gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+    state.hearing.record_speaking_since(SILENT_FACE_DONE_AT + 3.0)
 
-    assert gaze.propose(now=0.5 + GazeManager.HOLD_S + 0.1) is None  # counts from 1.0
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S) is not None
+    proposal = gaze.propose(now=SILENT_FACE_DONE_AT + 3.1)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+
+
+def test_after_speech_brought_it_back_it_lets_go_speech_hold_s_after_the_speech(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+    state.hearing.record_speaking_since(20.0)
+    gaze.propose(now=20.1)  # looks back
+    state.hearing.record_speech_ended(21.0)
+
+    assert gaze.propose(now=21.0 + GazeManager.SPEECH_HOLD_S - 0.1) is None
+    assert gaze.propose(now=21.0 + GazeManager.SPEECH_HOLD_S) is not None
+
+
+def test_speech_without_a_face_in_view_brings_nothing_back(state):
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(1.5)
+    gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S)  # lets go
+    state.hearing.record_speaking_since(10.0)
+
+    assert gaze.propose(now=10.1) is None
 
 
 # Attention
@@ -238,17 +267,17 @@ def test_nobody_holds_its_attention_before_a_face(state):
 def test_a_face_it_looks_at_holds_its_attention_while_interest_lasts(state):
     gaze = looking_at_a_face(state)
 
-    assert gaze.holds_attention(now=1.0 + GazeManager.HOLD_S - 0.1)
+    assert gaze.holds_attention(now=SILENT_FACE_DONE_AT - 0.1)
 
 
 def test_attention_is_released_once_interest_faded(state):
     gaze = looking_at_a_face(state)
 
-    assert not gaze.holds_attention(now=1.0 + GazeManager.HOLD_S)
+    assert not gaze.holds_attention(now=SILENT_FACE_DONE_AT)
 
 
 def test_asking_about_attention_changes_nothing(state):
     gaze = looking_at_a_face(state)
-    gaze.holds_attention(now=1.0 + GazeManager.HOLD_S)  # interest faded, but it only asks
+    gaze.holds_attention(now=SILENT_FACE_DONE_AT)  # interest faded, but it only asks
 
-    assert gaze.propose(now=1.0 + GazeManager.HOLD_S) is not None  # still lets go
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None  # still lets go
