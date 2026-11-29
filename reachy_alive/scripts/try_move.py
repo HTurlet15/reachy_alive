@@ -62,8 +62,8 @@ class _NoIdleMoves:
 class _StopAfterTheMove(MotionGenerator):
     """A MotionGenerator that stops the loop once the move and its way back are over."""
 
-    def __init__(self, shared_state: SharedState, stop_event: threading.Event) -> None:
-        super().__init__(shared_state)
+    def __init__(self, stop_event: threading.Event) -> None:
+        super().__init__()
         self._stop_event = stop_event
         self._move_seen = False
 
@@ -106,7 +106,7 @@ def main() -> None:
         requests: queue.Queue = queue.Queue()
         requests.put(Proposal(source="try-move", move_to_start=move))
         stop_event = threading.Event()
-        motion_generator = _StopAfterTheMove(shared_state, stop_event)
+        motion_generator = _StopAfterTheMove(stop_event)
         # Nothing is perceived here: the gaze never looks anywhere.
         selector = ActionSelector(
             ReflexManager([]),

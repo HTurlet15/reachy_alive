@@ -7,7 +7,6 @@ from reachy_alive.brain.cerebellum.breathing import get_breathing_pose
 from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
 from reachy_alive.brain.cerebellum.turn import Turn
 from reachy_alive.moves.base import Move, ReturningToNeutral, SoundCue
-from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.commands import RobotCommand
 
 
@@ -41,14 +40,8 @@ class MotionGenerator:
     BODY_FOLLOW_DEAD_ZONE_DEG = 30.0
     BODY_SLOWER_THAN_HEAD = 1.5
 
-    def __init__(self, shared_state: SharedState) -> None:
-        """Keep where the way back to neutral starts from.
-
-        Args:
-            shared_state: Read the last pose sent, where each way back to
-                neutral starts.
-        """
-        self._shared_state = shared_state
+    def __init__(self) -> None:
+        """Start breathing, straight ahead and level."""
         # What is playing, and since when: None while the robot breathes.
         # Written only in _update_current_move. The start time is read only
         # while a move plays.

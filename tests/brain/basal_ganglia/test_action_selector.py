@@ -64,7 +64,7 @@ class Loop:
     ) -> None:
         self.state = state or SharedState()
         self.requests = requests or queue.Queue()
-        self.generator = MotionGenerator(self.state)
+        self.generator = MotionGenerator()
         self.selector = ActionSelector(
             ReflexManager(reflexes or []),
             gaze or Gaze(),
