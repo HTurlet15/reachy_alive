@@ -18,7 +18,7 @@ class IdleManager:
     time. Idle moves come at random intervals, within the range set in SharedState. Each delay is
     drawn as soon as it starts running: a new range applies from the next
     idle move on. It reads no clock: the ActionSelector tells it how long the
-    robot has been resting, as the MotionGenerator counts it.
+    robot has been idle.
     """
 
     def __init__(self, idle_moves: list[Move], shared_state: SharedState) -> None:
@@ -33,12 +33,12 @@ class IdleManager:
         # Drawn on the first tick, then again after each idle move.
         self._delay_s: float | None = None
 
-    def propose(self, resting_for_s: float) -> Proposal | None:
+    def propose(self, idle_for_s: float) -> Proposal | None:
         """Propose an idle move if one is due now.
 
         Args:
-            resting_for_s: How long the robot has been resting, since its
-                last move ended.
+            idle_for_s: How long the robot has been idle: breathing since its
+                last move ended, with nobody holding its attention.
 
         Returns:
             A proposal to start a random idle move once the delay has run
@@ -47,7 +47,7 @@ class IdleManager:
         if self._delay_s is None:
             self._delay_s = random.uniform(*self._shared_state.idle_move_interval_range_s())
 
-        if resting_for_s < self._delay_s:
+        if idle_for_s < self._delay_s:
             return None
 
         self._delay_s = None

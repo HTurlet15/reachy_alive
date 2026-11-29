@@ -1,5 +1,6 @@
 """Unit tests for ActionSelector, with still moves on a simulated clock."""
 
+import math
 import queue
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -9,9 +10,11 @@ import pytest
 
 from reachy_alive.brain.basal_ganglia.action_selector import ActionSelector
 from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
+from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
 from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
 from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.robot_controller import RobotController
@@ -23,15 +26,19 @@ SNEEZE = Path("/local/sneeze.wav")
 class Gaze:
     """A GazeManager that proposes ``proposal`` on every tick, and may hold attention."""
 
-    def __init__(self, proposal=None, holds_attention=False) -> None:
+    def __init__(self, proposal=None, holds_attention=False, unattended_for_s=math.inf) -> None:
         self.proposal = proposal
         self.attention = holds_attention
+        self.unattended_s = unattended_for_s
 
     def propose(self, now):
         return self.proposal
 
     def holds_attention(self, now):
         return self.attention
+
+    def unattended_for_s(self, now):
+        return self.unattended_s
 
 
 def idle_proposing(move):
@@ -278,3 +285,38 @@ def test_the_idle_move_comes_once_attention_is_released(fake_reachy_mini):
     gaze.attention = False
 
     assert loop.selector.choose(now=1.02).source == "idle"
+
+
+def test_the_idle_move_waits_its_delay_after_attention_too(fake_reachy_mini):
+    # Breathing for long, but someone held its attention until 2 s ago.
+    state = SharedState()
+    state.set_idle_move_interval_range_s(5.0, 5.0)
+    gaze = Gaze(unattended_for_s=2.0)
+    loop = Loop(IdleManager([StillMove()], state), fake_reachy_mini, state=state, gaze=gaze)
+    loop.ticks(0.0, 10.0)  # 10 s of breathing, no idle move: only 2 s unattended
+
+    gaze.unattended_s = 5.0
+
+    assert loop.selector.choose(now=10.0).source == "idle"
+
+
+def test_no_idle_move_right_after_the_gaze_lets_go(fake_reachy_mini):
+    # Seen on the robot: an idle move started 20 ms after each let-go, head still turning.
+    state = SharedState()
+    state.set_idle_move_interval_range_s(5.0, 5.0)
+    face = SeenFace(x=0.0, y=0.0, distance_m=1.0, yaw_rad=0.3, pitch_rad=0.0)
+    loop = Loop(
+        IdleManager([StillMove()], state), fake_reachy_mini, state=state, gaze=GazeManager(state)
+    )
+    loop.ticks(0.0, 20.0)  # 20 s of breathing: an idle move plays at 5 s, then the robot rests
+    state.vision.record_face_appeared(20.0, face)
+    let_go_at = 20.0 + GazeManager.FACE_INTEREST_MAX_S
+
+    commands = loop.ticks(20.0, let_go_at + 6.0)
+    first_move_after = next(
+        round(20.0 + i * 0.02, 2)
+        for i, (before, after) in enumerate(zip(commands, commands[1:], strict=False), start=1)
+        if after.from_move and not before.from_move
+    )
+
+    assert first_move_after == pytest.approx(let_go_at + 5.0, abs=0.05)  # within a tick or two

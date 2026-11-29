@@ -281,3 +281,20 @@ def test_asking_about_attention_changes_nothing(state):
     gaze.holds_attention(now=SILENT_FACE_DONE_AT)  # interest faded, but it only asks
 
     assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None  # still lets go
+
+
+def test_nobody_has_held_its_attention_before_a_face(state):
+    assert GazeManager(state).unattended_for_s(now=1.0) == math.inf
+
+
+def test_it_is_never_unattended_while_someone_holds_its_attention(state):
+    gaze = looking_at_a_face(state)
+
+    assert gaze.unattended_for_s(now=SILENT_FACE_DONE_AT - 0.1) == 0.0
+
+
+def test_it_counts_unattended_time_from_when_it_let_go(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go
+
+    assert gaze.unattended_for_s(now=SILENT_FACE_DONE_AT + 3.0) == pytest.approx(3.0)
