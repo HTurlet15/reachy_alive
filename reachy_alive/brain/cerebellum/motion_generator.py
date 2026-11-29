@@ -18,10 +18,10 @@ class MotionGenerator:
     with a move to start, on one tick only, like pressing play on a remote;
     the generator then keeps what is playing, and since when, until it ends. It
     is the only one to write what is playing; the ActionSelector only asks
-    whether it is busy.
+    whether a move is playing.
 
     A move plays to its end, then eases back to neutral from the last pose
-    sent; until both are over, it is busy. In between, the robot breathes,
+    sent; until both are over, a move is playing. In between, the robot breathes,
     and the generator keeps the breathing's clock: how long the robot has been
     breathing tells the IdleManager when an idle move is due.
 
@@ -155,7 +155,7 @@ class MotionGenerator:
         # Every move ends at neutral, where breathing starts.
         self._breathing_started_at = None
 
-    def is_busy(self, now: float) -> bool:
+    def is_move_playing(self, now: float) -> bool:
         """Return whether a move, or its way back to neutral, is still to play."""
         current = self._current_move
         if current is None:

@@ -112,14 +112,13 @@ Deliberation will propose the same way.
 The **`ActionSelector`** (`brain/basal_ganglia/`) picks one proposal per
 tick, or none:
 
-- while the `MotionGenerator` is busy, with a move or its way back to
-  neutral, it picks nothing;
+- while a move or its way back to neutral is playing, it picks nothing;
 - otherwise, it picks by priority: a reflex first, then the page, then the
   gaze, then `IdleManager`, which it doesn't ask while someone holds the
   robot's attention.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
-two questions: is it busy, and how long has the robot been breathing. With
+two questions: is a move playing, and how long has the robot been breathing. With
 how long nobody has held the gaze's attention, that tells how long the robot
 has been idle, which `IdleManager` needs.
 
