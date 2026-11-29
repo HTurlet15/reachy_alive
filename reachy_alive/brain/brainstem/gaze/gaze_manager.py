@@ -13,6 +13,10 @@ logger = logging.getLogger(__name__)
 class GazeManager:
     """Looks at a face when it appears, and lets go once interest fades.
 
+    A continuous behaviour: the ActionSelector asks it on every tick the robot
+    is free, and it proposes only when where to look changes. While someone
+    holds its attention, the ActionSelector plays no idle move.
+
     It reacts to each appearance once: a face that stays in view is not a
     new one. Interest lasts HOLD_S after its last sign: a face appearing,
     or someone speaking. A face lost is not a sign: it keeps looking where
@@ -54,13 +58,23 @@ class GazeManager:
             return self._look_at_face(appeared_at)
 
         # 2. It is looking: it lets go once interest faded.
-        if self._looking:
-            interest_faded = now - self._last_sign_of_interest_at(now) >= self.HOLD_S
-            if interest_faded:
-                return self._let_go()
+        if self._looking and self._interest_faded(now):
+            return self._let_go()
 
         # 3. Nothing new.
         return None
+
+    def holds_attention(self, now: float) -> bool:
+        """Return whether someone holds the robot's attention: it looks at them, still interested.
+
+        Args:
+            now: This tick's time.monotonic() reading.
+        """
+        return self._looking and not self._interest_faded(now)
+
+    def _interest_faded(self, now: float) -> bool:
+        """Return whether HOLD_S went by since the last sign of interest."""
+        return now - self._last_sign_of_interest_at(now) >= self.HOLD_S
 
     def _last_sign_of_interest_at(self, now: float) -> float:
         """Return when interest last showed: now while someone speaks, else the latest sign.

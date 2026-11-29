@@ -4,6 +4,7 @@ import logging
 import queue
 
 from reachy_alive.brain.basal_ganglia.proposal import Proposal
+from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
 from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
@@ -16,15 +17,17 @@ class ActionSelector:
 
     A move plays to its end, then eases back to neutral. Only then is the
     next move chosen: a reflex wins over a move requested from the app's page,
-    which wins over an idle move; if several requests arrived meanwhile, only
-    the latest plays.
+    which wins over where the gaze looks, which wins over an idle move; if
+    several requests arrived meanwhile, only the latest plays.
     When there is no move to play, the robot breathes; how long it has been
-    breathing is what tells IdleManager whether an idle move is due.
+    breathing is what tells IdleManager whether an idle move is due. No idle
+    move plays while someone holds the gaze's attention.
     """
 
     def __init__(
         self,
         reflex_manager: ReflexManager,
+        gaze_manager: GazeManager,
         idle_manager: IdleManager,
         move_requests: queue.Queue,
         motion_generator: MotionGenerator,
@@ -33,12 +36,15 @@ class ActionSelector:
 
         Args:
             reflex_manager: Proposes what a reflex reacts with, if any.
+            gaze_manager: Proposes where to look when it changes, and tells
+                whether someone holds the robot's attention.
             idle_manager: Proposes an idle move now and then.
             move_requests: The app's page's proposals, in the order clicked.
             motion_generator: Asked whether it is busy, and how long the robot has
                 been resting. The selector never plays a move itself.
         """
         self._reflex_manager = reflex_manager
+        self._gaze_manager = gaze_manager
         self._idle_manager = idle_manager
         self._move_requests = move_requests
         self._motion_generator = motion_generator
@@ -69,7 +75,15 @@ class ActionSelector:
             logger.info("Playing %s (requested)", proposal.move_to_start.name)
             return proposal
 
-        # 4. The robot has rested long enough: an idle move, otherwise None to breathe.
+        # 4. The gaze looks somewhere else.
+        proposal = self._gaze_manager.propose(now)
+        if proposal is not None:
+            return proposal
+
+        # 5. Nobody holds the robot's attention, and it has rested long enough:
+        # an idle move, otherwise return None because nothing to do.
+        if self._gaze_manager.holds_attention(now):
+            return None
         return self._idle_manager.propose(self._motion_generator.resting_for_s(now))
 
     def _latest_page_proposal(self) -> Proposal | None:

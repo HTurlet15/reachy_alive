@@ -226,3 +226,29 @@ def test_speech_that_ended_before_the_face_appeared_does_not_count(state):
 
     assert gaze.propose(now=0.5 + GazeManager.HOLD_S + 0.1) is None  # counts from 1.0
     assert gaze.propose(now=1.0 + GazeManager.HOLD_S) is not None
+
+
+# Attention
+
+
+def test_nobody_holds_its_attention_before_a_face(state):
+    assert not GazeManager(state).holds_attention(now=1.0)
+
+
+def test_a_face_it_looks_at_holds_its_attention_while_interest_lasts(state):
+    gaze = looking_at_a_face(state)
+
+    assert gaze.holds_attention(now=1.0 + GazeManager.HOLD_S - 0.1)
+
+
+def test_attention_is_released_once_interest_faded(state):
+    gaze = looking_at_a_face(state)
+
+    assert not gaze.holds_attention(now=1.0 + GazeManager.HOLD_S)
+
+
+def test_asking_about_attention_changes_nothing(state):
+    gaze = looking_at_a_face(state)
+    gaze.holds_attention(now=1.0 + GazeManager.HOLD_S)  # interest faded, but it only asks
+
+    assert gaze.propose(now=1.0 + GazeManager.HOLD_S) is not None  # still lets go

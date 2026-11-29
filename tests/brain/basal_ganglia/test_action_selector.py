@@ -20,6 +20,20 @@ from tests.conftest import SoundsAtOnce, StillMove
 SNEEZE = Path("/local/sneeze.wav")
 
 
+class Gaze:
+    """A GazeManager that proposes ``proposal`` on every tick, and may hold attention."""
+
+    def __init__(self, proposal=None, holds_attention=False) -> None:
+        self.proposal = proposal
+        self.attention = holds_attention
+
+    def propose(self, now):
+        return self.proposal
+
+    def holds_attention(self, now):
+        return self.attention
+
+
 def idle_proposing(move):
     """An IdleManager that proposes ``move`` (None: nothing) on every tick."""
     idle_manager = MagicMock()
@@ -33,13 +47,23 @@ class Loop:
     """Runs a selector tick by tick, sending each command to a fake robot."""
 
     def __init__(
-        self, idle_manager, fake_reachy_mini, requests=None, state=None, reflexes=None
+        self,
+        idle_manager,
+        fake_reachy_mini,
+        requests=None,
+        state=None,
+        reflexes=None,
+        gaze=None,
     ) -> None:
         self.state = state or SharedState()
         self.requests = requests or queue.Queue()
         self.generator = MotionGenerator(self.state)
         self.selector = ActionSelector(
-            ReflexManager(reflexes or []), idle_manager, self.requests, self.generator
+            ReflexManager(reflexes or []),
+            gaze or Gaze(),
+            idle_manager,
+            self.requests,
+            self.generator,
         )
         sounds = SoundsAtOnce(fake_reachy_mini, {SNEEZE: "/robot/sneeze.wav"})
         self.controller = RobotController(self.selector, self.generator, sounds)
@@ -215,3 +239,42 @@ def test_a_reflex_wins_over_a_move_requested_from_the_page(fake_reachy_mini):
     loop.requests.put(Proposal(source="page", move_to_start=StillMove()))
 
     assert loop.selector.choose(now=1.0) is AlwaysLooking.PROPOSAL
+
+
+# The gaze
+
+LOOK_LEFT = Proposal(source="gaze", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0))
+
+
+def test_where_the_gaze_looks_wins_over_an_idle_move(fake_reachy_mini):
+    idle_manager = idle_proposing(StillMove())
+    loop = Loop(idle_manager, fake_reachy_mini, gaze=Gaze(LOOK_LEFT))
+
+    assert loop.selector.choose(now=1.0) is LOOK_LEFT
+    idle_manager.propose.assert_not_called()
+
+
+def test_a_move_requested_from_the_page_wins_over_the_gaze(fake_reachy_mini):
+    requested = Proposal(source="page", move_to_start=StillMove())
+    loop = Loop(idle_proposing(None), fake_reachy_mini, gaze=Gaze(LOOK_LEFT))
+    loop.requests.put(requested)
+
+    assert loop.selector.choose(now=1.0) is requested
+
+
+def test_no_idle_move_while_someone_holds_the_robot_s_attention(fake_reachy_mini):
+    idle_manager = idle_proposing(StillMove())
+    loop = Loop(idle_manager, fake_reachy_mini, gaze=Gaze(holds_attention=True))
+
+    assert loop.selector.choose(now=1.0) is None
+    idle_manager.propose.assert_not_called()
+
+
+def test_the_idle_move_comes_once_attention_is_released(fake_reachy_mini):
+    gaze = Gaze(holds_attention=True)
+    loop = Loop(idle_proposing(StillMove()), fake_reachy_mini, gaze=gaze)
+    loop.selector.choose(now=1.0)
+
+    gaze.attention = False
+
+    assert loop.selector.choose(now=1.02).source == "idle"
