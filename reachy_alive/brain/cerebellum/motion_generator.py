@@ -4,6 +4,7 @@ import numpy as np
 
 from reachy_alive.brain.basal_ganglia.proposal import Proposal
 from reachy_alive.brain.brainstem.breathing import get_breathing_pose
+from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
 from reachy_alive.brain.cerebellum.turn import Turn
 from reachy_alive.moves.base import Move, ReturningToNeutral, SoundCue
 from reachy_alive.shared_state import SharedState
@@ -24,13 +25,15 @@ class MotionGenerator:
     and the generator keeps the breathing's clock: how long the robot has been
     resting is what tells the IdleManager when an idle move is due.
 
-    Everything plays where the head points. A move describes the head
-    relative to the robot's front; the generator turns each head pose by the
-    head's direction, and the body by the body's, so a yawn recorded facing
-    the front is played toward whoever the robot looks at. A proposal with a
-    direction turns the head there, easing in and out, until another one
-    does. When the head goes beyond the dead zone from the body, the body
+    Everything plays where the head points. A move describes the head in the
+    local frame, straight ahead and level; the head trajectory points each
+    head pose where the head looks (left or right, up or down), and the
+    generator turns the body by the body's yaw, so a yawn recorded facing the
+    front is played toward whoever the robot looks at. A proposal with a
+    LookAt gives the head a new target, which it reaches easing in and out.
+    When the head's target is beyond the dead zone from the body, the body
     starts turning there with it, more slowly: a glance turns the head alone.
+    The body only turns: it never tilts.
     """
 
     # A head turn beyond the dead zone brings the body along, this many times
@@ -54,14 +57,13 @@ class MotionGenerator:
         self._cues_left: list[SoundCue] = []
         # When the current stretch of breathing began; None until the next tick.
         self._breathing_started_at: float | None = None
-        # Where the head points and where the body faces, in radians: 0 is
-        # the robot's front.
-        self._current_head_direction_rad = 0.0
-        self._current_body_direction_rad = 0.0
-        # The head's and the body's last turns, over or not. Each is written
-        # only in its own _update_*_direction.
-        self._head_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
-        self._body_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
+        # Where the head points at each moment, and where it is going. Its
+        # target is set only in _update_head_trajectory.
+        self._head_trajectory = HeadTrajectory()
+        # Where the body faces, in radians: 0 is the robot's front.
+        self._current_body_yaw_rad = 0.0
+        # The body's last turn, over or not. Written only in _update_body_yaw.
+        self._body_yaw_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
 
     def tick(self, now: float, proposal: Proposal | None) -> RobotCommand:
         """Return this tick's command: the current move, or breathing, where the head points.
@@ -73,39 +75,34 @@ class MotionGenerator:
                 both). None on most ticks: a move is still playing, or
                 nothing was proposed.
         """
-        self._update_head_direction(now, proposal)
-        self._update_body_direction(now)
+        self._update_head_trajectory(now, proposal)
+        self._update_body_yaw(now)
         self._update_current_move(now, proposal)
         if self._current_move is None:
             return self._breathing_tick(now)
         return self._move_tick(now)
 
-    def _update_head_direction(self, now: float, proposal: Proposal | None) -> None:
-        """Start the turn proposed, if it is a new one, then move the head along its turn."""
+    def _update_head_trajectory(self, now: float, proposal: Proposal | None) -> None:
+        """Give the head a new target, if one was proposed."""
         look_at = proposal.look_at if proposal is not None else None
-        if look_at is not None and look_at.yaw_rad != self._head_turn.to_rad:
-            self._head_turn = Turn(
-                from_rad=self._current_head_direction_rad,
-                to_rad=look_at.yaw_rad,
-                started_at=now,
-                duration_s=look_at.duration_s,
-            )
-        self._current_head_direction_rad = self._head_turn.direction_at(now)
+        if look_at is not None and self._head_trajectory.is_new_target(look_at):
+            self._head_trajectory.set_target(look_at, now)
 
-    def _update_body_direction(self, now: float) -> None:
+    def _update_body_yaw(self, now: float) -> None:
         """Turn the body where the head goes, if beyond the dead zone; move it along its turn."""
-        head_target_from_body_rad = self._head_turn.to_rad - self._current_body_direction_rad
+        head_target_rad = self._head_trajectory.target_yaw_rad()
+        head_target_from_body_rad = head_target_rad - self._current_body_yaw_rad
         head_target_beyond_dead_zone = abs(head_target_from_body_rad) > np.deg2rad(
             self.BODY_FOLLOW_DEAD_ZONE_DEG
         )
-        if head_target_beyond_dead_zone and self._body_turn.to_rad != self._head_turn.to_rad:
-            self._body_turn = Turn(
-                from_rad=self._current_body_direction_rad,
-                to_rad=self._head_turn.to_rad,
+        if head_target_beyond_dead_zone and self._body_yaw_turn.to_rad != head_target_rad:
+            self._body_yaw_turn = Turn(
+                from_rad=self._current_body_yaw_rad,
+                to_rad=head_target_rad,
                 started_at=now,
-                duration_s=self._head_turn.duration_s * self.BODY_SLOWER_THAN_HEAD,
+                duration_s=self._head_trajectory.time_to_target_s() * self.BODY_SLOWER_THAN_HEAD,
             )
-        self._current_body_direction_rad = self._body_turn.direction_at(now)
+        self._current_body_yaw_rad = self._body_yaw_turn.direction_at(now)
 
     def _update_current_move(self, now: float, proposal: Proposal | None) -> None:
         """Start the move proposed, or keep the move playing, or move on from it."""
@@ -122,30 +119,30 @@ class MotionGenerator:
 
         # 3. A move just ended: ease back to neutral from the last pose sent.
         if current is not None and not isinstance(current, ReturningToNeutral):
-            self._set_current_move(self._way_back(), now)
+            self._set_current_move(self._way_back(now), now)
             return
 
         # 4. The way back is over, or nothing was playing: the robot breathes.
         self._current_move = None
 
-    def _way_back(self) -> ReturningToNeutral:
+    def _way_back(self, now: float) -> ReturningToNeutral:
         """Return the way back to neutral from the last pose sent.
 
-        The pose sent is in the room: it already includes where the head
-        points and where the body faces. The way back is a move like the
-        others, relative to the robot's front, so both directions come off
-        its start first; otherwise they would be added twice, and the robot
-        would jump on the first tick.
+        The pose sent is in the world frame: it already includes where the
+        head points and where the body faces. The way back is a move like the
+        others, written in the local frame, straight ahead, so both
+        directions come off its start first; otherwise they would be added
+        twice, and the robot would jump on the first tick.
         """
         last_pose_sent = self._shared_state.last_commanded_pose()
         body_yaw_sent = last_pose_sent.body_yaw
         if body_yaw_sent is None:
-            body_yaw_sent = self._current_body_direction_rad
+            body_yaw_sent = self._current_body_yaw_rad
         return ReturningToNeutral(
             (
-                self._turned(last_pose_sent.head, -self._current_head_direction_rad),
+                self._head_trajectory.world_to_local(last_pose_sent.head, now),
                 last_pose_sent.antennas,
-                body_yaw_sent - self._current_body_direction_rad,
+                body_yaw_sent - self._current_body_yaw_rad,
             )
         )
 
@@ -178,9 +175,9 @@ class MotionGenerator:
             self._breathing_started_at = now
         head, antennas = get_breathing_pose(now - self._breathing_started_at)
         return RobotCommand(
-            head=self._turned(head, self._current_head_direction_rad),
+            head=self._head_trajectory.local_to_world(head, now),
             antennas=antennas,
-            body_yaw=self._current_body_direction_rad,
+            body_yaw=self._current_body_yaw_rad,
         )
 
     def _move_tick(self, now: float) -> RobotCommand:
@@ -192,23 +189,9 @@ class MotionGenerator:
 
         head, antennas, body_yaw = self._current_move.evaluate(elapsed_s)
         return RobotCommand(
-            head=self._turned(head, self._current_head_direction_rad),
+            head=self._head_trajectory.local_to_world(head, now),
             antennas=antennas,
-            body_yaw=self._current_body_direction_rad + body_yaw,
+            body_yaw=self._current_body_yaw_rad + body_yaw,
             sounds=tuple(sounds),
             from_move=True,
         )
-
-    @staticmethod
-    def _turned(head: np.ndarray, yaw_rad: float) -> np.ndarray:
-        """Return the 4x4 head pose turned by yaw_rad around the vertical axis."""
-        cos, sin = np.cos(yaw_rad), np.sin(yaw_rad)
-        turn = np.array(
-            [
-                [cos, -sin, 0.0, 0.0],
-                [sin, cos, 0.0, 0.0],
-                [0.0, 0.0, 1.0, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ]
-        )
-        return turn @ head

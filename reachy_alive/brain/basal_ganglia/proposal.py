@@ -14,11 +14,14 @@ class LookAt:
 
     Attributes:
         yaw_rad: Where to look, left of the robot's front, in radians.
-        duration_s: How long the head takes to turn there; 0 turns it at
+        pitch_rad: How far below level, in radians; negative looks up, like
+            the SDK's head pitch.
+        duration_s: How long the head takes to get there; 0 gets it there at
             once.
     """
 
     yaw_rad: float
+    pitch_rad: float
     duration_s: float
 
 

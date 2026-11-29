@@ -30,10 +30,11 @@ E (deliberation), F (arbitration).
 - **The robot faces a direction; everything plays toward it.** A
   decision-maker proposes where to look (`LookAt`) in its `Proposal`, once,
   like a move to start; the `MotionGenerator` keeps where the head points
-  and where the body faces, and turns every pose by them, breathing, moves
-  and the way back alike. A glance turns the head alone; a large turn brings
-  the body along at once, slower, so the head leads. Looking somewhere is
-  not a move: an annoyed reflex must not end up complaining at the wall.
+  (left or right, up or down) and where the body faces, and points every
+  pose by them, breathing, moves and the way back alike. A glance turns the
+  head alone; a large turn brings the body along at once, slower, so the
+  head leads. Looking somewhere is not a move: an annoyed reflex must not
+  end up complaining at the wall.
 - **Volume and microphone stay in Reachy Mini Control.** They are robot-wide
   settings the daemon persists across apps; the app never changes them.
 - **One word: "move".** Code, routes and docs say "move", like the SDK; idle

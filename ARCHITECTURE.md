@@ -230,9 +230,9 @@ what lets reflexes and deliberation join later without touching the rest.
   proposes too, through its routes.
 - **Proposal**: what a decision-maker wants the robot to do, for one tick:
   a move to start, where to look, or both. Never stored.
-- **LookAt**: an order in a proposal: where to look, and how long to take
-  getting there. The head turns there; the body follows if the turn is
-  large. An order is named as an imperative (`LookAt`, `move_to_start`); the
+- **LookAt**: an order in a proposal: where to look, left or right and up
+  or down, and how long to take getting there. The head goes there; the
+  body follows if the turn is large, and never tilts. An order is named as an imperative (`LookAt`, `move_to_start`); the
   state that follows it, as a noun.
 - **Command**: what the `MotionGenerator` returns for one tick, and the
   `RobotController` sends: a pose, and the sounds due.
