@@ -82,7 +82,7 @@ biological sense.
 
 | Module | Biological analogy | Role in the code |
 |---|---|---|
-| `brainstem/` | Automatic regulation and reflexes — breathing, posture, orienting, startle | Idle behavior: continuous breathing, occasional idle moves. The reflexes (`reflexes/`): looking at a face that appears. **Implemented.** |
+| `brainstem/` | Automatic regulation and reflexes — breathing, posture, orienting, startle | Occasional idle moves. The gaze (`gaze/`): looking at a face for as long as it shows interest. The reflexes (`reflexes/`): brief reactions, the first one to come. **Implemented.** |
 | `basal_ganglia/` | Picks one action among those competing | The `ActionSelector`: which move starts next, by priority. **Implemented.** |
 | `cerebellum/` | Turns a chosen action into a smooth, timed movement | The `MotionGenerator`: plays the move pose by pose, eases back to neutral, breathes in between. **Implemented.** |
 | `sensory_cortex/` | Turns raw signal into percepts | The senses — inertial unit, touch, hearing, vision — and their detectors, writing facts to `SharedState`. **Implemented.** |
