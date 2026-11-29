@@ -4,7 +4,7 @@ from reachy_alive.brain.basal_ganglia.proposal import Proposal
 from reachy_alive.brain.cerebellum.body_trajectory import BodyTrajectory
 from reachy_alive.brain.cerebellum.breathing import get_breathing_pose
 from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
-from reachy_alive.moves.base import Move, ReturningToNeutral, SoundCue
+from reachy_alive.brain.cerebellum.move_trajectory import MoveTrajectory
 from reachy_alive.spinal_cord.commands import RobotCommand
 
 
@@ -33,12 +33,8 @@ class MotionGenerator:
 
     def __init__(self) -> None:
         """Start breathing, straight ahead and level."""
-        # What is playing, and since when: None while the robot breathes.
-        # Written only in _update_current_move. The start time is read only
-        # while a move plays.
-        self._current_move: Move | None = None
-        self._current_move_started_at = 0.0
-        self._cues_left: list[SoundCue] = []
+        # The move playing, then its way back; nothing while the robot breathes.
+        self._move_trajectory = MoveTrajectory()
         # When the current stretch of breathing began; None until the next tick.
         self._breathing_started_at: float | None = None
         # Where the head points at each moment, and where it is going. Its
@@ -59,8 +55,8 @@ class MotionGenerator:
         """
         self._update_head_trajectory(now, proposal)
         self._body_trajectory.follow_head(self._head_trajectory, now)
-        self._update_current_move(now, proposal)
-        if self._current_move is None:
+        self._update_move_trajectory(now, proposal)
+        if not self._move_trajectory.is_playing(now):
             return self._breathing_tick(now)
         return self._move_tick(now)
 
@@ -70,52 +66,19 @@ class MotionGenerator:
         if look_at is not None and self._head_trajectory.is_new_target(look_at):
             self._head_trajectory.set_target(look_at, now)
 
-    def _update_current_move(self, now: float, proposal: Proposal | None) -> None:
-        """Start the move proposed, or keep the move playing, or move on from it."""
-        current = self._current_move
-
-        # 1. A move to start was proposed: it starts now.
+    def _update_move_trajectory(self, now: float, proposal: Proposal | None) -> None:
+        """Start the move proposed, or let the move playing go on; a move restarts breathing."""
         if proposal is not None and proposal.move_to_start is not None:
-            self._set_current_move(proposal.move_to_start, now)
-            return
-
-        # 2. A move is playing: it goes on to its end, until sprint D.
-        if current is not None and now - self._current_move_started_at < current.duration:
-            return
-
-        # 3. A move just ended: ease back to neutral from the last pose sent.
-        if current is not None and not isinstance(current, ReturningToNeutral):
-            self._set_current_move(self._way_back_from(current), now)
-            return
-
-        # 4. The way back is over, or nothing was playing: the robot breathes.
-        self._current_move = None
-
-    @staticmethod
-    def _way_back_from(move: Move) -> ReturningToNeutral:
-        """Return the way back to neutral from where move ends.
-
-        Both are written in the local frame, straight ahead: the way back is
-        pointed where the head looks like any move, so it starts without a jump.
-        """
-        return ReturningToNeutral(move.evaluate(move.duration))
-
-    def _set_current_move(self, move: Move, now: float) -> None:
-        """Make move the one cut into ticks from now."""
-        self._current_move = move
-        self._current_move_started_at = now
-        move.draw_variations()
-        self._cues_left = list(move.sound_cues)
+            self._move_trajectory.start(proposal.move_to_start, now)
+        else:
+            self._move_trajectory.update(now)
         # Every move ends at neutral, where breathing starts.
-        self._breathing_started_at = None
+        if self._move_trajectory.is_playing(now):
+            self._breathing_started_at = None
 
     def is_move_playing(self, now: float) -> bool:
         """Return whether a move, or its way back to neutral, is still to play."""
-        current = self._current_move
-        if current is None:
-            return False
-        still_playing = now - self._current_move_started_at < current.duration
-        return still_playing or not isinstance(current, ReturningToNeutral)
+        return self._move_trajectory.is_playing(now)
 
     def breathing_for_s(self, now: float) -> float:
         """Return how long the robot has been breathing: 0 on the tick a move ends."""
@@ -136,16 +99,12 @@ class MotionGenerator:
 
     def _move_tick(self, now: float) -> RobotCommand:
         """Return this tick of the move playing, where the head points, and the sounds due."""
-        elapsed_s = now - self._current_move_started_at
-        sounds = []
-        while self._cues_left and self._cues_left[0].at_s <= elapsed_s:
-            sounds.append(self._cues_left.pop(0).path)
-
-        head, antennas, body_yaw = self._current_move.evaluate(elapsed_s)
+        sounds = self._move_trajectory.take_sounds_due(now)
+        head, antennas, body_yaw = self._move_trajectory.pose_at(now)
         return RobotCommand(
             head=self._head_trajectory.local_to_world(head, now),
             antennas=antennas,
             body_yaw=self._body_trajectory.yaw_at(now) + body_yaw,
-            sounds=tuple(sounds),
+            sounds=sounds,
             from_move=True,
         )
