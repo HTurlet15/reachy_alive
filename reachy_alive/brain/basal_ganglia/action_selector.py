@@ -41,7 +41,7 @@ class ActionSelector:
             idle_manager: Proposes an idle move now and then.
             move_requests: The app's page's proposals, in the order clicked.
             motion_generator: Asked whether it is busy, and how long the robot has
-                been resting. The selector never plays a move itself.
+                been breathing. The selector never plays a move itself.
         """
         self._reflex_manager = reflex_manager
         self._gaze_manager = gaze_manager
@@ -84,7 +84,7 @@ class ActionSelector:
         # an idle move, otherwise return None because nothing to do.
         if self._gaze_manager.holds_attention(now):
             return None
-        return self._idle_manager.propose(self._motion_generator.resting_for_s(now))
+        return self._idle_manager.propose(self._motion_generator.breathing_for_s(now))
 
     def _latest_page_proposal(self) -> Proposal | None:
         """Empty the page's queue and return its latest proposal, if any."""

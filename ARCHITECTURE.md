@@ -119,7 +119,7 @@ tick, or none:
   robot's attention.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
-two questions: is it busy, and how long has the robot been resting, which
+two questions: is it busy, and how long has the robot been breathing, which
 `IdleManager` needs.
 
 ## 3 · Generate

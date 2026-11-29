@@ -23,7 +23,7 @@ class MotionGenerator:
     A move plays to its end, then eases back to neutral from the last pose
     sent; until both are over, it is busy. In between, the robot breathes,
     and the generator keeps the breathing's clock: how long the robot has been
-    resting is what tells the IdleManager when an idle move is due.
+    breathing tells the IdleManager when an idle move is due.
 
     Everything plays where the head points. A move describes the head in the
     local frame, straight ahead and level; the head trajectory points each
@@ -163,7 +163,7 @@ class MotionGenerator:
         still_playing = now - self._current_move_started_at < current.duration
         return still_playing or not isinstance(current, ReturningToNeutral)
 
-    def resting_for_s(self, now: float) -> float:
+    def breathing_for_s(self, now: float) -> float:
         """Return how long the robot has been breathing: 0 on the tick a move ends."""
         if self._breathing_started_at is None:
             return 0.0
