@@ -89,7 +89,7 @@ There are three today:
 
 - **The reflexes** (`brain/brainstem/reflexes/`): the `ReflexManager` asks
   each reflex, most urgent first, whether it reacts to a fact. One so far:
-  the `FaceGlanceReflex` looks at a face that appears, then lets go.
+  the `GazeManager` (`brain/brainstem/gaze/`) looks at a face that appears, then lets go.
 - **`IdleManager`** (`brain/brainstem/`): once the robot has rested for a
   while, it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in `SharedState`.

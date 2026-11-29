@@ -1,4 +1,4 @@
-"""The face glance: the robot looks at a face that just appeared, then lets go."""
+"""The gaze: the robot looks at a face that just appeared, then lets go."""
 
 import logging
 
@@ -10,7 +10,7 @@ from reachy_alive.shared_state import SharedState
 logger = logging.getLogger(__name__)
 
 
-class FaceGlanceReflex:
+class GazeManager:
     """Looks at a face when it appears, and lets go once interest fades.
 
     It reacts to each appearance once: a face that stays in view is not a
@@ -95,7 +95,7 @@ class FaceGlanceReflex:
             "down" if toward_face_pitch_rad >= 0 else "up",
         )
         return Proposal(
-            source="face glance",
+            source="gaze",
             look_at=LookAt(
                 yaw_rad=toward_face_yaw_rad,
                 pitch_rad=toward_face_pitch_rad,
@@ -108,7 +108,7 @@ class FaceGlanceReflex:
         self._looking = False
         logger.info("Letting go of the face")
         return Proposal(
-            source="face glance",
+            source="gaze",
             look_at=LookAt(
                 yaw_rad=self._body_yaw_rad(),
                 pitch_rad=0.0,
