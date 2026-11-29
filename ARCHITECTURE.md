@@ -259,8 +259,8 @@ reachy_alive/
 ├── spinal_cord/          From a chosen move to the robot: commands, the RobotController and its SoundPlayer.
 ├── brain/                The brain regions, sorted by speed (see rule 8).
 │   ├── basal_ganglia/    Choosing: the ActionSelector picks what the robot does, by priority.
-│   ├── brainstem/        Automatic behavior: breathing, IdleManager, and the reflexes (reflexes/).
-│   ├── cerebellum/       Playing: the MotionGenerator cuts the move chosen into poses, breathes in between, and turns head and body.
+│   ├── brainstem/        Automatic behavior: IdleManager, and the reflexes (reflexes/).
+│   ├── cerebellum/       Playing: the MotionGenerator cuts the move chosen into poses, breathes in between (breathing.py), and turns head and body.
 │   └── sensory_cortex/   The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
 ├── static/               The app's page: HTML, JavaScript, CSS.
