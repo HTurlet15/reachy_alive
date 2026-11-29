@@ -91,7 +91,7 @@ class SoundsAtOnce:
 class NoIdleMoves:
     """Stands in for IdleManager: proposes nothing."""
 
-    def propose(self, resting_for_s):
+    def propose(self, idle_for_s):
         return None
 
 

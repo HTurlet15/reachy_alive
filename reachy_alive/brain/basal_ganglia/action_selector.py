@@ -20,8 +20,9 @@ class ActionSelector:
     which wins over where the gaze looks, which wins over an idle move; if
     several requests arrived meanwhile, only the latest plays.
     When there is no move to play, the robot breathes; how long it has been
-    breathing is what tells IdleManager whether an idle move is due. No idle
-    move plays while someone holds the gaze's attention.
+    breathing, with nobody holding its attention, is what tells IdleManager
+    whether an idle move is due. No idle move plays while someone holds the
+    gaze's attention.
     """
 
     def __init__(
@@ -37,11 +38,12 @@ class ActionSelector:
         Args:
             reflex_manager: Proposes what a reflex reacts with, if any.
             gaze_manager: Proposes where to look when it changes, and tells
-                whether someone holds the robot's attention.
+                whether someone holds the robot's attention, and since when
+                nobody has.
             idle_manager: Proposes an idle move now and then.
             move_requests: The app's page's proposals, in the order clicked.
             motion_generator: Asked whether it is busy, and how long the robot has
-                been resting. The selector never plays a move itself.
+                been breathing. The selector never plays a move itself.
         """
         self._reflex_manager = reflex_manager
         self._gaze_manager = gaze_manager
@@ -80,11 +82,15 @@ class ActionSelector:
         if proposal is not None:
             return proposal
 
-        # 5. Nobody holds the robot's attention, and it has rested long enough:
-        # an idle move, otherwise return None because nothing to do.
+        # 5. Nobody holds the robot's attention, and it has been idle long enough
+        # (breathing, and unattended): an idle move, otherwise None to breathe.
         if self._gaze_manager.holds_attention(now):
             return None
-        return self._idle_manager.propose(self._motion_generator.resting_for_s(now))
+        idle_for_s = min(
+            self._motion_generator.breathing_for_s(now),
+            self._gaze_manager.unattended_for_s(now),
+        )
+        return self._idle_manager.propose(idle_for_s)
 
     def _latest_page_proposal(self) -> Proposal | None:
         """Empty the page's queue and return its latest proposal, if any."""

@@ -97,8 +97,8 @@ breathing) last as long as their cause and propose only when it changes;
   that appears, for as long as it shows interest: each sign (the face in
   view, speech) renews it for its own time. It proposes only when where to
   look changes, and tells whether someone **holds the robot's attention**.
-- **`IdleManager`** (`brain/brainstem/`): once the robot has rested for a
-  while, it proposes an idle move, such as a yawn. The delay is drawn from
+- **`IdleManager`** (`brain/brainstem/`): once the robot has been idle for a
+  while (breathing, with nobody holding its attention), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in `SharedState`.
 - **The app's page**: it proposes the move someone clicked. Its routes
   (`routes.py`) run in the web server's own thread: they put the proposal in
@@ -119,8 +119,9 @@ tick, or none:
   robot's attention.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
-two questions: is it busy, and how long has the robot been resting, which
-`IdleManager` needs.
+two questions: is it busy, and how long has the robot been breathing. With
+how long nobody has held the gaze's attention, that tells how long the robot
+has been idle, which `IdleManager` needs.
 
 ## 3 · Generate
 
@@ -197,14 +198,14 @@ Meanwhile, `IdleManager` has drawn a delay from the interval kept in
 `SharedState` (20 to 30 s by default, adjustable from the app's page), and
 picks a move when it is due, say a yawn. Its sounds are already on the
 robot: the app uploads every move's sounds once, when it starts. Once the
-robot has been resting for that delay, as the `MotionGenerator` counts it, it
-proposes the yawn.
+robot has been idle for that delay (breathing, as the `MotionGenerator`
+counts it, with nobody holding its attention), it proposes the yawn.
 
 The `ActionSelector` chooses the yawn, and the `MotionGenerator` cuts it into
 ticks: each one carries its pose and the sounds due then, and the
 `RobotController` sends it. Half a second of
 way back to neutral follows, cut the same way. Then breathing resumes from
-neutral, and the robot's rest starts again from zero.
+neutral, and the robot's idle time starts again from zero.
 
 ### Someone clicks "Sneezing"
 

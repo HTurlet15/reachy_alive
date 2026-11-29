@@ -50,6 +50,8 @@ class GazeManager:
         self._looked_at_appearance_at: float | None = None
         # Whether it is still looking at that face.
         self._looking = False
+        # When it last let go of a face; None before the first one.
+        self._let_go_at: float | None = None
 
     def propose(self, now: float) -> Proposal | None:
         """Propose to look at a face, or to let go of it; otherwise None.
@@ -71,7 +73,7 @@ class GazeManager:
 
         # 3. It is looking: it lets go once interest faded.
         if self._looking and self._interest_faded(now):
-            return self._let_go()
+            return self._let_go(now)
 
         # 4. Nothing new.
         return None
@@ -83,6 +85,20 @@ class GazeManager:
             now: This tick's time.monotonic() reading.
         """
         return self._looking and not self._interest_faded(now)
+
+    def unattended_for_s(self, now: float) -> float:
+        """Return how long nobody has held the robot's attention; 0 while someone does.
+
+        Infinite before anyone has: the robot has never been held.
+
+        Args:
+            now: This tick's time.monotonic() reading.
+        """
+        if self.holds_attention(now):
+            return 0.0
+        if self._let_go_at is None:
+            return float("inf")
+        return now - self._let_go_at
 
     def _interest_faded(self, now: float) -> bool:
         """Return whether no sign holds the interest any more: neither the face nor speech."""
@@ -145,9 +161,10 @@ class GazeManager:
             ),
         )
 
-    def _let_go(self) -> Proposal:
+    def _let_go(self, now: float) -> Proposal:
         """Stop looking, and propose to bring the head back over the body, level."""
         self._looking = False
+        self._let_go_at = now
         logger.info("Letting go of the face")
         return Proposal(
             source="gaze",
