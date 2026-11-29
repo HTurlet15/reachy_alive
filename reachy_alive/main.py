@@ -9,8 +9,8 @@ from reachy_mini.motion.recorded_move import RecordedMoves
 
 from reachy_alive.brain.basal_ganglia.action_selector import ActionSelector
 from reachy_alive.brain.basal_ganglia.proposal import Proposal
+from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
-from reachy_alive.brain.brainstem.reflexes.face_glance_reflex import FaceGlanceReflex
 from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
 from reachy_alive.brain.sensory_cortex.sense_manager import SenseManager
@@ -76,15 +76,13 @@ class ReachyAlive(ReachyMiniApp):
 
         sense_manager.start(stop_event)
 
-        # Propose, choose, generate, send: the reflexes and IdleManager
-        # propose, ActionSelector picks a reflex over a requested move over
-        # idle, MotionGenerator generates each tick, RobotController drives
-        # the robot. The reflexes are listed most urgent first.
-        reflex_manager = ReflexManager([FaceGlanceReflex(shared_state)])
+        # Most urgent first. None yet: the first comes with the antenna grumble.
+        reflex_manager = ReflexManager([])
+        gaze_manager = GazeManager(shared_state)
         idle_manager = IdleManager(idle_moves, shared_state)
         motion_generator = MotionGenerator(shared_state)
         action_selector = ActionSelector(
-            reflex_manager, idle_manager, move_requests, motion_generator
+            reflex_manager, gaze_manager, idle_manager, move_requests, motion_generator
         )
         robot_controller = RobotController(
             action_selector, motion_generator, SoundPlayer(reachy_mini, robot_sounds)

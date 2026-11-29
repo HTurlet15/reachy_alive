@@ -1,0 +1,283 @@
+"""Unit tests for GazeManager: looking at a face, for as long as it shows interest."""
+
+import logging
+import math
+
+import numpy as np
+import pytest
+
+from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
+from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
+from reachy_alive.shared_state import CommandedPose, SharedState
+
+FACE_ON_THE_LEFT = SeenFace(x=-0.5, y=0.0, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=0.0)
+
+
+FACE_ON_THE_LEFT_AND_BELOW = SeenFace(
+    x=-0.5, y=0.4, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=math.radians(10)
+)
+
+
+def head_turned_by(yaw_rad):
+    """A head pose turned around the vertical axis, as the MotionGenerator sends it."""
+    cos, sin = math.cos(yaw_rad), math.sin(yaw_rad)
+    return np.array([[cos, -sin, 0, 0], [sin, cos, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+
+
+def head_tilted_by(pitch_rad):
+    """A head pose tilted around the side axis, positive down, as the MotionGenerator sends it."""
+    cos, sin = math.cos(pitch_rad), math.sin(pitch_rad)
+    return np.array([[cos, 0, sin, 0], [0, 1, 0, 0], [-sin, 0, cos, 0], [0, 0, 0, 1]])
+
+
+@pytest.fixture
+def state():
+    return SharedState()
+
+
+def test_without_a_face_it_proposes_nothing(state):
+    assert GazeManager(state).propose(now=1.0) is None
+
+
+def test_it_looks_at_a_face_that_appears(state):
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
+
+    proposal = GazeManager(state).propose(now=1.1)
+
+    assert proposal.move_to_start is None
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+
+
+def test_it_looks_once_while_the_face_stays(state):
+    gaze = GazeManager(state)
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
+
+    gaze.propose(now=1.1)
+
+    assert gaze.propose(now=1.2) is None
+
+
+def test_it_looks_again_at_a_face_that_comes_back(state):
+    gaze = GazeManager(state)
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
+    gaze.propose(now=1.1)
+    state.vision.record_face_lost(2.0)
+    gaze.propose(now=2.0 + GazeManager.FACE_HOLD_S)  # lets go
+    state.vision.record_face_appeared(7.0, FACE_ON_THE_LEFT)
+
+    proposal = gaze.propose(now=7.1)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+
+
+def test_the_angle_adds_to_where_the_head_already_points(state):
+    state.record_commanded_pose(
+        CommandedPose(at=0.9, head=head_turned_by(math.radians(30)), antennas=np.zeros(2))
+    )
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
+
+    proposal = GazeManager(state).propose(now=1.1)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
+
+
+def test_it_looks_down_at_a_face_below_the_center(state):
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
+
+    proposal = GazeManager(state).propose(now=1.1)
+
+    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10))
+
+
+def test_the_pitch_adds_to_where_the_head_already_points(state):
+    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-20))  # up and left
+    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
+
+    proposal = GazeManager(state).propose(now=1.1)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
+    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(-10))
+
+
+def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
+    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-20))  # up and left
+    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
+
+    with caplog.at_level(logging.INFO):
+        GazeManager(state).propose(now=1.1)
+
+    assert "looking 45° left, 10° up" in caplog.text
+
+
+# Letting go
+
+
+def sent_with_body_at(state, body_yaw_rad):
+    """Record a last pose sent with the body turned by body_yaw_rad, head over it."""
+    state.record_commanded_pose(
+        CommandedPose(
+            at=0.9, head=head_turned_by(body_yaw_rad), antennas=np.zeros(2), body_yaw=body_yaw_rad
+        )
+    )
+
+
+def looking_at_a_face(state):
+    """A gaze that has just looked at a face that appeared at 1.0 s."""
+    gaze = GazeManager(state)
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
+    gaze.propose(now=1.1)
+    return gaze
+
+
+SILENT_FACE_DONE_AT = 1.0 + GazeManager.FACE_INTEREST_MAX_S
+
+
+# A silent face in view
+
+
+def test_it_keeps_looking_at_a_silent_face_in_view_for_face_interest_max_s(state):
+    gaze = looking_at_a_face(state)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT - 0.1) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None
+
+
+def test_once_interest_fades_the_head_comes_back_over_the_body(state):
+    gaze = looking_at_a_face(state)
+    sent_with_body_at(state, math.radians(10))
+
+    proposal = gaze.propose(now=SILENT_FACE_DONE_AT)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(10))
+    assert proposal.look_at.pitch_rad == 0.0  # level again
+
+
+def test_after_letting_go_it_does_not_look_again_at_the_same_silent_face(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
+
+
+# A lost face
+
+
+def test_a_lost_face_keeps_it_looking_where_the_face_was_for_face_hold_s(state):
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(1.5)
+
+    assert gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S - 0.1) is None
+    assert gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S) is not None
+
+
+def test_a_face_lost_late_still_lets_go_face_interest_max_s_after_it_appeared(state):
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(SILENT_FACE_DONE_AT - 1.0)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None
+
+
+def test_it_keeps_looking_where_a_lost_face_was_while_someone_speaks(state):
+    gaze = looking_at_a_face(state)
+    state.hearing.record_speaking_since(1.2)
+    state.vision.record_face_lost(1.5)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
+
+
+def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(1.5)
+    gaze.propose(now=1.6)
+    state.vision.record_face_appeared(2.5, FACE_ON_THE_LEFT)
+
+    proposal = gaze.propose(now=2.6)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+
+
+def test_a_face_that_comes_back_counts_from_its_new_appearance(state):
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(1.5)
+    state.vision.record_face_appeared(2.5, FACE_ON_THE_LEFT)
+    gaze.propose(now=2.6)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is None  # not since 1.0
+    assert gaze.propose(now=2.5 + GazeManager.FACE_INTEREST_MAX_S) is not None
+
+
+# Speech
+
+
+def test_it_keeps_looking_while_someone_speaks(state):
+    gaze = looking_at_a_face(state)
+    state.hearing.record_speaking_since(2.0)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
+
+
+def test_it_lets_go_speech_hold_s_after_the_speech_ends(state):
+    gaze = looking_at_a_face(state)
+    state.hearing.record_speaking_since(2.0)
+    state.hearing.record_speech_ended(SILENT_FACE_DONE_AT)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + GazeManager.SPEECH_HOLD_S - 0.1) is None
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + GazeManager.SPEECH_HOLD_S) is not None
+
+
+def test_someone_speaking_brings_the_gaze_back_to_the_face_in_view(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+    state.hearing.record_speaking_since(SILENT_FACE_DONE_AT + 3.0)
+
+    proposal = gaze.propose(now=SILENT_FACE_DONE_AT + 3.1)
+
+    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+
+
+def test_after_speech_brought_it_back_it_lets_go_speech_hold_s_after_the_speech(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+    state.hearing.record_speaking_since(20.0)
+    gaze.propose(now=20.1)  # looks back
+    state.hearing.record_speech_ended(21.0)
+
+    assert gaze.propose(now=21.0 + GazeManager.SPEECH_HOLD_S - 0.1) is None
+    assert gaze.propose(now=21.0 + GazeManager.SPEECH_HOLD_S) is not None
+
+
+def test_speech_without_a_face_in_view_brings_nothing_back(state):
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(1.5)
+    gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S)  # lets go
+    state.hearing.record_speaking_since(10.0)
+
+    assert gaze.propose(now=10.1) is None
+
+
+# Attention
+
+
+def test_nobody_holds_its_attention_before_a_face(state):
+    assert not GazeManager(state).holds_attention(now=1.0)
+
+
+def test_a_face_it_looks_at_holds_its_attention_while_interest_lasts(state):
+    gaze = looking_at_a_face(state)
+
+    assert gaze.holds_attention(now=SILENT_FACE_DONE_AT - 0.1)
+
+
+def test_attention_is_released_once_interest_faded(state):
+    gaze = looking_at_a_face(state)
+
+    assert not gaze.holds_attention(now=SILENT_FACE_DONE_AT)
+
+
+def test_asking_about_attention_changes_nothing(state):
+    gaze = looking_at_a_face(state)
+    gaze.holds_attention(now=SILENT_FACE_DONE_AT)  # interest faded, but it only asks
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None  # still lets go

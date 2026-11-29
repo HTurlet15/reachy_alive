@@ -13,7 +13,7 @@ A creature doesn't run one program. It breathes without thinking, flinches
 before it understands, and sometimes stops to consider. Reachy Alive is
 built the same way, as layers that share one body:
 
-- **automatic**: breathing and idle moves, always running;
+- **automatic**: breathing, idle moves and the gaze, always running;
 - **reflexes**: fast, local reactions that fire in milliseconds;
 - **deliberation**: slow, considered responses that can take seconds.
 
@@ -48,6 +48,7 @@ flowchart LR
         direction LR
         page["the app's page"]
         idle["IdleManager<br/>brainstem"]
+        gaze["GazeManager<br/>brainstem"]
         reflexes["reflexes<br/>brainstem"]
         cortex["deliberation<br/>prefrontal_cortex"]:::later
     end
@@ -85,11 +86,17 @@ robot.
 Each one builds a **`Proposal`**: a move to start, where to look
 (`LookAt`), or both. A proposal is an order for one tick: it is passed on, never stored.
 
-There are three today:
+There are four today, of two natures. **Continuous** behaviours (the gaze,
+breathing) last as long as their cause and propose only when it changes;
+**brief** ones (a reflex, a move) react once, then end.
 
 - **The reflexes** (`brain/brainstem/reflexes/`): the `ReflexManager` asks
-  each reflex, most urgent first, whether it reacts to a fact. One so far:
-  the `FaceGlanceReflex` looks at a face that appears, then lets go.
+  each brief reflex, most urgent first, whether it reacts to a fact. None
+  yet: the first is the grumble when an antenna is pushed.
+- **The gaze** (`brain/brainstem/gaze/`): the `GazeManager` looks at a face
+  that appears, for as long as it shows interest: each sign (the face in
+  view, speech) renews it for its own time. It proposes only when where to
+  look changes, and tells whether someone **holds the robot's attention**.
 - **`IdleManager`** (`brain/brainstem/`): once the robot has rested for a
   while, it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in `SharedState`.
@@ -107,8 +114,9 @@ tick, or none:
 
 - while the `MotionGenerator` is busy, with a move or its way back to
   neutral, it picks nothing;
-- otherwise, it picks by priority: a reflex first, then the page, then
-  `IdleManager`.
+- otherwise, it picks by priority: a reflex first, then the page, then the
+  gaze, then `IdleManager`, which it doesn't ask while someone holds the
+  robot's attention.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
 two questions: is it busy, and how long has the robot been resting, which
@@ -226,8 +234,13 @@ what lets reflexes and deliberation join later without touching the rest.
 - **Breathing**: the continuous motion between moves. It is not a move: it
   never ends.
 - **Decision-maker**: a module that proposes what the robot should do.
-  Today, `IdleManager`; later, reflexes and deliberation. The app's page
-  proposes too, through its routes.
+  Today, `IdleManager` and the `GazeManager`; later, reflexes and
+  deliberation. The app's page proposes too, through its routes.
+- **Continuous and brief behaviours**: a continuous behaviour (tonic, in
+  biology) lasts as long as its cause, like breathing or looking at someone;
+  a brief one (phasic) reacts once and ends, like a reflex or a move.
+- **Attention**: someone holds the robot's attention while the gaze looks
+  at them and they still show interest. A decision of the gaze, not a fact.
 - **Proposal**: what a decision-maker wants the robot to do, for one tick:
   a move to start, where to look, or both. Never stored.
 - **LookAt**: an order in a proposal: where to look, left or right and up
@@ -259,8 +272,8 @@ reachy_alive/
 ├── spinal_cord/          From a chosen move to the robot: commands, the RobotController and its SoundPlayer.
 ├── brain/                The brain regions, sorted by speed (see rule 8).
 │   ├── basal_ganglia/    Choosing: the ActionSelector picks what the robot does, by priority.
-│   ├── brainstem/        Automatic behavior: breathing, IdleManager, and the reflexes (reflexes/).
-│   ├── cerebellum/       Playing: the MotionGenerator cuts the move chosen into poses, breathes in between, and turns head and body.
+│   ├── brainstem/        Automatic behavior: IdleManager, the gaze (gaze/), and the reflexes (reflexes/).
+│   ├── cerebellum/       Playing: the MotionGenerator cuts the move chosen into poses, breathes in between (breathing.py), and turns head and body.
 │   └── sensory_cortex/   The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
 ├── static/               The app's page: HTML, JavaScript, CSS.
@@ -345,8 +358,8 @@ reflexes first. Innate triggers only, two of them to start. The milestone
 the project is built for: the robot perceives and reacts, without waiting
 on anything slow. It starts with a direction to face: every move, and
 breathing, played toward it; the head gets there first, the body after,
-slower. Reflexes decide where to look; the `MotionGenerator` turns the robot
-there smoothly.
+slower. The gaze decides where to look; the `MotionGenerator` turns the
+robot there smoothly.
 
 **Then: deliberation.** `prefrontal_cortex/`: an asynchronous cloud LLM
 call, with a timeout and a fallback. This is what decides to *look at*

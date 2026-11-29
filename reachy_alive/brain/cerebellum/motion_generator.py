@@ -3,7 +3,7 @@
 import numpy as np
 
 from reachy_alive.brain.basal_ganglia.proposal import Proposal
-from reachy_alive.brain.brainstem.breathing import get_breathing_pose
+from reachy_alive.brain.cerebellum.breathing import get_breathing_pose
 from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
 from reachy_alive.brain.cerebellum.turn import Turn
 from reachy_alive.moves.base import Move, ReturningToNeutral, SoundCue
