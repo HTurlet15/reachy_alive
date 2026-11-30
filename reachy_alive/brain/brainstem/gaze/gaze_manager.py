@@ -1,18 +1,18 @@
-"""The gaze: the robot looks at a face, for as long as it shows interest."""
+"""The gaze: the robot looks at a face, and follows it for as long as it shows interest."""
 
 import logging
 
 import numpy as np
 
 from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import SharedState
 
 logger = logging.getLogger(__name__)
 
 
 class GazeManager:
-    """Looks at a face when it appears, and lets go once interest fades.
+    """Looks at a face when it appears, follows it, and lets go once interest fades.
 
     A continuous behaviour: the ActionSelector asks it on every tick the robot
     is free, and it proposes only when where to look changes. While someone
@@ -25,9 +25,11 @@ class GazeManager:
     speech, SPEECH_HOLD_S after it ended. So a lost face keeps it looking
     where the face was for a while, and a face that comes back is looked at
     again. Someone speaking while a face is in view brings its gaze back to
-    that face. It only proposes directions: the head turns toward the face,
-    and the body follows if the turn is large. Letting go brings the head
-    back over the body, which stays where it turned.
+    that face. While it looks, it follows where the face is tracked, and
+    re-aims once that aim moves more than FOLLOW_THRESHOLD_DEG. It only
+    proposes directions: the head turns toward the face, and the body
+    follows if the turn is large. Letting go brings the head back over the
+    body, which stays where it turned.
     """
 
     # How long the head takes to turn. Provisional: to check on the robot.
@@ -36,6 +38,10 @@ class GazeManager:
     # the eyes, and points the microphones at the mouth. Pollen's daemon uses
     # 15°. Provisional: to check on the robot.
     LOOK_BELOW_FACE_DEG = 15.0
+    # Below this, the face's jitter: no re-aim. Provisional.
+    FOLLOW_THRESHOLD_DEG = 2.0
+    # How long a re-aim takes. Provisional.
+    FOLLOW_DURATION_S = 0.5
     # How long a face keeps its interest once it is no longer seen.
     FACE_HOLD_S = 4.0
     # How long a silent face in view keeps its interest, since it appeared.
@@ -57,9 +63,11 @@ class GazeManager:
         self._looking = False
         # When it last let go of a face; None before the first one.
         self._let_go_at: float | None = None
+        # Where it last aimed at a face: yaw, then pitch; None before the first one.
+        self._aim_rad: tuple[float, float] | None = None
 
     def propose(self, now: float) -> Proposal | None:
-        """Propose to look at a face, or to let go of it; otherwise None.
+        """Propose to look at a face, to follow it, or to let go of it; otherwise None.
 
         Args:
             now: This tick's time.monotonic() reading.
@@ -80,7 +88,11 @@ class GazeManager:
         if self._looking and self._interest_faded(now):
             return self._let_go(now)
 
-        # 4. Nothing new.
+        # 4. It is looking at a face in view: it follows it.
+        if self._looking and appeared_at is not None:
+            return self._follow_face()
+
+        # 5. Nothing new.
         return None
 
     def holds_attention(self, now: float) -> bool:
@@ -146,21 +158,40 @@ class GazeManager:
             return None
         self._looked_at_appearance_at = appeared_at
         self._looking = True
-        face_yaw_rad, face_pitch_rad = self._direction_of(face.position)
-        pitch_rad = face_pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
+        self._aim_rad = self._aim_at(face)
+        yaw_rad, pitch_rad = self._aim_rad
         logger.info(
             "Face in view: looking %.0f° %s, %.0f° %s",
-            abs(np.degrees(face_yaw_rad)),
-            "left" if face_yaw_rad >= 0 else "right",
+            abs(np.degrees(yaw_rad)),
+            "left" if yaw_rad >= 0 else "right",
             abs(np.degrees(pitch_rad)),
             "down" if pitch_rad >= 0 else "up",
         )
         return Proposal(
             source="gaze",
-            look_at=LookAt(
-                yaw_rad=face_yaw_rad, pitch_rad=pitch_rad, duration_s=self.TURN_DURATION_S
-            ),
+            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.TURN_DURATION_S),
         )
+
+    def _follow_face(self) -> Proposal | None:
+        """Re-aim at the face in view once the aim moved more than FOLLOW_THRESHOLD_DEG."""
+        face = self._shared_state.vision.main_face()
+        if face is None:
+            return None
+        aim_rad = self._aim_at(face)
+        aim_moved_rad = np.hypot(aim_rad[0] - self._aim_rad[0], aim_rad[1] - self._aim_rad[1])
+        if aim_moved_rad <= np.deg2rad(self.FOLLOW_THRESHOLD_DEG):
+            return None
+        self._aim_rad = aim_rad
+        yaw_rad, pitch_rad = aim_rad
+        return Proposal(
+            source="gaze",
+            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S),
+        )
+
+    def _aim_at(self, face: TrackedFace) -> tuple[float, float]:
+        """Return where to look at face, a little below it: yaw, then pitch."""
+        yaw_rad, pitch_rad = self._direction_of(face.position)
+        return yaw_rad, pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
 
     @staticmethod
     def _direction_of(face: Face3D) -> tuple[float, float]:

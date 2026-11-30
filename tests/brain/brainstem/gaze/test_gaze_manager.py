@@ -247,6 +247,60 @@ def test_speech_without_a_face_in_view_brings_nothing_back(state):
     assert gaze.propose(now=10.1) is None
 
 
+# Following the face
+
+
+def face_seen(state, at, yaw_deg):
+    """Record the face in view in an image grabbed at `at`, 1 m away, level."""
+    seen = face_at(yaw_deg)
+    state.vision.record_main_face(
+        TrackedFace(at=at, position=seen.position, velocity_m_s=(0.0, 0.0, 0.0))
+    )
+
+
+def test_it_does_not_re_aim_at_a_face_that_stays_put(state):
+    gaze = looking_at_a_face(state)
+    face_seen(state, 1.2, yaw_deg=15.0)
+
+    assert gaze.propose(now=1.3) is None
+
+
+def test_it_does_not_re_aim_while_the_face_moves_less_than_the_threshold(state):
+    gaze = looking_at_a_face(state)
+    face_seen(state, 1.2, yaw_deg=15.0 + GazeManager.FOLLOW_THRESHOLD_DEG - 0.5)
+
+    assert gaze.propose(now=1.3) is None
+
+
+def test_it_re_aims_at_a_face_that_moved_more_than_the_threshold(state):
+    gaze = looking_at_a_face(state)
+    moved_yaw_deg = 15.0 + GazeManager.FOLLOW_THRESHOLD_DEG + 0.5
+    face_seen(state, 1.2, yaw_deg=moved_yaw_deg)
+
+    look_at = gaze.propose(now=1.3).look_at
+
+    assert math.degrees(look_at.yaw_rad) == pytest.approx(moved_yaw_deg)
+    assert look_at.duration_s == GazeManager.FOLLOW_DURATION_S
+
+
+def test_the_threshold_counts_from_where_it_last_aimed(state):
+    gaze = looking_at_a_face(state)
+    step_deg = 0.75 * GazeManager.FOLLOW_THRESHOLD_DEG
+    face_seen(state, 1.2, yaw_deg=15.0 + step_deg)
+    gaze.propose(now=1.3)  # too small a move
+    face_seen(state, 1.4, yaw_deg=15.0 + 2 * step_deg)
+
+    assert gaze.propose(now=1.5) is not None  # two small moves add up
+
+
+def test_it_no_longer_follows_once_it_let_go(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+    face_seen(state, SILENT_FACE_DONE_AT + 1.0, yaw_deg=40.0)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 1.1) is None
+
+
 # Attention
 
 
