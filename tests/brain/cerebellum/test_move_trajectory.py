@@ -60,12 +60,22 @@ def test_a_move_that_ended_still_plays_until_its_way_back_has_started():
     assert trajectory.is_playing(now=1.0)
 
 
-def test_each_sound_is_taken_once_when_due():
+def test_each_sound_comes_due_once_on_the_update_that_reaches_it():
     trajectory = playing(StillMove(duration=1.0, sound_cues=[SoundCue(at_s=0.3, path=SNEEZE)]))
+    due = []
+    for now in (0.2, 0.3, 0.4):
+        trajectory.update(now)
+        due.append(trajectory.sounds_due())
 
-    assert trajectory.take_sounds_due(now=0.2) == ()
-    assert trajectory.take_sounds_due(now=0.3) == (SNEEZE,)
-    assert trajectory.take_sounds_due(now=0.4) == ()
+    assert due == [(), (SNEEZE,), ()]
+
+
+def test_asking_for_the_sounds_due_does_not_take_them():
+    trajectory = playing(StillMove(duration=1.0, sound_cues=[SoundCue(at_s=0.0, path=SNEEZE)]))
+    trajectory.update(now=0.0)
+
+    assert trajectory.sounds_due() == (SNEEZE,)
+    assert trajectory.sounds_due() == (SNEEZE,)
 
 
 def test_starting_a_move_draws_its_variations():
