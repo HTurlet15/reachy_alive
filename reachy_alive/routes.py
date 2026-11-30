@@ -169,7 +169,7 @@ def _vision_report(shared_state: SharedState, now: float) -> VisionReport:
     face = vision.main_face()
     return VisionReport(
         face_seen_for_s=_seconds_since(vision.face_seen_since(), now),
-        face_distance_m=None if face is None else face.distance_m,
+        face_distance_m=None if face is None else face.position.distance_m,
         last_face_lost_s_ago=_seconds_since(vision.last_face_lost_at(), now),
     )
 

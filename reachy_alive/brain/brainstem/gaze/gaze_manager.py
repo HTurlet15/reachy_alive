@@ -146,7 +146,7 @@ class GazeManager:
             return None
         self._looked_at_appearance_at = appeared_at
         self._looking = True
-        face_yaw_rad, face_pitch_rad = self._direction_of(face)
+        face_yaw_rad, face_pitch_rad = self._direction_of(face.position)
         pitch_rad = face_pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
         logger.info(
             "Face in view: looking %.0f° %s, %.0f° %s",

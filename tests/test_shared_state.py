@@ -5,11 +5,11 @@ import time
 import numpy as np
 import pytest
 
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S, CommandedPose, SharedState
 
-FACE = Face3D(x_m=1.0, y_m=0.1, z_m=0.2)
-FACE_MOVED = Face3D(x_m=1.0, y_m=0.5, z_m=0.2)
+FACE = TrackedFace(at=10.0, position=Face3D(1.0, 0.1, 0.2), velocity_m_s=(0.0, 0.0, 0.0))
+FACE_MOVED = TrackedFace(at=10.2, position=Face3D(1.0, 0.5, 0.2), velocity_m_s=(0.0, 0.0, 0.0))
 
 
 def test_idle_move_interval_starts_at_the_default():
@@ -185,3 +185,9 @@ def test_a_forgotten_face_leaves_no_departure_behind():
 
 def test_a_face_s_distance_is_from_the_neutral_head():
     assert Face3D(x_m=0.6, y_m=0.0, z_m=0.8).distance_m == pytest.approx(1.0)
+
+
+def test_a_tracked_face_moves_on_at_its_speed():
+    face = TrackedFace(at=1.0, position=Face3D(1.0, 0.0, 0.0), velocity_m_s=(0.0, 0.5, -0.1))
+
+    assert face.position_at(3.0) == Face3D(1.0, 1.0, -0.2)

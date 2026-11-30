@@ -85,7 +85,7 @@ def test_a_face_that_stays_appears_since_it_was_first_seen():
     detector, facts = make_detector()
     show(detector, 10.0, 1.0, NEAR)
     assert facts.face_seen_since() == 10.0
-    assert facts.main_face() == in_world(NEAR)
+    assert facts.main_face().position == in_world(NEAR)
 
 
 def test_a_face_seen_with_gaps_does_not_appear():
@@ -103,7 +103,7 @@ def test_a_face_missed_briefly_stays_in_view():
     show(detector, t, 0.4, NEAR_MOVED)
     assert facts.face_seen_since() == 0.0
     assert facts.last_face_lost_at() is None
-    assert facts.main_face() == in_world(NEAR_MOVED)
+    assert facts.main_face().position == in_world(NEAR_MOVED)
 
 
 def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
@@ -124,7 +124,7 @@ def test_a_face_too_far_is_ignored():
 def test_the_nearest_face_is_the_main_one():
     detector, facts = make_detector()
     show(detector, 0.0, 1.0, NEARER, NEAR)  # the sense sorts faces nearest first
-    assert facts.main_face() == in_world(NEARER)
+    assert facts.main_face().position == in_world(NEARER)
 
 
 def test_images_taken_while_the_robot_moves_itself_are_ignored():
@@ -180,7 +180,7 @@ def test_a_face_glimpsed_before_forgetting_must_be_seen_anew():
     assert facts.face_seen_since() is None
 
 
-# From the image to the robot's front
+# From the image to the world
 
 
 def head_turned_left_by(yaw_rad):
@@ -218,3 +218,26 @@ def test_the_distance_comes_from_the_width_of_the_face():
 
     camera_x_m = T_HEAD_CAMERA[0, 3]
     assert face.x_m == pytest.approx(camera_x_m + 1.5)
+
+
+# Tracked from image to image (FaceTracker)
+
+
+def test_the_face_in_view_is_tracked_since_the_latest_image():
+    detector, facts = make_detector()
+
+    show(detector, 0.0, 1.0, NEAR)
+
+    assert facts.main_face().at == 0.8
+    assert facts.main_face().velocity_m_s == pytest.approx((0.0, 0.0, 0.0))
+
+
+def test_the_tracking_starts_over_after_a_move():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    t = show(detector, t, 1.0, NEAR, robot_moving_itself=True)
+    far_aside = face_at(1.0, nose_x_px=20.0)  # one focal length aside: 1 m
+
+    show(detector, t, 0.2, far_aside)
+
+    assert facts.main_face().position == in_world(far_aside)  # taken as seen, not skipped

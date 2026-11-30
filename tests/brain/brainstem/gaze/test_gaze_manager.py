@@ -7,18 +7,19 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import CommandedPose, SharedState
 
 
 def face_at(yaw_deg, pitch_deg=0.0, distance_m=1.0):
-    """A face in the world frame, in this direction from the neutral head (pitch positive below)."""
+    """A still face, in this direction from the neutral head (pitch positive below)."""
     yaw_rad, pitch_rad = math.radians(yaw_deg), math.radians(pitch_deg)
-    return Face3D(
+    position = Face3D(
         x_m=distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
         y_m=distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
         z_m=-distance_m * math.sin(pitch_rad),
     )
+    return TrackedFace(at=0.0, position=position, velocity_m_s=(0.0, 0.0, 0.0))
 
 
 FACE_ON_THE_LEFT = face_at(yaw_deg=15)

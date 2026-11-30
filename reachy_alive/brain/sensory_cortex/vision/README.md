@@ -18,8 +18,20 @@ No image: the sense finds the faces, detectors read them. Details in
 [`vision_features.py`](vision_features.py).
 
 The detectors place what the image shows in the world frame, with
-[`../frames.py`](../frames.py): `FacePresenceDetector` records a `Face3D`,
-where the face's nose is in the world.
+[`../frames.py`](../frames.py): `FacePresenceDetector` turns the nearest
+face into a `Face3D`, where its nose is in the world.
+
+## Following a face
+
+A face's position jitters from image to image, and now and then an image
+is wild. The `FacePresenceDetector` passes each `Face3D` to a `FaceTracker`,
+an **alpha-beta filter**: it predicts where the face should be from its
+speed, then corrects the position by `ALPHA` of the gap to the face seen,
+and the speed by `BETA`. A face farther than `GATE_M` from the prediction
+is skipped once; seen there again, the tracker starts over from it. It also
+starts over after a move of the robot's own, and when the face leaves. The
+fact is a `TrackedFace`: where the face is, how fast it moves, and
+`position_at(t)`.
 
 ## Watch out for
 
@@ -39,4 +51,4 @@ where the face's nose is in the world.
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, since when, and where in the world (`Face3D`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves |
+| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`TrackedFace`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves |

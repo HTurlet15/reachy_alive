@@ -26,6 +26,31 @@ class Face3D:
         return float(np.linalg.norm([self.x_m, self.y_m, self.z_m]))
 
 
+@dataclass(frozen=True)
+class TrackedFace:
+    """A face followed from image to image: where it is, and how fast it moves.
+
+    Attributes:
+        at: When it was there: when the latest image was grabbed (time.monotonic()).
+        position: Where it was then, smoothed.
+        velocity_m_s: How fast it moves along x, y and z, in meters per second.
+    """
+
+    at: float
+    position: Face3D
+    velocity_m_s: tuple[float, float, float]
+
+    def position_at(self, t: float) -> Face3D:
+        """Return where the face will be at `t` (time.monotonic()), if it keeps its speed."""
+        elapsed_s = t - self.at
+        x_speed, y_speed, z_speed = self.velocity_m_s
+        return Face3D(
+            x_m=self.position.x_m + x_speed * elapsed_s,
+            y_m=self.position.y_m + y_speed * elapsed_s,
+            z_m=self.position.z_m + z_speed * elapsed_s,
+        )
+
+
 class VisionFacts:
     """What the robot sees, as facts. Read it as `shared_state.vision`.
 
@@ -38,17 +63,17 @@ class VisionFacts:
         self._lock = threading.Lock()
         self._face_seen_since: float | None = None
         self._last_face_lost_at: float | None = None
-        self._main_face: Face3D | None = None
+        self._main_face: TrackedFace | None = None
 
     # Face presence. Written by FacePresenceDetector.
 
-    def record_face_appeared(self, at: float, face: Face3D) -> None:
+    def record_face_appeared(self, at: float, face: TrackedFace) -> None:
         """Record that a face appeared at `at` (time.monotonic()), and where it is."""
         with self._lock:
             self._face_seen_since = at
             self._main_face = face
 
-    def record_main_face(self, face: Face3D) -> None:
+    def record_main_face(self, face: TrackedFace) -> None:
         """Record where the face in view is now."""
         with self._lock:
             self._main_face = face
@@ -76,7 +101,7 @@ class VisionFacts:
         with self._lock:
             return self._last_face_lost_at
 
-    def main_face(self) -> Face3D | None:
+    def main_face(self) -> TrackedFace | None:
         """Return the face in view, the nearest one if several, or None if none is."""
         with self._lock:
             return self._main_face
