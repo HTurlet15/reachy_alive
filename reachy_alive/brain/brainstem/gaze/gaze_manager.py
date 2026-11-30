@@ -31,6 +31,10 @@ class GazeManager:
 
     # How long the head takes to turn. Provisional: to check on the robot.
     TURN_DURATION_S = 1.0
+    # How far below the face it looks: it feels better than straight into
+    # the eyes, and points the microphones at the mouth. Pollen's daemon uses
+    # 15°. Provisional: to check on the robot.
+    LOOK_BELOW_FACE_DEG = 15.0
     # How long a face keeps its interest once it is no longer seen.
     FACE_HOLD_S = 4.0
     # How long a silent face in view keeps its interest, since it appeared.
@@ -144,7 +148,9 @@ class GazeManager:
         # The face's angles are measured from where the camera, in the head, pointed.
         head_yaw_rad, head_pitch_rad = self._head_direction_rad()
         toward_face_yaw_rad = head_yaw_rad + face.yaw_rad
-        toward_face_pitch_rad = head_pitch_rad + face.pitch_rad
+        toward_face_pitch_rad = (
+            head_pitch_rad + face.pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
+        )
         logger.info(
             "Face in view: looking %.0f° %s, %.0f° %s",
             abs(np.degrees(toward_face_yaw_rad)),

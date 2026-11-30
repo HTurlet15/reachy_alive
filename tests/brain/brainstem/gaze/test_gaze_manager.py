@@ -81,12 +81,23 @@ def test_the_angle_adds_to_where_the_head_already_points(state):
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
 
 
+BELOW_FACE = math.radians(GazeManager.LOOK_BELOW_FACE_DEG)
+
+
+def test_it_looks_a_little_below_a_level_face(state):
+    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
+
+    proposal = GazeManager(state).propose(now=1.1)
+
+    assert proposal.look_at.pitch_rad == pytest.approx(BELOW_FACE)
+
+
 def test_it_looks_down_at_a_face_below_the_center(state):
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
 
     proposal = GazeManager(state).propose(now=1.1)
 
-    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10))
+    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10) + BELOW_FACE)
 
 
 def test_the_pitch_adds_to_where_the_head_already_points(state):
@@ -97,11 +108,11 @@ def test_the_pitch_adds_to_where_the_head_already_points(state):
     proposal = GazeManager(state).propose(now=1.1)
 
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
-    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(-10))
+    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(-10) + BELOW_FACE)
 
 
 def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
-    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-20))  # up and left
+    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-35))  # up and left
     state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
 

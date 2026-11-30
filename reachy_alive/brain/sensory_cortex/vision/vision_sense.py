@@ -81,6 +81,10 @@ class VisionSense(Sense):
     ) -> SeenFace:
         """Describe a face found by the face finder: where it is, how far, and at what angles.
 
+        The angles point at the nose: the box's center sits between the eyes,
+        and looking there reads as looking slightly above the face (Pollen's
+        daemon aims at the nose for the same reason).
+
         Args:
             face: A face found by the face finder, in pixels.
             image_width_px: Width of the image the face was found in.
@@ -90,6 +94,7 @@ class VisionSense(Sense):
         left_px, top_px, width_px, height_px = face.bbox
         center_x_px = left_px + width_px / 2
         center_y_px = top_px + height_px / 2
+        nose_x_px, nose_y_px = face.nose
         return SeenFace(
             # From pixels to -1 at one edge, 0 at the center, 1 at the other edge.
             x=2 * center_x_px / image_width_px - 1,
@@ -97,8 +102,8 @@ class VisionSense(Sense):
             # A pinhole camera: an object's size in the image shrinks with its distance.
             distance_m=focal_px * VisionSense.AVERAGE_FACE_WIDTH_M / width_px,
             # The same pinhole camera: an offset of focal_px from the center is 45°.
-            yaw_rad=math.atan2(image_width_px / 2 - center_x_px, focal_px),
+            yaw_rad=math.atan2(image_width_px / 2 - nose_x_px, focal_px),
             # Up and down too: the camera's pixels are square (its focal lengths
             # differ by 0.2 %), so one focal length serves both ways.
-            pitch_rad=math.atan2(center_y_px - image_height_px / 2, focal_px),
+            pitch_rad=math.atan2(nose_y_px - image_height_px / 2, focal_px),
         )
