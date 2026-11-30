@@ -23,8 +23,10 @@ Reachy Alive aims to turn a Reachy Mini into a real little desk companion.
 It starts with a body that feels alive: the robot breathes, and every now
 and then yawns, stretches, sneezes or hiccups — on its own, like a
 creature, not on command. It also perceives: it feels a bump or an
-antenna pushed, hears a sudden noise, sees a face. Reactions and
-deliberation come next, layered on a control loop that never blocks.
+antenna pushed, hears a sudden noise or someone speaking, sees a face.
+And it looks at you: it turns to a face that appears, and follows it while
+you hold its attention. Reflexes and deliberation come next, layered on a
+control loop that never blocks.
 
 **Want to add a move?** See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
@@ -53,11 +55,16 @@ Volume and microphone are set in Reachy Mini Control itself.
 ## What the robot does today
 
 - **Breathes** continuously while idle.
-- **Perceives**, through four senses. Nothing reacts to them yet.
+- **Perceives**, through four senses:
   - inertial unit: a bump, a knock on it or on its table;
   - touch: an antenna pushed;
-  - hearing: a sudden noise, like a clap;
-  - vision: a face in view, and how far it is.
+  - hearing: a sudden noise, like a clap, and someone speaking;
+  - vision: a face in view, where it is, and how far.
+- **Looks at you.** When a face appears, it turns its head toward it, and
+  its body too for a large turn. It follows the face while it holds the
+  robot's attention: up to 10 seconds in silence, longer while you talk.
+  Then it looks ahead again. No idle move plays while someone holds its
+  attention.
 - **Plays an idle move** at random intervals, from three kinds of moves:
   - written in code: `yawning`, `stretching`;
   - recorded by hand in Marionette: `hiccup`;
@@ -66,7 +73,7 @@ Volume and microphone are set in Reachy Mini Control itself.
 - Returns to neutral after every move, so the next one starts from a
   known pose.
 
-Not yet: reactions to what it perceives, deliberation, memory.
+Not yet: reflexes to a bump, a push or a noise, deliberation, memory.
 
 ## The body map
 
@@ -82,7 +89,7 @@ biological sense.
 
 | Module | Biological analogy | Role in the code |
 |---|---|---|
-| `brainstem/` | Automatic regulation and reflexes — breathing, posture, orienting, startle | Occasional idle moves. The gaze (`gaze/`): looking at a face for as long as it shows interest. The reflexes (`reflexes/`): brief reactions, the first one to come. **Implemented.** |
+| `brainstem/` | Automatic regulation and reflexes — breathing, posture, orienting, startle | Occasional idle moves. The gaze (`gaze/`): looking at a face, and following it for as long as it shows interest. The reflexes (`reflexes/`): brief reactions, the first one to come. **Implemented.** |
 | `basal_ganglia/` | Picks one action among those competing | The `ActionSelector`: which move starts next, by priority. **Implemented.** |
 | `cerebellum/` | Turns a chosen action into a smooth, timed movement | The `MotionGenerator` and its trajectories: the move playing and its way back to neutral, breathing in between, where the head points and where the body faces. **Implemented.** |
 | `sensory_cortex/` | Turns raw signal into percepts | The senses — inertial unit, touch, hearing, vision — and their detectors, writing facts to `SharedState`. **Implemented.** |
