@@ -124,21 +124,27 @@ has been idle, which `IdleManager` needs.
 
 ## 3 · Generate
 
-The **`MotionGenerator`** (`brain/cerebellum/`) turns the proposal chosen
-into one command per tick: a pose, and the sounds due. It never sends
-anything to the robot.
+The **`MotionGenerator`** (`brain/cerebellum/`) turns the proposals chosen
+into **trajectories**, and reads one command per tick from them: a pose,
+and the sounds due. It never sends anything to the robot.
 
-- **A move:** it cuts it into poses, one per tick, then eases back to
-  neutral from where the move ended.
-- **Nothing to play:** the robot breathes.
-- **Where to look** (`LookAt`): the head turns there, easing in and out. A small turn
-  moves the head alone; a large one brings the body along, more slowly, so
-  the head leads.
+Each order in a proposal goes to its trajectory, which then follows it on
+its own. Each tick, every trajectory is brought to now, the orders first,
+then time; then the command is read from them:
 
-It keeps what plays and since when, and where the head and the body point.
+- **`MoveTrajectory`**: the move playing, cut one pose per tick, then its
+  way back to neutral from where it ended.
+- **Breathing**, while no move plays.
+- **`HeadTrajectory`** (`LookAt`): where the head points, easing in and
+  out toward its target. Every pose is pointed there.
+- **`BodyTrajectory`**: where the body faces. It has no order: it follows
+  the head when the head goes far, more slowly, so the head leads.
+
 A move is written facing the front; the generator turns every pose toward
 where the robot looks. Until something proposes where to look, the robot
-faces the front.
+faces the front. Adding a new kind of order follows the same four steps:
+the trajectory that remembers it, the line that hands it the order, what
+time does to it, and its part in the command.
 
 ## 4 · Send
 
@@ -247,8 +253,12 @@ what lets reflexes and deliberation join later without touching the rest.
   or down, and how long to take getting there. The head goes there; the
   body follows if the turn is large, and never tilts. An order is named as an imperative (`LookAt`, `move_to_start`); the
   state that follows it, as a noun.
-- **Command**: what the `MotionGenerator` returns for one tick, and the
-  `RobotController` sends: a pose, and the sounds due.
+- **Trajectory**: where a part of the robot is at each moment, from an
+  order until its end: the head, the body, the move playing. The
+  `MotionGenerator` keeps one per part; it never moves anything itself.
+- **Command**: what the `MotionGenerator` returns for one tick, read from
+  the trajectories at that tick, and the `RobotController` sends: a pose,
+  and the sounds due.
 - **`SharedState`**: the facts any module may read at any time, such as
   when the last move ended. Orders never go there.
 - **Efference copy**: what the robot is doing itself, kept as a fact so the
@@ -273,7 +283,7 @@ reachy_alive/
 ├── brain/                The brain regions, sorted by speed (see rule 8).
 │   ├── basal_ganglia/    Choosing: the ActionSelector picks what the robot does, by priority.
 │   ├── brainstem/        Automatic behavior: IdleManager, the gaze (gaze/), and the reflexes (reflexes/).
-│   ├── cerebellum/       Playing: the MotionGenerator cuts the move chosen into poses, breathes in between (breathing.py), and turns head and body.
+│   ├── cerebellum/       Generating: the MotionGenerator and its trajectories (head, body, move), breathing, and a command per tick.
 │   └── sensory_cortex/   The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
 ├── static/               The app's page: HTML, JavaScript, CSS.
