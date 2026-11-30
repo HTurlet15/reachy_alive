@@ -80,7 +80,7 @@ class ReachyAlive(ReachyMiniApp):
         reflex_manager = ReflexManager([])
         gaze_manager = GazeManager(shared_state)
         idle_manager = IdleManager(idle_moves, shared_state)
-        motion_generator = MotionGenerator(shared_state)
+        motion_generator = MotionGenerator()
         action_selector = ActionSelector(
             reflex_manager, gaze_manager, idle_manager, move_requests, motion_generator
         )

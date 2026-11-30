@@ -297,8 +297,8 @@ class ReturningToNeutral(Move):
         """Plan the way back to neutral.
 
         Args:
-            from_pose: (head pose, antennas, body yaw) to start from: the last
-                pose sent to the robot.
+            from_pose: (head pose, antennas, body yaw) to start from: where
+                the move before it ended, straight ahead.
         """
         head, antennas, body_yaw = from_pose
         self._goto = GotoMove(

@@ -84,7 +84,7 @@ biological sense.
 |---|---|---|
 | `brainstem/` | Automatic regulation and reflexes — breathing, posture, orienting, startle | Occasional idle moves. The gaze (`gaze/`): looking at a face for as long as it shows interest. The reflexes (`reflexes/`): brief reactions, the first one to come. **Implemented.** |
 | `basal_ganglia/` | Picks one action among those competing | The `ActionSelector`: which move starts next, by priority. **Implemented.** |
-| `cerebellum/` | Turns a chosen action into a smooth, timed movement | The `MotionGenerator`: plays the move pose by pose, eases back to neutral, breathes in between. **Implemented.** |
+| `cerebellum/` | Turns a chosen action into a smooth, timed movement | The `MotionGenerator` and its trajectories: the move playing and its way back to neutral, breathing in between, where the head points and where the body faces. **Implemented.** |
 | `sensory_cortex/` | Turns raw signal into percepts | The senses — inertial unit, touch, hearing, vision — and their detectors, writing facts to `SharedState`. **Implemented.** |
 | `amygdala/` | Emotion: makes a reaction stronger or weaker | A mood built from the facts, that changes how the reflexes react. *Planned.* |
 | `prefrontal_cortex/` | Deliberation, personality | Async cloud LLM call, with timeout and fallback. *Planned.* |

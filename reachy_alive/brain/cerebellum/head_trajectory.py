@@ -62,14 +62,6 @@ class HeadTrajectory:
         tilted = self._pitch_rotation(self._pitch_turn.direction_at(now)) @ head_pose
         return self._yaw_rotation(self._yaw_turn.direction_at(now)) @ tilted
 
-    def world_to_local(self, head_pose: np.ndarray, now: float) -> np.ndarray:
-        """Return a head pose pointed where the head points at now, back straight ahead.
-
-        The reverse of local_to_world: what was added last comes off first.
-        """
-        facing_front = self._yaw_rotation(-self._yaw_turn.direction_at(now)) @ head_pose
-        return self._pitch_rotation(-self._pitch_turn.direction_at(now)) @ facing_front
-
     @staticmethod
     def _yaw_rotation(yaw_rad: float) -> np.ndarray:
         """Return the 4x4 rotation by yaw_rad around the vertical axis: positive to the left."""

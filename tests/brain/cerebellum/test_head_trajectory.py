@@ -60,15 +60,6 @@ def test_local_to_world_points_a_pose_where_the_head_points():
     assert yaw_of(trajectory.local_to_world(SOME_POSE, now=1.0)) == pytest.approx(LEFT)
 
 
-def test_world_to_local_takes_it_back_straight_ahead():
-    trajectory = HeadTrajectory()
-    trajectory.set_target(LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=1.0), now=0.0)
-
-    in_world = trajectory.local_to_world(SOME_POSE, now=0.3)
-
-    np.testing.assert_allclose(trajectory.world_to_local(in_world, now=0.3), SOME_POSE, atol=1e-12)
-
-
 def test_a_new_target_sets_off_from_where_the_head_points_then():
     trajectory = HeadTrajectory()
     trajectory.set_target(LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=1.0), now=0.0)
@@ -108,15 +99,6 @@ def test_local_to_world_tilts_then_turns():
     np.testing.assert_allclose(
         trajectory.local_to_world(SOME_POSE, now=0.0), turned_by(LEFT) @ tilted_by(DOWN) @ SOME_POSE
     )
-
-
-def test_world_to_local_takes_a_tilted_pose_back_straight_ahead_and_level():
-    trajectory = HeadTrajectory()
-    trajectory.set_target(LookAt(yaw_rad=LEFT, pitch_rad=DOWN, duration_s=1.0), now=0.0)
-
-    in_world = trajectory.local_to_world(SOME_POSE, now=0.3)
-
-    np.testing.assert_allclose(trajectory.world_to_local(in_world, now=0.3), SOME_POSE, atol=1e-12)
 
 
 def test_yaw_and_pitch_ease_together_and_arrive_together():

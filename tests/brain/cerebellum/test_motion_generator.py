@@ -8,7 +8,6 @@ import pytest
 from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
 from reachy_alive.moves.base import ReturningToNeutral
-from reachy_alive.shared_state import CommandedPose, SharedState
 from tests.conftest import StillMove
 
 LEFT = math.radians(15)  # inside the dead zone: the body stays
@@ -37,29 +36,20 @@ def yaw_of(head):
 
 
 def play(first_proposal, until_s=3.0, later_proposals=None):
-    """Tick a MotionGenerator on a simulated clock, recording each pose as the controller does.
+    """Tick a MotionGenerator on a simulated clock, and return its commands.
 
     first_proposal is handed over on the first tick only, like any order;
     later_proposals maps a tick's index to the proposal handed over on it.
     """
     proposals = {0: first_proposal, **(later_proposals or {})}
-    state = SharedState()
-    generator = MotionGenerator(state)
-    commands = []
-    for i in range(round(until_s / TICK_S)):
-        now = i * TICK_S
-        command = generator.tick(now, proposals.get(i))
-        state.record_commanded_pose(
-            CommandedPose(
-                at=now, head=command.head, antennas=command.antennas, body_yaw=command.body_yaw
-            )
-        )
-        commands.append(command)
-    return commands
+    generator = MotionGenerator()
+    return [
+        generator.tick(i * TICK_S, proposals.get(i)) for i in range(round(until_s / TICK_S))
+    ]
 
 
 def test_looking_at_the_front_changes_nothing():
-    command = MotionGenerator(SharedState()).tick(
+    command = MotionGenerator().tick(
         0.0, Proposal(source="test", move_to_start=StillMove(duration=1.0))
     )
 
@@ -88,7 +78,7 @@ def test_a_move_is_played_where_the_head_points():
         assert command.body_yaw == pytest.approx(StillMove.BODY_YAW_RAD)
 
 
-def test_the_way_back_starts_from_the_last_pose_sent_without_a_jump():
+def test_the_way_back_starts_where_the_move_ended_without_a_jump():
     move = StillMove(duration=1.0)
     commands = play(Proposal(source="test", move_to_start=move, look_at=LOOK_LEFT))
 

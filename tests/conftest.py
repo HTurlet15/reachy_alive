@@ -108,7 +108,7 @@ def play(fake_reachy_mini):
         state = SharedState()
         requests = queue.Queue()
         requests.put(Proposal(source="page", move_to_start=move))
-        generator = MotionGenerator(state)
+        generator = MotionGenerator()
         selector = ActionSelector(
             ReflexManager([]), GazeManager(state), NoIdleMoves(), requests, generator
         )

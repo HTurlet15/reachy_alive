@@ -42,7 +42,7 @@ class ActionSelector:
                 nobody has.
             idle_manager: Proposes an idle move now and then.
             move_requests: The app's page's proposals, in the order clicked.
-            motion_generator: Asked whether it is busy, and how long the robot has
+            motion_generator: Asked whether a move is playing, and how long the robot has
                 been breathing. The selector never plays a move itself.
         """
         self._reflex_manager = reflex_manager
@@ -56,13 +56,13 @@ class ActionSelector:
 
         An order for this tick only: the control loop hands it to the
         MotionGenerator, which keeps what is playing. So the selector asks it
-        whether it is busy, and chooses again only once it is free.
+        whether a move is playing, and chooses again only once none is.
 
         Args:
             now: This tick's time.monotonic() reading.
         """
         # 1. A move, or its way back to neutral, is playing: it goes on to its end.
-        if self._motion_generator.is_busy(now):
+        if self._motion_generator.is_move_playing(now):
             return None
 
         # 2. A reflex reacts to what the senses just perceived.
