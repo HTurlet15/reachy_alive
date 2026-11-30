@@ -117,3 +117,20 @@ def test_a_new_pitch_alone_is_a_new_target():
     trajectory.set_target(LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=1.0), now=0.0)
 
     assert trajectory.is_new_target(LookAt(yaw_rad=LEFT, pitch_rad=DOWN, duration_s=1.0))
+
+
+# A new target mid-turn
+
+
+def test_a_new_target_mid_turn_keeps_the_speed_the_head_had():
+    trajectory = HeadTrajectory()
+    trajectory.set_target(LookAt(yaw_rad=LEFT, pitch_rad=DOWN, duration_s=1.0), now=0.0)
+    step_s = 0.02
+    before = yaw_of(trajectory.local_to_world(SOME_POSE, now=0.5 - step_s))
+    at = yaw_of(trajectory.local_to_world(SOME_POSE, now=0.5))
+
+    trajectory.set_target(LookAt(yaw_rad=2 * LEFT, pitch_rad=0.0, duration_s=0.5), now=0.5)
+    after = yaw_of(trajectory.local_to_world(SOME_POSE, now=0.5 + step_s))
+
+    # The step after is as large as the step before: no stop, no restart from zero.
+    assert after - at == pytest.approx(at - before, rel=0.1)

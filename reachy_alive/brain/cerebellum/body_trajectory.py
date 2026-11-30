@@ -37,6 +37,7 @@ class BodyTrajectory:
                 to_rad=head_target_rad,
                 started_at=now,
                 duration_s=head_trajectory.time_to_target_s() * self.SLOWER_THAN_HEAD,
+                from_speed_rad_s=self._yaw_turn.speed_at(now),
             )
 
     def yaw_at(self, now: float) -> float:
