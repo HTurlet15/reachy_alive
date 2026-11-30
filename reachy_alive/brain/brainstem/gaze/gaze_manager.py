@@ -5,7 +5,7 @@ import logging
 import numpy as np
 
 from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
-from reachy_alive.shared_state import SharedState
+from reachy_alive.shared_state import Face3D, SharedState
 
 logger = logging.getLogger(__name__)
 
@@ -145,27 +145,28 @@ class GazeManager:
             return None
         self._looked_at_appearance_at = appeared_at
         self._looking = True
-        # The face's angles are measured from where the camera, in the head, pointed.
-        head_yaw_rad, head_pitch_rad = self._head_direction_rad()
-        toward_face_yaw_rad = head_yaw_rad + face.yaw_rad
-        toward_face_pitch_rad = (
-            head_pitch_rad + face.pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
-        )
+        face_yaw_rad, face_pitch_rad = self._direction_of(face)
+        pitch_rad = face_pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
         logger.info(
             "Face in view: looking %.0f° %s, %.0f° %s",
-            abs(np.degrees(toward_face_yaw_rad)),
-            "left" if toward_face_yaw_rad >= 0 else "right",
-            abs(np.degrees(toward_face_pitch_rad)),
-            "down" if toward_face_pitch_rad >= 0 else "up",
+            abs(np.degrees(face_yaw_rad)),
+            "left" if face_yaw_rad >= 0 else "right",
+            abs(np.degrees(pitch_rad)),
+            "down" if pitch_rad >= 0 else "up",
         )
         return Proposal(
             source="gaze",
             look_at=LookAt(
-                yaw_rad=toward_face_yaw_rad,
-                pitch_rad=toward_face_pitch_rad,
-                duration_s=self.TURN_DURATION_S,
+                yaw_rad=face_yaw_rad, pitch_rad=pitch_rad, duration_s=self.TURN_DURATION_S
             ),
         )
+
+    @staticmethod
+    def _direction_of(face: Face3D) -> tuple[float, float]:
+        """Return the direction of a face from the neutral head, like a LookAt: yaw, then pitch."""
+        yaw_rad = float(np.arctan2(face.y_m, face.x_m))
+        pitch_rad = float(np.arctan2(-face.z_m, np.hypot(face.x_m, face.y_m)))
+        return yaw_rad, pitch_rad
 
     def _let_go(self, now: float) -> Proposal:
         """Stop looking, and propose to bring the head back over the body, level."""
@@ -180,20 +181,6 @@ class GazeManager:
                 duration_s=self.TURN_DURATION_S,
             ),
         )
-
-    def _head_direction_rad(self) -> tuple[float, float]:
-        """Return where the head pointed in the last pose sent: yaw, then pitch.
-
-        Both 0 for straight ahead, level. The pose was tilted, then turned
-        (HeadTrajectory.local_to_world), so its yaw and pitch read back from it.
-        """
-        last_pose_sent = self._shared_state.last_commanded_pose()
-        if last_pose_sent is None:
-            return 0.0, 0.0
-        head = last_pose_sent.head
-        yaw_rad = float(np.arctan2(head[1, 0], head[0, 0]))
-        pitch_rad = float(np.arcsin(-head[2, 0]))
-        return yaw_rad, pitch_rad
 
     def _body_yaw_rad(self) -> float:
         """Return where the body faced in the last pose sent: 0 is the robot's front."""

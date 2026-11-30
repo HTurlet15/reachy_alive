@@ -5,21 +5,21 @@ detector follows, see [`../README.md`](../README.md).
 
 ## What it gives
 
-One `VisionFeatures` 5 times a second:
+One `VisionFeatures` 5 times a second. It describes the image, never the room:
 
-- `faces`: every face in view, nearest first. Each `SeenFace` has:
-  - `x`: from -1 at the left edge of the view to 1 at the right, as the
-    robot sees it;
-  - `y`: from -1 at the top edge to 1 at the bottom;
-  - `distance_m`: how far it is from the camera, estimated from its size;
-  - `yaw_rad`: its angle from where the camera points, positive to the
-    robot's left, computed with the camera's focal length.
-  - `pitch_rad`: its angle above or below where the camera points,
-    positive below, like the SDK's head pitch.
+- `faces`: every face in view, widest (nearest) first. Each `Face2D` is in
+  pixels: its box's center, its nose, its box's width.
+- `camera`: a `CameraInfo`, a pinhole camera. It turns a width into a
+  distance, and a pixel at a distance into a point in the camera frame.
+- `measured_head_pose`: `T_world_head`, measured as the image was grabbed.
 - Like every sense: `perceived_at` and `robot_moving_itself`.
 
 No image: the sense finds the faces, detectors read them. Details in
 [`vision_features.py`](vision_features.py).
+
+The detectors place what the image shows in the world frame, with
+[`../frames.py`](../frames.py): `FacePresenceDetector` records a `Face3D`,
+where the face's nose is in the world.
 
 ## Watch out for
 
@@ -29,9 +29,14 @@ No image: the sense finds the faces, detectors read them. Details in
 - **Faces are found up to about 2 m**, less reliably at 2.5 m, and the
   distance is right to within about 20 %: faces differ.
 - **Left and right are the robot's**, not yours when you face it.
+- **The head isn't where we send it while it moves.** On the robot, a sway
+  of ±8° every 3 s moved the head only ±4°, 0.47 s late; the image followed
+  the measured pose within 55 ms. So the sense reads the measured pose as the
+  image is grabbed, never the pose sent. The head's motors run a soft
+  position control (P only, in Pollen's `hardware_config.yaml`).
 
 ## Detectors
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, since when, and where; when it left | A face seen without a break for a moment appears; unseen for a while, it leaves |
+| `FacePresenceDetector` | a face in view, since when, and where in the world (`Face3D`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves |

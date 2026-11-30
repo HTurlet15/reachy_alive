@@ -1,4 +1,4 @@
-"""Unit tests for the vision sense: one face described, then whole images from a made-up camera.
+"""Unit tests for the vision sense and its camera model: pixels, then whole images.
 
 Pixel coordinates start at the image's top-left corner: x grows to the right,
 y grows downward. The analysed image is 320x180, the size the sense shrinks
@@ -9,19 +9,19 @@ import math
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from reachy_mini.vision.face_detector import Face
 
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
+from reachy_alive.brain.sensory_cortex.vision.vision_features import CameraInfo, Face2D
 from reachy_alive.brain.sensory_cortex.vision.vision_sense import VisionSense
-from reachy_alive.shared_state import SharedState
+from reachy_alive.shared_state import CommandedPose, SharedState
 
 IMAGE_WIDTH_PX = 320
 IMAGE_HEIGHT_PX = 180
 CENTER_X_PX = IMAGE_WIDTH_PX / 2
 CENTER_Y_PX = IMAGE_HEIGHT_PX / 2
 FOCAL_PX = 140.0
-# Pinhole camera: at 1 m, an average face spans its width in meters times the focal length.
-FACE_AT_ONE_METER_PX = FOCAL_PX * VisionSense.AVERAGE_FACE_WIDTH_M
+CAMERA = CameraInfo(width_px=IMAGE_WIDTH_PX, height_px=IMAGE_HEIGHT_PX, focal_px=FOCAL_PX)
 
 CAMERA_WIDTH_PX = 1280
 CAMERA_HEIGHT_PX = 720
@@ -34,117 +34,57 @@ CAMERA_MATRIX = np.array([
 CAMERA_IMAGE = np.zeros((CAMERA_HEIGHT_PX, CAMERA_WIDTH_PX, 3), dtype=np.uint8)
 
 
-def face_centered_at(x_px: float, y_px: float, width_px: float = 20.0) -> Face:
-    """Return a square face box centered on (x_px, y_px), its nose at the center.
+# The camera model: from pixels to points in the camera frame
 
-    The SDK's face finder (YuNet) describes a box by its top-left corner and its
-    size; the eyes don't matter to the features.
-    """
+
+def test_the_center_of_the_image_is_straight_ahead_of_the_camera():
+    point = CAMERA.point_at(CENTER_X_PX, CENTER_Y_PX, distance_m=2.0)
+
+    assert point == pytest.approx([0.0, 0.0, 2.0])
+
+
+def test_one_focal_length_right_of_the_center_is_as_far_right_as_ahead():
+    point = CAMERA.point_at(CENTER_X_PX + FOCAL_PX, CENTER_Y_PX, distance_m=2.0)
+
+    assert point == pytest.approx([2.0, 0.0, 2.0])  # the camera frame's x points right
+
+
+def test_below_the_center_is_below_the_camera_s_axis():
+    point = CAMERA.point_at(CENTER_X_PX, CENTER_Y_PX + FOCAL_PX, distance_m=2.0)
+
+    assert point == pytest.approx([0.0, 2.0, 2.0])  # the camera frame's y points down
+
+
+def test_an_object_focal_times_its_width_wide_is_one_meter_away():
+    assert math.isclose(CAMERA.distance_of(width_px=FOCAL_PX * 0.2, real_width_m=0.2), 1.0)
+
+
+def test_an_object_half_as_wide_is_twice_as_far():
+    near_m = CAMERA.distance_of(width_px=40, real_width_m=0.2)
+    far_m = CAMERA.distance_of(width_px=20, real_width_m=0.2)
+
+    assert math.isclose(far_m, 2 * near_m)
+
+
+# One face, as the face finder found it
+
+
+def face_box(left_px, top_px, width_px, nose=(0.0, 0.0)) -> Face:
+    """A square face box, as the SDK's face finder (YuNet) gives it; the eyes don't matter."""
     return Face(
-        bbox=(x_px - width_px / 2, y_px - width_px / 2, width_px, width_px),
+        bbox=(left_px, top_px, width_px, width_px),
         right_eye=(0.0, 0.0),
         left_eye=(0.0, 0.0),
-        nose=(x_px, y_px),
+        nose=nose,
     )
 
 
-def describe(face: Face) -> SeenFace:
-    """Describe a face found in the analysed image."""
-    return VisionSense.seen_face(face, IMAGE_WIDTH_PX, IMAGE_HEIGHT_PX, FOCAL_PX)
+def test_a_face_is_described_by_its_box_center_its_nose_and_its_width():
+    face = VisionSense.face_2d(face_box(100, 50, 20, nose=(108, 62)))
 
-
-# One face
-
-
-def test_a_face_at_the_center_of_the_image_is_at_zero_zero():
-    face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX))
-
-    assert (face.x, face.y) == (0.0, 0.0)
-
-
-def test_a_face_on_the_left_edge_is_at_minus_one():
-    face = describe(face_centered_at(x_px=0, y_px=CENTER_Y_PX))
-
-    assert face.x == -1.0
-
-
-def test_a_face_on_the_right_edge_is_at_one():
-    face = describe(face_centered_at(x_px=IMAGE_WIDTH_PX, y_px=CENTER_Y_PX))
-
-    assert face.x == 1.0
-
-
-def test_a_face_on_the_bottom_edge_is_at_one():
-    face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=IMAGE_HEIGHT_PX))
-
-    assert face.y == 1.0
-
-
-def test_a_face_at_the_center_of_the_image_is_straight_ahead():
-    face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX))
-
-    assert face.yaw_rad == 0.0
-
-
-def test_a_face_one_focal_length_left_of_the_center_is_45_degrees_to_the_left():
-    face = describe(face_centered_at(x_px=CENTER_X_PX - FOCAL_PX, y_px=CENTER_Y_PX))
-
-    assert math.isclose(face.yaw_rad, math.radians(45))
-
-
-def test_a_face_right_of_the_center_is_at_a_negative_angle():
-    face = describe(face_centered_at(x_px=CENTER_X_PX + 20, y_px=CENTER_Y_PX))
-
-    assert face.yaw_rad < 0.0
-
-
-def test_a_face_at_the_center_of_the_image_is_level():
-    face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX))
-
-    assert face.pitch_rad == 0.0
-
-
-def test_a_face_one_focal_length_below_the_center_is_45_degrees_below():
-    face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX + FOCAL_PX))
-
-    assert math.isclose(face.pitch_rad, math.radians(45))
-
-
-def test_a_face_above_the_center_is_at_a_negative_angle():
-    face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX - 20))
-
-    assert face.pitch_rad < 0.0
-
-
-def test_the_angles_point_at_the_nose_not_at_the_box_center():
-    box_centered = face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX)
-    nose_lower_and_left = Face(
-        bbox=box_centered.bbox,
-        right_eye=box_centered.right_eye,
-        left_eye=box_centered.left_eye,
-        nose=(CENTER_X_PX - FOCAL_PX, CENTER_Y_PX + FOCAL_PX),
+    assert face == Face2D(
+        center_x_px=110, center_y_px=60, nose_x_px=108, nose_y_px=62, width_px=20
     )
-
-    face = describe(nose_lower_and_left)
-
-    assert math.isclose(face.yaw_rad, math.radians(45))
-    assert math.isclose(face.pitch_rad, math.radians(45))
-    assert (face.x, face.y) == (0.0, 0.0)  # where the face is: still its box
-
-
-def test_a_face_box_focal_times_face_width_wide_is_one_meter_away():
-    face = describe(
-        face_centered_at(CENTER_X_PX, CENTER_Y_PX, width_px=FACE_AT_ONE_METER_PX)
-    )
-
-    assert math.isclose(face.distance_m, 1.0)
-
-
-def test_a_face_half_as_wide_is_twice_as_far():
-    near = describe(face_centered_at(CENTER_X_PX, CENTER_Y_PX, width_px=40))
-    far = describe(face_centered_at(CENTER_X_PX, CENTER_Y_PX, width_px=20))
-
-    assert math.isclose(far.distance_m, 2 * near.distance_m)
 
 
 # Whole images, from a made-up camera and face detector
@@ -162,10 +102,14 @@ class FakeFaceFinder:
         return self.faces
 
 
-def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True):
-    """Build a vision sense on a made-up robot."""
+def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
+    """Build a vision sense on a made-up robot, its head measured at head_pose (straight ahead)."""
     camera = SimpleNamespace(K=CAMERA_MATRIX) if has_camera else None
-    reachy_mini = SimpleNamespace(media=SimpleNamespace(camera=camera, get_frame=lambda: image))
+    measured = np.eye(4) if head_pose is None else head_pose
+    reachy_mini = SimpleNamespace(
+        media=SimpleNamespace(camera=camera, get_frame=lambda: image),
+        get_current_head_pose=lambda: measured,
+    )
     shared_state = SharedState()
     face_finder = FakeFaceFinder(list(faces))
     return VisionSense(reachy_mini, shared_state, face_finder), shared_state, face_finder
@@ -187,24 +131,44 @@ def test_faces_are_found_in_a_shrunk_image():
     assert face_finder.image_shape == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
 
 
-def test_the_focal_length_shrinks_with_the_image():
-    face = face_centered_at(CENTER_X_PX, CENTER_Y_PX, width_px=FACE_AT_ONE_METER_PX)
-    sense, _, _ = make_sense(faces=[face])
+def test_the_camera_is_described_for_the_shrunk_image():
+    sense, _, _ = make_sense()
 
     features = sense.perceive(now=0.0)
 
-    assert math.isclose(features.faces[0].distance_m, 1.0)
+    assert features.camera == CAMERA  # the focal length shrinks with the image
 
 
-def test_faces_come_nearest_first():
-    far = face_centered_at(CENTER_X_PX, CENTER_Y_PX, width_px=10)
-    near = face_centered_at(CENTER_X_PX, CENTER_Y_PX, width_px=40)
-    sense, _, _ = make_sense(faces=[far, near])
+def test_faces_come_widest_first_so_nearest_first():
+    narrow = face_box(0, 0, width_px=10)
+    wide = face_box(0, 0, width_px=40)
+    sense, _, _ = make_sense(faces=[narrow, wide])
 
     features = sense.perceive(now=0.0)
 
-    distances_m = [face.distance_m for face in features.faces]
-    assert distances_m == sorted(distances_m)
+    assert [face.width_px for face in features.faces] == [40, 10]
+
+
+def test_the_features_carry_the_head_pose_measured_as_the_image_was_grabbed():
+    measured = np.diag([1.0, 1.0, 1.0, 1.0])
+    measured[0, 3] = 0.01
+    sense, _, _ = make_sense(head_pose=measured)
+
+    features = sense.perceive(now=0.0)
+
+    assert features.measured_head_pose is measured
+
+
+def test_the_pose_sent_does_not_count_only_the_measured_one():
+    # While it moves, the head lags far behind the pose sent (vision README).
+    sense, shared_state, _ = make_sense()
+    sent_head = np.eye(4)
+    sent_head[0, 3] = 0.05
+    shared_state.record_commanded_pose(CommandedPose(at=0.0, head=sent_head, antennas=np.zeros(2)))
+
+    features = sense.perceive(now=0.0)
+
+    assert np.array_equal(features.measured_head_pose, np.eye(4))
 
 
 def test_the_features_say_when_the_robot_moves_itself():

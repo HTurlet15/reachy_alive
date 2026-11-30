@@ -9,9 +9,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
 from reachy_alive.routes import create_router
-from reachy_alive.shared_state import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S, SharedState
+from reachy_alive.shared_state import (
+    DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S,
+    Face3D,
+    SharedState,
+)
 
 INTERVAL_URL = "/settings/idle-move-interval"
 SENSES_URL = "/settings/senses"
@@ -177,7 +180,7 @@ def test_senses_are_sent_as_seconds_before_the_request(client, shared_state):
     shared_state.touch.record_antenna_pushed_since("left", three_s_ago)
     shared_state.hearing.record_sudden_noise(three_s_ago)
     shared_state.vision.record_face_appeared(
-        three_s_ago, SeenFace(x=0.0, y=0.0, distance_m=1.2, yaw_rad=0.0, pitch_rad=0.0)
+        three_s_ago, Face3D(x_m=1.2, y_m=0.0, z_m=0.0)
     )
 
     senses = client.get("/senses").json()
@@ -192,7 +195,7 @@ def test_senses_are_sent_as_seconds_before_the_request(client, shared_state):
 
 def test_a_lost_face_has_no_distance_and_a_time_since_it_left(client, shared_state):
     shared_state.vision.record_face_appeared(
-        time.monotonic() - 5.0, SeenFace(0.0, 0.0, 1.2, 0.0, 0.0)
+        time.monotonic() - 5.0, Face3D(x_m=1.2, y_m=0.0, z_m=0.0)
     )
     shared_state.vision.record_face_lost(time.monotonic() - 2.0)
 

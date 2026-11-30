@@ -7,9 +7,28 @@ from dataclasses import dataclass
 import numpy as np
 
 from reachy_alive.brain.sensory_cortex.touch.touch_features import ANTENNA_SIDES
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
 
 DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S = (20.0, 30.0)
+
+
+@dataclass(frozen=True)
+class Face3D:
+    """A face in the world frame (frames.py): where its nose is, in meters.
+
+    Attributes:
+        x_m: Ahead of the robot.
+        y_m: To its left.
+        z_m: Above the neutral head.
+    """
+
+    x_m: float
+    y_m: float
+    z_m: float
+
+    @property
+    def distance_m(self) -> float:
+        """Return how far the face is from the neutral head."""
+        return float(np.linalg.norm([self.x_m, self.y_m, self.z_m]))
 
 
 @dataclass(frozen=True)
@@ -46,17 +65,17 @@ class VisionFacts:
         self._lock = threading.Lock()
         self._face_seen_since: float | None = None
         self._last_face_lost_at: float | None = None
-        self._main_face: SeenFace | None = None
+        self._main_face: Face3D | None = None
 
     # Face presence. Written by FacePresenceDetector.
 
-    def record_face_appeared(self, at: float, face: SeenFace) -> None:
+    def record_face_appeared(self, at: float, face: Face3D) -> None:
         """Record that a face appeared at `at` (time.monotonic()), and where it is."""
         with self._lock:
             self._face_seen_since = at
             self._main_face = face
 
-    def record_main_face(self, face: SeenFace) -> None:
+    def record_main_face(self, face: Face3D) -> None:
         """Record where the face in view is now."""
         with self._lock:
             self._main_face = face
@@ -84,7 +103,7 @@ class VisionFacts:
         with self._lock:
             return self._last_face_lost_at
 
-    def main_face(self) -> SeenFace | None:
+    def main_face(self) -> Face3D | None:
         """Return the face in view, the nearest one if several, or None if none is."""
         with self._lock:
             return self._main_face

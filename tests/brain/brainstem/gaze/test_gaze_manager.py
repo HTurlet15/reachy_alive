@@ -7,27 +7,27 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
-from reachy_alive.shared_state import CommandedPose, SharedState
-
-FACE_ON_THE_LEFT = SeenFace(x=-0.5, y=0.0, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=0.0)
+from reachy_alive.shared_state import CommandedPose, Face3D, SharedState
 
 
-FACE_ON_THE_LEFT_AND_BELOW = SeenFace(
-    x=-0.5, y=0.4, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=math.radians(10)
-)
+def face_at(yaw_deg, pitch_deg=0.0, distance_m=1.0):
+    """A face in the world frame, in this direction from the neutral head (pitch positive below)."""
+    yaw_rad, pitch_rad = math.radians(yaw_deg), math.radians(pitch_deg)
+    return Face3D(
+        x_m=distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
+        y_m=distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
+        z_m=-distance_m * math.sin(pitch_rad),
+    )
+
+
+FACE_ON_THE_LEFT = face_at(yaw_deg=15)
+FACE_ON_THE_LEFT_AND_BELOW = face_at(yaw_deg=15, pitch_deg=10)
 
 
 def head_turned_by(yaw_rad):
     """A head pose turned around the vertical axis, as the MotionGenerator sends it."""
     cos, sin = math.cos(yaw_rad), math.sin(yaw_rad)
     return np.array([[cos, -sin, 0, 0], [sin, cos, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
-
-
-def head_tilted_by(pitch_rad):
-    """A head pose tilted around the side axis, positive down, as the MotionGenerator sends it."""
-    cos, sin = math.cos(pitch_rad), math.sin(pitch_rad)
-    return np.array([[cos, 0, sin, 0], [0, 1, 0, 0], [-sin, 0, cos, 0], [0, 0, 0, 1]])
 
 
 @pytest.fixture
@@ -70,17 +70,6 @@ def test_it_looks_again_at_a_face_that_comes_back(state):
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
-def test_the_angle_adds_to_where_the_head_already_points(state):
-    state.record_commanded_pose(
-        CommandedPose(at=0.9, head=head_turned_by(math.radians(30)), antennas=np.zeros(2))
-    )
-    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
-
-    proposal = GazeManager(state).propose(now=1.1)
-
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
-
-
 BELOW_FACE = math.radians(GazeManager.LOOK_BELOW_FACE_DEG)
 
 
@@ -100,26 +89,14 @@ def test_it_looks_down_at_a_face_below_the_center(state):
     assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10) + BELOW_FACE)
 
 
-def test_the_pitch_adds_to_where_the_head_already_points(state):
-    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-20))  # up and left
-    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
-    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
-
-    proposal = GazeManager(state).propose(now=1.1)
-
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
-    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(-10) + BELOW_FACE)
-
-
 def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
-    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-35))  # up and left
-    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
-    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
+    face_up_and_right = face_at(yaw_deg=-45, pitch_deg=-25)
+    state.vision.record_face_appeared(1.0, face_up_and_right)
 
     with caplog.at_level(logging.INFO):
         GazeManager(state).propose(now=1.1)
 
-    assert "looking 45° left, 10° up" in caplog.text
+    assert "looking 45° right, 10° up" in caplog.text
 
 
 # Letting go
