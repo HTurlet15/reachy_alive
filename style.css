@@ -173,6 +173,27 @@ section + section {
 	}
 }
 
+/* What it does, at a glance: one line per trait, its name in color. */
+
+.traits {
+	list-style: none;
+	padding: 0;
+	margin: 1.25rem 0;
+	display: grid;
+	gap: 0.75rem;
+	color: var(--muted);
+}
+
+.traits li {
+	padding-left: 0.9rem;
+	border-left: 3px solid var(--accent);
+}
+
+.traits strong {
+	color: var(--ink);
+	font-weight: 600;
+}
+
 /* What the next version brings, under the hero's text. */
 
 .coming {
