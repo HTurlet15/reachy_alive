@@ -35,16 +35,16 @@ CAMERA_IMAGE = np.zeros((CAMERA_HEIGHT_PX, CAMERA_WIDTH_PX, 3), dtype=np.uint8)
 
 
 def face_centered_at(x_px: float, y_px: float, width_px: float = 20.0) -> Face:
-    """Return a square face box centered on (x_px, y_px).
+    """Return a square face box centered on (x_px, y_px), its nose at the center.
 
     The SDK's face finder (YuNet) describes a box by its top-left corner and its
-    size; the eyes and nose don't matter to the features.
+    size; the eyes don't matter to the features.
     """
     return Face(
         bbox=(x_px - width_px / 2, y_px - width_px / 2, width_px, width_px),
         right_eye=(0.0, 0.0),
         left_eye=(0.0, 0.0),
-        nose=(0.0, 0.0),
+        nose=(x_px, y_px),
     )
 
 
@@ -114,6 +114,22 @@ def test_a_face_above_the_center_is_at_a_negative_angle():
     face = describe(face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX - 20))
 
     assert face.pitch_rad < 0.0
+
+
+def test_the_angles_point_at_the_nose_not_at_the_box_center():
+    box_centered = face_centered_at(x_px=CENTER_X_PX, y_px=CENTER_Y_PX)
+    nose_lower_and_left = Face(
+        bbox=box_centered.bbox,
+        right_eye=box_centered.right_eye,
+        left_eye=box_centered.left_eye,
+        nose=(CENTER_X_PX - FOCAL_PX, CENTER_Y_PX + FOCAL_PX),
+    )
+
+    face = describe(nose_lower_and_left)
+
+    assert math.isclose(face.yaw_rad, math.radians(45))
+    assert math.isclose(face.pitch_rad, math.radians(45))
+    assert (face.x, face.y) == (0.0, 0.0)  # where the face is: still its box
 
 
 def test_a_face_box_focal_times_face_width_wide_is_one_meter_away():

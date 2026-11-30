@@ -15,10 +15,10 @@ class SeenFace:
             the right edge, as the robot sees it.
         y: Vertical position, from -1 at the top edge to 1 at the bottom edge.
         distance_m: Estimated distance from the camera, in meters.
-        yaw_rad: Its angle from where the camera points, in radians:
-            positive to the robot's left, like a LookAt.
-        pitch_rad: Its angle above or below where the camera points, in
-            radians: positive below, like the SDK's head pitch.
+        yaw_rad: The angle of its nose from where the camera points, in
+            radians: positive to the robot's left, like a LookAt.
+        pitch_rad: The angle of its nose above or below where the camera
+            points, in radians: positive below, like the SDK's head pitch.
     """
 
     x: float
