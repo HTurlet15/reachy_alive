@@ -10,12 +10,12 @@ from unittest.mock import MagicMock
 
 import numpy as np
 
+from reachy_alive.brain.sensory_cortex.hearing.hearing_facts import HearingFacts
 from reachy_alive.brain.sensory_cortex.hearing.hearing_features import HearingFeatures
 from reachy_alive.brain.sensory_cortex.hearing.sudden_noise_detector import (
     Habituation,
     SuddenNoiseDetector,
 )
-from reachy_alive.shared_state import HearingFacts
 
 DATA = Path(__file__).parent.parent / "data"
 FRAME_S = 0.02  # one frame every 20 ms

@@ -94,9 +94,10 @@ breathing) last as long as their cause and propose only when it changes;
   each brief reflex, most urgent first, whether it reacts to a fact. None
   yet: the first is the grumble when an antenna is pushed.
 - **The gaze** (`brain/brainstem/gaze/`): the `GazeManager` looks at a face
-  that appears, for as long as it shows interest: each sign (the face in
-  view, speech) renews it for its own time. It proposes only when where to
-  look changes, and tells whether someone **holds the robot's attention**.
+  that appears, and follows it for as long as it shows interest: each sign
+  (the face in view, speech) renews it for its own time. It proposes only
+  when where to look moves enough, and tells whether someone **holds the
+  robot's attention**.
 - **`IdleManager`** (`brain/brainstem/`): once the robot has been idle for a
   while (breathing, with nobody holding its attention), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in `SharedState`.
@@ -277,7 +278,7 @@ what lets reflexes and deliberation join later without touching the rest.
 ```
 reachy_alive/
 ├── main.py               Builds every part and wires them together; lists the idle moves.
-├── shared_state.py       Facts shared across threads: whether a move is playing, the senses' facts, the settings.
+├── shared_state.py       Facts shared across threads: whether a move is playing, the senses' facts (each in its sense's *_facts.py), the settings.
 ├── routes.py             HTTP routes behind the app's page: moves, settings, and what the senses perceive.
 ├── spinal_cord/          From a chosen move to the robot: commands, the RobotController and its SoundPlayer.
 ├── brain/                The brain regions, sorted by speed (see rule 8).

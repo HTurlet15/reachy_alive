@@ -6,8 +6,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from reachy_alive.brain.sensory_cortex.touch.touch_features import ANTENNA_SIDES
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
+from reachy_alive.brain.sensory_cortex.hearing.hearing_facts import HearingFacts
+from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
+from reachy_alive.brain.sensory_cortex.touch.touch_facts import TouchFacts
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import VisionFacts
 
 DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S = (20.0, 30.0)
 
@@ -32,162 +34,6 @@ class CommandedPose:
     head: np.ndarray
     antennas: np.ndarray
     body_yaw: float | None = None
-
-
-class VisionFacts:
-    """What the robot sees, as facts. Read it as `shared_state.vision`.
-
-    Each change is one event, written whole under the lock: a reader never
-    sees a face that appeared without its position.
-    """
-
-    def __init__(self) -> None:
-        """Start with no face seen."""
-        self._lock = threading.Lock()
-        self._face_seen_since: float | None = None
-        self._last_face_lost_at: float | None = None
-        self._main_face: SeenFace | None = None
-
-    # Face presence. Written by FacePresenceDetector.
-
-    def record_face_appeared(self, at: float, face: SeenFace) -> None:
-        """Record that a face appeared at `at` (time.monotonic()), and where it is."""
-        with self._lock:
-            self._face_seen_since = at
-            self._main_face = face
-
-    def record_main_face(self, face: SeenFace) -> None:
-        """Record where the face in view is now."""
-        with self._lock:
-            self._main_face = face
-
-    def record_face_lost(self, at: float) -> None:
-        """Record that the face left the view at `at` (time.monotonic())."""
-        with self._lock:
-            self._face_seen_since = None
-            self._last_face_lost_at = at
-            self._main_face = None
-
-    def forget_face(self) -> None:
-        """Forget the face in view without recording that it left: the robot stopped looking."""
-        with self._lock:
-            self._face_seen_since = None
-            self._main_face = None
-
-    def face_seen_since(self) -> float | None:
-        """Return since when a face is in view (time.monotonic()), or None if none is."""
-        with self._lock:
-            return self._face_seen_since
-
-    def last_face_lost_at(self) -> float | None:
-        """Return when the last face left the view (time.monotonic()), or None if none did yet."""
-        with self._lock:
-            return self._last_face_lost_at
-
-    def main_face(self) -> SeenFace | None:
-        """Return the face in view, the nearest one if several, or None if none is."""
-        with self._lock:
-            return self._main_face
-
-
-class InertialFacts:
-    """What the robot feels through its inertial unit, as facts.
-
-    Read it as `shared_state.inertial`.
-    """
-
-    def __init__(self) -> None:
-        """Start with no bump felt."""
-        self._lock = threading.Lock()
-        self._last_bump_at: float | None = None
-
-    # Bumps. Written by BumpDetector.
-
-    def record_bump(self, at: float) -> None:
-        """Record a bump felt at `at` (time.monotonic())."""
-        with self._lock:
-            self._last_bump_at = at
-
-    def last_bump_at(self) -> float | None:
-        """Return when the last bump was felt (time.monotonic()), or None if none yet."""
-        with self._lock:
-            return self._last_bump_at
-
-
-class TouchFacts:
-    """What the robot feels through its antennas, as facts. Read it as `shared_state.touch`."""
-
-    def __init__(self) -> None:
-        """Start with neither antenna pushed."""
-        self._lock = threading.Lock()
-        self._antenna_pushed_since: dict[str, float | None] = dict.fromkeys(ANTENNA_SIDES)
-
-    # Antenna pushes. Written by AntennaPushDetector.
-
-    def record_antenna_pushed_since(self, side: str, since: float | None) -> None:
-        """Record since when an antenna is pushed (time.monotonic()), or None once it isn't.
-
-        Args:
-            side: "right" or "left", the robot's own sides.
-            since: When the push started, or None.
-        """
-        with self._lock:
-            self._antenna_pushed_since[side] = since
-
-    def antenna_pushed_since(self, side: str) -> float | None:
-        """Return since when an antenna is pushed (time.monotonic()), or None if it isn't.
-
-        Args:
-            side: "right" or "left", the robot's own sides.
-        """
-        with self._lock:
-            return self._antenna_pushed_since[side]
-
-
-class HearingFacts:
-    """What the robot hears, as facts. Read it as `shared_state.hearing`."""
-
-    def __init__(self) -> None:
-        """Start with no sudden noise heard, and nobody speaking."""
-        self._lock = threading.Lock()
-        self._last_sudden_noise_at: float | None = None
-        self._speaking_since: float | None = None
-        self._last_speech_ended_at: float | None = None
-
-    # Sudden noises. Written by SuddenNoiseDetector.
-
-    def record_sudden_noise(self, at: float) -> None:
-        """Record a sudden noise that started at `at` (time.monotonic())."""
-        with self._lock:
-            self._last_sudden_noise_at = at
-
-    def last_sudden_noise_at(self) -> float | None:
-        """Return when the last sudden noise started (time.monotonic()), or None if none yet."""
-        with self._lock:
-            return self._last_sudden_noise_at
-
-    # Speech. Written by SpeechDetector.
-
-    def record_speaking_since(self, since: float | None) -> None:
-        """Record since when someone is speaking (time.monotonic()), or None once nobody is."""
-        with self._lock:
-            self._speaking_since = since
-
-    def record_speech_ended(self, at: float) -> None:
-        """Record that someone stopped speaking at `at` (time.monotonic())."""
-        with self._lock:
-            self._speaking_since = None
-            self._last_speech_ended_at = at
-
-    def speaking_since(self) -> float | None:
-        """Return since when someone is speaking (time.monotonic()), or None if nobody is."""
-        with self._lock:
-            return self._speaking_since
-
-    def last_speech_ended_at(self) -> float | None:
-        """Return when someone last stopped speaking (time.monotonic()), or None if never."""
-        with self._lock:
-            return self._last_speech_ended_at
 
 
 class SharedState:

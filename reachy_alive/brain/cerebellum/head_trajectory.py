@@ -31,18 +31,20 @@ class HeadTrajectory:
         return new_yaw or new_pitch
 
     def set_target(self, look_at: LookAt, now: float) -> None:
-        """Head for look_at, from where the head points at now."""
+        """Head for look_at, from where the head points at now, and as fast as it turns then."""
         self._yaw_turn = Turn(
             from_rad=self._yaw_turn.direction_at(now),
             to_rad=look_at.yaw_rad,
             started_at=now,
             duration_s=look_at.duration_s,
+            from_speed_rad_s=self._yaw_turn.speed_at(now),
         )
         self._pitch_turn = Turn(
             from_rad=self._pitch_turn.direction_at(now),
             to_rad=look_at.pitch_rad,
             started_at=now,
             duration_s=look_at.duration_s,
+            from_speed_rad_s=self._pitch_turn.speed_at(now),
         )
 
     def target_yaw_rad(self) -> float:

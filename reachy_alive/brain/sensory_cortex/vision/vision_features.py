@@ -5,27 +5,53 @@ The catalogue for whoever writes a vision detector: everything it can read.
 
 from dataclasses import dataclass
 
+import numpy as np
+
 
 @dataclass(frozen=True)
-class SeenFace:
-    """A face in the camera's view.
+class CameraInfo:
+    """How the camera sees the image analysed: a pinhole camera.
 
     Attributes:
-        x: Horizontal position, from -1 at the left edge of the view to 1 at
-            the right edge, as the robot sees it.
-        y: Vertical position, from -1 at the top edge to 1 at the bottom edge.
-        distance_m: Estimated distance from the camera, in meters.
-        yaw_rad: The angle of its nose from where the camera points, in
-            radians: positive to the robot's left, like a LookAt.
-        pitch_rad: The angle of its nose above or below where the camera
-            points, in radians: positive below, like the SDK's head pitch.
+        width_px: Width of the image analysed.
+        height_px: Its height.
+        focal_px: The focal length, in pixels of that image.
     """
 
-    x: float
-    y: float
-    distance_m: float
-    yaw_rad: float
-    pitch_rad: float
+    width_px: int
+    height_px: int
+    focal_px: float
+
+    def distance_of(self, width_px: float, real_width_m: float) -> float:
+        """Return how far an object real_width_m wide is, if it spans width_px."""
+        return self.focal_px * real_width_m / width_px
+
+    def point_at(self, x_px: float, y_px: float, distance_m: float) -> np.ndarray:
+        """Return the point at a pixel, distance_m away, in the camera frame (frames.py)."""
+        return np.array([
+            (x_px - self.width_px / 2) * distance_m / self.focal_px,
+            (y_px - self.height_px / 2) * distance_m / self.focal_px,
+            distance_m,
+        ])
+
+
+@dataclass(frozen=True)
+class Face2D:
+    """A face in the image analysed, in pixels from its top-left corner.
+
+    Attributes:
+        center_x_px: Center of its box, growing to the right.
+        center_y_px: Center of its box, growing downward.
+        nose_x_px: Its nose.
+        nose_y_px: Its nose.
+        width_px: Width of its box.
+    """
+
+    center_x_px: float
+    center_y_px: float
+    nose_x_px: float
+    nose_y_px: float
+    width_px: float
 
 
 @dataclass(frozen=True)
@@ -36,11 +62,15 @@ class VisionFeatures:
         perceived_at: When the sense perceived this, in seconds, on
             time.monotonic()'s clock: every fact a detector records from it
             is dated with it.
-        faces: Every face in view, nearest first.
+        camera: How the camera sees the image analysed.
+        measured_head_pose: T_world_head, measured as the image was grabbed.
+        faces: Every face in view, widest first.
         robot_moving_itself: Whether a move was playing or had just ended, so
             the view itself may have been moving.
     """
 
     perceived_at: float
-    faces: tuple[SeenFace, ...]
+    camera: CameraInfo
+    measured_head_pose: np.ndarray
+    faces: tuple[Face2D, ...]
     robot_moving_itself: bool

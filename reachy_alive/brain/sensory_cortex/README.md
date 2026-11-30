@@ -74,7 +74,7 @@ of the features are described in the sense's `*_features.py`.
 A detector says what happened; it never makes the robot do anything. What
 it finds goes into `SharedState`, where the rest of the brain reads it.
 Each sense has its facts there: `shared_state.hearing` holds `HearingFacts`,
-in `reachy_alive/shared_state.py`.
+written in the sense's own folder, `hearing/hearing_facts.py`.
 
 Add your fact to its sense's facts: a `record_…` method your detector
 calls, and a method that reads it back. Your detector is the fact's only
@@ -87,7 +87,7 @@ writer: say so in a comment above the methods, as the others do.
 ```python
 from reachy_alive.brain.sensory_cortex.detector import Detector
 from reachy_alive.brain.sensory_cortex.inertial.inertial_features import InertialFeatures
-from reachy_alive.shared_state import InertialFacts
+from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
 
 
 class YourDetector(Detector):
@@ -135,7 +135,7 @@ from unittest.mock import MagicMock
 
 from reachy_alive.brain.sensory_cortex.inertial.bump_detector import BumpDetector
 from reachy_alive.brain.sensory_cortex.inertial.inertial_features import InertialFeatures
-from reachy_alive.shared_state import InertialFacts
+from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
 
 
 def test_a_knock_is_a_bump():

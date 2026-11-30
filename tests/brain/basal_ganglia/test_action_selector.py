@@ -14,7 +14,7 @@ from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
 from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
 from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.robot_controller import RobotController
@@ -304,7 +304,9 @@ def test_no_idle_move_right_after_the_gaze_lets_go(fake_reachy_mini):
     # Seen on the robot: an idle move started 20 ms after each let-go, head still turning.
     state = SharedState()
     state.set_idle_move_interval_range_s(5.0, 5.0)
-    face = SeenFace(x=0.0, y=0.0, distance_m=1.0, yaw_rad=0.3, pitch_rad=0.0)
+    face = TrackedFace(
+        at=20.0, position=Face3D(x_m=1.0, y_m=0.3, z_m=0.0), velocity_m_s=(0.0, 0.0, 0.0)
+    )
     loop = Loop(
         IdleManager([StillMove()], state), fake_reachy_mini, state=state, gaze=GazeManager(state)
     )

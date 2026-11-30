@@ -7,27 +7,29 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import CommandedPose, SharedState
 
-FACE_ON_THE_LEFT = SeenFace(x=-0.5, y=0.0, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=0.0)
+
+def face_at(yaw_deg, pitch_deg=0.0, distance_m=1.0):
+    """A still face, in this direction from the neutral head (pitch positive below)."""
+    yaw_rad, pitch_rad = math.radians(yaw_deg), math.radians(pitch_deg)
+    position = Face3D(
+        x_m=distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
+        y_m=distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
+        z_m=-distance_m * math.sin(pitch_rad),
+    )
+    return TrackedFace(at=0.0, position=position, velocity_m_s=(0.0, 0.0, 0.0))
 
 
-FACE_ON_THE_LEFT_AND_BELOW = SeenFace(
-    x=-0.5, y=0.4, distance_m=1.0, yaw_rad=math.radians(15), pitch_rad=math.radians(10)
-)
+FACE_ON_THE_LEFT = face_at(yaw_deg=15)
+FACE_ON_THE_LEFT_AND_BELOW = face_at(yaw_deg=15, pitch_deg=10)
 
 
 def head_turned_by(yaw_rad):
     """A head pose turned around the vertical axis, as the MotionGenerator sends it."""
     cos, sin = math.cos(yaw_rad), math.sin(yaw_rad)
     return np.array([[cos, -sin, 0, 0], [sin, cos, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
-
-
-def head_tilted_by(pitch_rad):
-    """A head pose tilted around the side axis, positive down, as the MotionGenerator sends it."""
-    cos, sin = math.cos(pitch_rad), math.sin(pitch_rad)
-    return np.array([[cos, 0, sin, 0], [0, 1, 0, 0], [-sin, 0, cos, 0], [0, 0, 0, 1]])
 
 
 @pytest.fixture
@@ -70,17 +72,6 @@ def test_it_looks_again_at_a_face_that_comes_back(state):
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
-def test_the_angle_adds_to_where_the_head_already_points(state):
-    state.record_commanded_pose(
-        CommandedPose(at=0.9, head=head_turned_by(math.radians(30)), antennas=np.zeros(2))
-    )
-    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
-
-    proposal = GazeManager(state).propose(now=1.1)
-
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
-
-
 BELOW_FACE = math.radians(GazeManager.LOOK_BELOW_FACE_DEG)
 
 
@@ -100,26 +91,14 @@ def test_it_looks_down_at_a_face_below_the_center(state):
     assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10) + BELOW_FACE)
 
 
-def test_the_pitch_adds_to_where_the_head_already_points(state):
-    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-20))  # up and left
-    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
-    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
-
-    proposal = GazeManager(state).propose(now=1.1)
-
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(45))
-    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(-10) + BELOW_FACE)
-
-
 def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
-    head = head_turned_by(math.radians(30)) @ head_tilted_by(math.radians(-35))  # up and left
-    state.record_commanded_pose(CommandedPose(at=0.9, head=head, antennas=np.zeros(2)))
-    state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
+    face_up_and_right = face_at(yaw_deg=-45, pitch_deg=-25)
+    state.vision.record_face_appeared(1.0, face_up_and_right)
 
     with caplog.at_level(logging.INFO):
         GazeManager(state).propose(now=1.1)
 
-    assert "looking 45° left, 10° up" in caplog.text
+    assert "looking 45° right, 10° up" in caplog.text
 
 
 # Letting go
@@ -266,6 +245,60 @@ def test_speech_without_a_face_in_view_brings_nothing_back(state):
     state.hearing.record_speaking_since(10.0)
 
     assert gaze.propose(now=10.1) is None
+
+
+# Following the face
+
+
+def face_seen(state, at, yaw_deg):
+    """Record the face in view in an image grabbed at `at`, 1 m away, level."""
+    seen = face_at(yaw_deg)
+    state.vision.record_main_face(
+        TrackedFace(at=at, position=seen.position, velocity_m_s=(0.0, 0.0, 0.0))
+    )
+
+
+def test_it_does_not_re_aim_at_a_face_that_stays_put(state):
+    gaze = looking_at_a_face(state)
+    face_seen(state, 1.2, yaw_deg=15.0)
+
+    assert gaze.propose(now=1.3) is None
+
+
+def test_it_does_not_re_aim_while_the_face_moves_less_than_the_threshold(state):
+    gaze = looking_at_a_face(state)
+    face_seen(state, 1.2, yaw_deg=15.0 + GazeManager.FOLLOW_THRESHOLD_DEG - 0.5)
+
+    assert gaze.propose(now=1.3) is None
+
+
+def test_it_re_aims_at_a_face_that_moved_more_than_the_threshold(state):
+    gaze = looking_at_a_face(state)
+    moved_yaw_deg = 15.0 + GazeManager.FOLLOW_THRESHOLD_DEG + 0.5
+    face_seen(state, 1.2, yaw_deg=moved_yaw_deg)
+
+    look_at = gaze.propose(now=1.3).look_at
+
+    assert math.degrees(look_at.yaw_rad) == pytest.approx(moved_yaw_deg)
+    assert look_at.duration_s == GazeManager.FOLLOW_DURATION_S
+
+
+def test_the_threshold_counts_from_where_it_last_aimed(state):
+    gaze = looking_at_a_face(state)
+    step_deg = 0.75 * GazeManager.FOLLOW_THRESHOLD_DEG
+    face_seen(state, 1.2, yaw_deg=15.0 + step_deg)
+    gaze.propose(now=1.3)  # too small a move
+    face_seen(state, 1.4, yaw_deg=15.0 + 2 * step_deg)
+
+    assert gaze.propose(now=1.5) is not None  # two small moves add up
+
+
+def test_it_no_longer_follows_once_it_let_go(state):
+    gaze = looking_at_a_face(state)
+    gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
+    face_seen(state, SILENT_FACE_DONE_AT + 1.0, yaw_deg=40.0)
+
+    assert gaze.propose(now=SILENT_FACE_DONE_AT + 1.1) is None
 
 
 # Attention

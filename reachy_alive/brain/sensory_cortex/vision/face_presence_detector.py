@@ -3,8 +3,10 @@
 import logging
 
 from reachy_alive.brain.sensory_cortex.detector import Detector
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace, VisionFeatures
-from reachy_alive.shared_state import VisionFacts
+from reachy_alive.brain.sensory_cortex.frames import camera_to_world
+from reachy_alive.brain.sensory_cortex.vision.face_tracker import FaceTracker
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, VisionFacts
+from reachy_alive.brain.sensory_cortex.vision.vision_features import Face2D, VisionFeatures
 
 logger = logging.getLogger(__name__)
 
@@ -23,10 +25,14 @@ class FacePresenceDetector(Detector):
     DISAPPEAR_AFTER_S = 1.0
     # Farther faces are ignored. Provisional: to tune by eye on the robot.
     MAX_FACE_DISTANCE_M = 2.0
+    # As the face finder boxes it, ears and hair included. Measured with a tape,
+    # 0.5 to 2.5 m. Faces vary by about 20 %, and so does the distance.
+    AVERAGE_FACE_WIDTH_M = 0.195
 
     def __init__(self, facts: VisionFacts) -> None:
         """Start with no face in view."""
         super().__init__(facts)
+        self._tracker = FaceTracker()
         self.forget()
 
     def forget(self) -> None:
@@ -35,38 +41,54 @@ class FacePresenceDetector(Detector):
         self._first_seen_at: float | None = None
         self._last_seen_at: float | None = None
         self._unseen_since: float | None = None
+        self._tracker.forget()
         self._facts.forget_face()
 
     def _detect(self, features: VisionFeatures) -> None:
         """Follow the nearest face through one image, and record what changed."""
-        nearest = features.faces[0] if features.faces else None  # the sense sorts them
-        if nearest is not None and nearest.distance_m <= self.MAX_FACE_DISTANCE_M:
-            self._follow_face(features.perceived_at, nearest)
-        else:
+        if not features.faces:
             self._follow_absence(features.perceived_at)
+            return
+        nearest = self.face_3d(features.faces[0], features)  # the sense sorts them
+        if nearest.distance_m > self.MAX_FACE_DISTANCE_M:
+            self._follow_absence(features.perceived_at)
+            return
+        self._follow_face(features.perceived_at, nearest)
+
+    @classmethod
+    def face_3d(cls, face: Face2D, features: VisionFeatures) -> Face3D:
+        """Return where a face seen in the image is, in the world frame."""
+        camera = features.camera
+        distance_m = camera.distance_of(face.width_px, cls.AVERAGE_FACE_WIDTH_M)
+        nose_camera_m = camera.point_at(face.nose_x_px, face.nose_y_px, distance_m)
+        x_m, y_m, z_m = camera_to_world(nose_camera_m, features.measured_head_pose)
+        return Face3D(x_m=float(x_m), y_m=float(y_m), z_m=float(z_m))
 
     def _while_robot_moves(self, features: VisionFeatures) -> None:
         """Count absence, and a face not yet in view, again from scratch once the move is over.
 
         The robot's own move blurs or turns the camera: no evidence either way.
-        A face seen too briefly to count yet must then be seen anew, without a break.
+        A face seen too briefly to count yet must then be seen anew, without a
+        break, and the tracker starts over.
         """
         self._unseen_since = None
+        self._tracker.forget()
         if not self._in_view:
             self._first_seen_at = None
 
-    def _follow_face(self, t: float, face: SeenFace) -> None:
+    def _follow_face(self, t: float, face: Face3D) -> None:
         """Note a face seen at `t`: it appears once seen long enough, then is followed."""
         if self._first_seen_at is None:
             self._first_seen_at = t
         self._last_seen_at = t
         self._unseen_since = None
+        tracked = self._tracker.update(face, t)
         seen_long_enough = t - self._first_seen_at >= self.APPEAR_AFTER_S
         if self._in_view:
-            self._facts.record_main_face(face)
+            self._facts.record_main_face(tracked)
         elif seen_long_enough:
             self._in_view = True
-            self._facts.record_face_appeared(self._first_seen_at, face)
+            self._facts.record_face_appeared(self._first_seen_at, tracked)
             logger.info("Face appeared, %.1f m away", face.distance_m)
 
     def _follow_absence(self, t: float) -> None:
@@ -77,6 +99,7 @@ class FacePresenceDetector(Detector):
         """
         if not self._in_view:
             self._first_seen_at = None  # a break: the face must be seen anew
+            self._tracker.forget()
             return
         if self._unseen_since is None:
             self._unseen_since = t
@@ -85,5 +108,6 @@ class FacePresenceDetector(Detector):
             self._in_view = False
             self._first_seen_at = None
             self._unseen_since = None
+            self._tracker.forget()
             self._facts.record_face_lost(self._last_seen_at)
             logger.info("Face lost")

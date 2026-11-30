@@ -1,20 +1,40 @@
 """Tests for FacePresenceDetector, fed with the made-up features of 5 images per second."""
 
+import math
+
+import numpy as np
+import pytest
+
+from reachy_alive.brain.sensory_cortex.frames import T_HEAD_CAMERA
 from reachy_alive.brain.sensory_cortex.vision.face_presence_detector import FacePresenceDetector
-from reachy_alive.brain.sensory_cortex.vision.vision_features import SeenFace, VisionFeatures
-from reachy_alive.shared_state import VisionFacts
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import VisionFacts
+from reachy_alive.brain.sensory_cortex.vision.vision_features import (
+    CameraInfo,
+    Face2D,
+    VisionFeatures,
+)
 
 FRAME_PERIOD_S = 0.2
-NEAR = SeenFace(x=0.0, y=0.0, distance_m=1.0, yaw_rad=0.0, pitch_rad=0.0)
-NEAR_MOVED = SeenFace(x=0.4, y=0.0, distance_m=1.0, yaw_rad=0.0, pitch_rad=0.0)
-NEARER = SeenFace(x=-0.5, y=0.0, distance_m=0.6, yaw_rad=0.0, pitch_rad=0.0)
-TOO_FAR = SeenFace(
-    x=0.0,
-    y=0.0,
-    distance_m=FacePresenceDetector.MAX_FACE_DISTANCE_M + 0.5,
-    yaw_rad=0.0,
-    pitch_rad=0.0,
-)
+CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
+STRAIGHT_AHEAD = np.eye(4)
+
+
+def face_at(distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0) -> Face2D:
+    """A face distance_m away, its nose at these pixels (the image's center by default)."""
+    width_px = CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / distance_m
+    return Face2D(
+        center_x_px=nose_x_px,
+        center_y_px=nose_y_px,
+        nose_x_px=nose_x_px,
+        nose_y_px=nose_y_px,
+        width_px=width_px,
+    )
+
+
+NEAR = face_at(1.0)
+NEAR_MOVED = face_at(1.0, nose_x_px=220.0)
+NEARER = face_at(0.6, nose_x_px=80.0)
+TOO_FAR = face_at(FacePresenceDetector.MAX_FACE_DISTANCE_M + 0.5)
 
 
 def make_detector() -> tuple[FacePresenceDetector, VisionFacts]:
@@ -23,14 +43,28 @@ def make_detector() -> tuple[FacePresenceDetector, VisionFacts]:
     return FacePresenceDetector(facts), facts
 
 
-def show(detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: SeenFace,
+def seen(t, *faces, head_pose=STRAIGHT_AHEAD, robot_moving_itself=False) -> VisionFeatures:
+    """The features of one image taken at t, the head measured at head_pose."""
+    return VisionFeatures(
+        perceived_at=t,
+        camera=CAMERA,
+        measured_head_pose=head_pose,
+        faces=faces,
+        robot_moving_itself=robot_moving_itself,
+    )
+
+
+def in_world(face: Face2D):
+    """Where the detector records face, seen with the head straight ahead."""
+    return FacePresenceDetector.face_3d(face, seen(0.0, face))
+
+
+def show(detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: Face2D,
          robot_moving_itself: bool = False) -> float:
     """Feed one image's features every FRAME_PERIOD_S for `duration_s`; return when it stopped."""
     t = start_s
     while t < start_s + duration_s - 1e-9:
-        detector.update(
-            VisionFeatures(perceived_at=t, faces=faces, robot_moving_itself=robot_moving_itself)
-        )
+        detector.update(seen(t, *faces, robot_moving_itself=robot_moving_itself))
         t = round(t + FRAME_PERIOD_S, 6)
     return t
 
@@ -51,7 +85,7 @@ def test_a_face_that_stays_appears_since_it_was_first_seen():
     detector, facts = make_detector()
     show(detector, 10.0, 1.0, NEAR)
     assert facts.face_seen_since() == 10.0
-    assert facts.main_face() == NEAR
+    assert facts.main_face().position == in_world(NEAR)
 
 
 def test_a_face_seen_with_gaps_does_not_appear():
@@ -69,7 +103,7 @@ def test_a_face_missed_briefly_stays_in_view():
     show(detector, t, 0.4, NEAR_MOVED)
     assert facts.face_seen_since() == 0.0
     assert facts.last_face_lost_at() is None
-    assert facts.main_face() == NEAR_MOVED
+    assert facts.main_face().position == in_world(NEAR_MOVED)
 
 
 def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
@@ -90,7 +124,7 @@ def test_a_face_too_far_is_ignored():
 def test_the_nearest_face_is_the_main_one():
     detector, facts = make_detector()
     show(detector, 0.0, 1.0, NEARER, NEAR)  # the sense sorts faces nearest first
-    assert facts.main_face() == NEARER
+    assert facts.main_face().position == in_world(NEARER)
 
 
 def test_images_taken_while_the_robot_moves_itself_are_ignored():
@@ -144,3 +178,66 @@ def test_a_face_glimpsed_before_forgetting_must_be_seen_anew():
     detector.forget()
     show(detector, t + 10.0, 0.2, NEAR)  # one image once it is back on
     assert facts.face_seen_since() is None
+
+
+# From the image to the world
+
+
+def head_turned_left_by(yaw_rad):
+    """A head pose turned around the vertical axis."""
+    cos, sin = math.cos(yaw_rad), math.sin(yaw_rad)
+    return np.array([[cos, -sin, 0, 0], [sin, cos, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+
+
+def test_a_face_at_the_center_of_the_image_is_ahead_of_the_camera():
+    face = FacePresenceDetector.face_3d(face_at(1.0), seen(0.0))
+
+    camera_x_m, _, camera_z_m = T_HEAD_CAMERA[:3, 3]
+    assert (face.x_m, face.y_m, face.z_m) == pytest.approx((camera_x_m + 1.0, 0.0, camera_z_m))
+
+
+def test_a_face_is_placed_from_where_the_head_was_measured():
+    head = head_turned_left_by(math.radians(30))
+
+    face = FacePresenceDetector.face_3d(face_at(1.0), seen(0.0, head_pose=head))
+
+    assert math.degrees(math.atan2(face.y_m, face.x_m)) == pytest.approx(30.0)
+
+
+def test_a_face_left_and_below_in_the_image_is_left_and_below_in_the_world():
+    left_and_below = face_at(1.0, nose_x_px=160.0 - 140.0, nose_y_px=90.0 + 140.0)
+
+    face = FacePresenceDetector.face_3d(left_and_below, seen(0.0))
+
+    assert face.y_m == pytest.approx(1.0)  # one focal length aside, 1 m away: 1 m aside
+    assert face.z_m < 0.0
+
+
+def test_the_distance_comes_from_the_width_of_the_face():
+    face = FacePresenceDetector.face_3d(face_at(1.5), seen(0.0))
+
+    camera_x_m = T_HEAD_CAMERA[0, 3]
+    assert face.x_m == pytest.approx(camera_x_m + 1.5)
+
+
+# Tracked from image to image (FaceTracker)
+
+
+def test_the_face_in_view_is_tracked_since_the_latest_image():
+    detector, facts = make_detector()
+
+    show(detector, 0.0, 1.0, NEAR)
+
+    assert facts.main_face().at == 0.8
+    assert facts.main_face().velocity_m_s == pytest.approx((0.0, 0.0, 0.0))
+
+
+def test_the_tracking_starts_over_after_a_move():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    t = show(detector, t, 1.0, NEAR, robot_moving_itself=True)
+    far_aside = face_at(1.0, nose_x_px=20.0)  # one focal length aside: 1 m
+
+    show(detector, t, 0.2, far_aside)
+
+    assert facts.main_face().position == in_world(far_aside)  # taken as seen, not skipped

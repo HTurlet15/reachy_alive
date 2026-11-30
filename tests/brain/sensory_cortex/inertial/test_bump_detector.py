@@ -4,8 +4,8 @@ import csv
 from pathlib import Path
 
 from reachy_alive.brain.sensory_cortex.inertial.bump_detector import BumpDetector
+from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
 from reachy_alive.brain.sensory_cortex.inertial.inertial_features import InertialFeatures
-from reachy_alive.shared_state import InertialFacts
 
 DATA = Path(__file__).parent.parent / "data"
 STILL = (0.0, 0.0, 9.81)

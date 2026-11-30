@@ -5,8 +5,8 @@ import math
 from collections import deque
 
 from reachy_alive.brain.sensory_cortex.detector import Detector, SchmittTrigger
+from reachy_alive.brain.sensory_cortex.touch.touch_facts import TouchFacts
 from reachy_alive.brain.sensory_cortex.touch.touch_features import ANTENNA_SIDES, TouchFeatures
-from reachy_alive.shared_state import TouchFacts
 
 logger = logging.getLogger(__name__)
 
