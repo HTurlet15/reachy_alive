@@ -11,7 +11,8 @@ from reachy_alive.brain.sensory_cortex import sense_manager, vision
 from reachy_alive.brain.sensory_cortex.sense import Sense
 from reachy_alive.brain.sensory_cortex.sense_manager import SenseManager
 from reachy_alive.brain.sensory_cortex.vision.face_presence_detector import FacePresenceDetector
-from reachy_alive.shared_state import SharedState, VisionFacts
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import VisionFacts
+from reachy_alive.shared_state import SharedState
 
 # Finding the detectors
 

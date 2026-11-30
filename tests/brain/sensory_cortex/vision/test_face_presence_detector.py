@@ -7,12 +7,12 @@ import pytest
 
 from reachy_alive.brain.sensory_cortex.frames import T_HEAD_CAMERA
 from reachy_alive.brain.sensory_cortex.vision.face_presence_detector import FacePresenceDetector
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import VisionFacts
 from reachy_alive.brain.sensory_cortex.vision.vision_features import (
     CameraInfo,
     Face2D,
     VisionFeatures,
 )
-from reachy_alive.shared_state import VisionFacts
 
 FRAME_PERIOD_S = 0.2
 CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)

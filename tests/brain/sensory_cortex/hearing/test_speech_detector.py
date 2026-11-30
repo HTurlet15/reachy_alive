@@ -1,8 +1,8 @@
 """Unit tests for SpeechDetector: the voice probability becomes speech that starts and ends."""
 
+from reachy_alive.brain.sensory_cortex.hearing.hearing_facts import HearingFacts
 from reachy_alive.brain.sensory_cortex.hearing.hearing_features import HearingFeatures
 from reachy_alive.brain.sensory_cortex.hearing.speech_detector import SpeechDetector
-from reachy_alive.shared_state import HearingFacts
 
 FRAME_S = 0.02
 START = 100.0  # perceived_at of the first frame, on time.monotonic()'s clock

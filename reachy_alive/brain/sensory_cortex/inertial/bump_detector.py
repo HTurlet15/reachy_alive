@@ -4,8 +4,8 @@ import logging
 import math
 
 from reachy_alive.brain.sensory_cortex.detector import Detector
+from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
 from reachy_alive.brain.sensory_cortex.inertial.inertial_features import InertialFeatures
-from reachy_alive.shared_state import InertialFacts
 
 logger = logging.getLogger(__name__)
 

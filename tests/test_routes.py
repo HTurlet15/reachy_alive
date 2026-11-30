@@ -9,12 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
 from reachy_alive.routes import create_router
-from reachy_alive.shared_state import (
-    DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S,
-    Face3D,
-    SharedState,
-)
+from reachy_alive.shared_state import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S, SharedState
 
 INTERVAL_URL = "/settings/idle-move-interval"
 SENSES_URL = "/settings/senses"

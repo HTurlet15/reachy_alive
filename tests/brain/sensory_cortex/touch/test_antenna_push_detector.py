@@ -16,8 +16,8 @@ from reachy_alive.brain.sensory_cortex.touch.antenna_push_detector import (
     AntennaPushDetector,
     ExpectedRange,
 )
+from reachy_alive.brain.sensory_cortex.touch.touch_facts import TouchFacts
 from reachy_alive.brain.sensory_cortex.touch.touch_features import TouchFeatures
-from reachy_alive.shared_state import TouchFacts
 
 DATA = Path(__file__).parent.parent / "data"
 RIGHT, LEFT = 0, 1  # the SDK's order for the antennas, on the real robot

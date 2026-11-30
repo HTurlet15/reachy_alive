@@ -5,7 +5,8 @@ import logging
 import numpy as np
 
 from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
-from reachy_alive.shared_state import Face3D, SharedState
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
+from reachy_alive.shared_state import SharedState
 
 logger = logging.getLogger(__name__)
 

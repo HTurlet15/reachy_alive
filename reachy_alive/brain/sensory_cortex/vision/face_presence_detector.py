@@ -4,8 +4,8 @@ import logging
 
 from reachy_alive.brain.sensory_cortex.detector import Detector
 from reachy_alive.brain.sensory_cortex.frames import camera_to_world
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, VisionFacts
 from reachy_alive.brain.sensory_cortex.vision.vision_features import Face2D, VisionFeatures
-from reachy_alive.shared_state import Face3D, VisionFacts
 
 logger = logging.getLogger(__name__)
 

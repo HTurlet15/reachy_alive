@@ -277,7 +277,7 @@ what lets reflexes and deliberation join later without touching the rest.
 ```
 reachy_alive/
 ├── main.py               Builds every part and wires them together; lists the idle moves.
-├── shared_state.py       Facts shared across threads: whether a move is playing, the senses' facts, the settings.
+├── shared_state.py       Facts shared across threads: whether a move is playing, the senses' facts (each in its sense's *_facts.py), the settings.
 ├── routes.py             HTTP routes behind the app's page: moves, settings, and what the senses perceive.
 ├── spinal_cord/          From a chosen move to the robot: commands, the RobotController and its SoundPlayer.
 ├── brain/                The brain regions, sorted by speed (see rule 8).

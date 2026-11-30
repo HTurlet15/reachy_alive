@@ -3,8 +3,8 @@
 import logging
 
 from reachy_alive.brain.sensory_cortex.detector import Detector
+from reachy_alive.brain.sensory_cortex.hearing.hearing_facts import HearingFacts
 from reachy_alive.brain.sensory_cortex.hearing.hearing_features import HearingFeatures
-from reachy_alive.shared_state import HearingFacts
 
 logger = logging.getLogger(__name__)
 

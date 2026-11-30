@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.shared_state import CommandedPose, Face3D, SharedState
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
+from reachy_alive.shared_state import CommandedPose, SharedState
 
 
 def face_at(yaw_deg, pitch_deg=0.0, distance_m=1.0):

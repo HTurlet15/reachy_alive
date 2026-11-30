@@ -5,12 +5,8 @@ import time
 import numpy as np
 import pytest
 
-from reachy_alive.shared_state import (
-    DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S,
-    CommandedPose,
-    Face3D,
-    SharedState,
-)
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D
+from reachy_alive.shared_state import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S, CommandedPose, SharedState
 
 FACE = Face3D(x_m=1.0, y_m=0.1, z_m=0.2)
 FACE_MOVED = Face3D(x_m=1.0, y_m=0.5, z_m=0.2)
