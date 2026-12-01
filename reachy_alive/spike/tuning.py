@@ -46,6 +46,7 @@ DEFAULTS = {
     "COAST": False,
     "COAST_AFTER_S": 0.25,
     "COAST_S": 0.8,
+    "COAST_MAX_DEG": 12.0,
     # D3d.7 hysteresis: start re-aiming past START_DEG, keep going until under STOP_DEG
     "HYSTERESIS": False,
     "START_DEG": 4.0,
@@ -81,6 +82,7 @@ def _reload_if_changed() -> None:
     if now - _checked_at < 0.5:
         return
     _checked_at = now
+    mtime = None
     try:
         if not PATH.exists():
             PATH.write_text(json.dumps(DEFAULTS, indent=2) + "\n")
@@ -89,7 +91,9 @@ def _reload_if_changed() -> None:
             return
         loaded = json.loads(PATH.read_text())
     except (OSError, ValueError) as error:
-        logger.warning("SPIKE tuning.json unreadable, keeping the last values: %s", error)
+        if mtime != _mtime:  # once per save, not every half second
+            logger.warning("SPIKE tuning.json unreadable, keeping the last values: %s", error)
+            _mtime = mtime
         return
     with _lock:
         changed = {k: v for k, v in loaded.items() if k in DEFAULTS and _values.get(k) != v}

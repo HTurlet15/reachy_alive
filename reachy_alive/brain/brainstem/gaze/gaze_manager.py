@@ -209,7 +209,14 @@ class GazeManager:
         unseen_s = time.monotonic() - face.at
         if T("COAST") and unseen_s > T("COAST_AFTER_S"):  # SPIKE D3d.10
             # Not seen for a moment: keep going the way it was going, for at most COAST_S.
-            position = face.position_at(face.at + min(unseen_s, T("COAST_S")))
+            coast_s = min(unseen_s, T("COAST_S"))
+            position = face.position_at(face.at + coast_s)
+            # SPIKE: never coast farther than COAST_MAX_DEG from where it was last seen.
+            yaw0, pitch0 = self._direction_of(face.position)
+            yaw1, pitch1 = self._direction_of(position)
+            coasted_deg = np.degrees(np.hypot(yaw1 - yaw0, pitch1 - pitch0))
+            if coasted_deg > T("COAST_MAX_DEG"):
+                position = face.position_at(face.at + coast_s * T("COAST_MAX_DEG") / coasted_deg)
         yaw_rad, pitch_rad = self._direction_of(position)  # SPIKE D3d.5
         return yaw_rad, pitch_rad + np.deg2rad(T("LOOK_BELOW_FACE_DEG"))
 
