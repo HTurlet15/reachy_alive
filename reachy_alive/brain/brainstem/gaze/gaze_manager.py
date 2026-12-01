@@ -1,6 +1,7 @@
 """The gaze: the robot looks at a face, and follows it for as long as it shows interest."""
 
 import logging
+import time
 
 import numpy as np
 
@@ -205,6 +206,10 @@ class GazeManager:
     def _aim_at(self, face: TrackedFace) -> tuple[float, float]:
         """Return where to look at face, a little below it: yaw, then pitch."""
         position = face.position_at(face.at + T("LEAD_S")) if T("PREDICT") else face.position
+        unseen_s = time.monotonic() - face.at
+        if T("COAST") and unseen_s > T("COAST_AFTER_S"):  # SPIKE D3d.10
+            # Not seen for a moment: keep going the way it was going, for at most COAST_S.
+            position = face.position_at(face.at + min(unseen_s, T("COAST_S")))
         yaw_rad, pitch_rad = self._direction_of(position)  # SPIKE D3d.5
         return yaw_rad, pitch_rad + np.deg2rad(T("LOOK_BELOW_FACE_DEG"))
 

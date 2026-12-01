@@ -42,6 +42,10 @@ DEFAULTS = {
     # D3d.5 prediction
     "PREDICT": False,
     "LEAD_S": 0.3,
+    # D3d.10 coast: a face unseen for COAST_AFTER_S, keep following where it was going
+    "COAST": False,
+    "COAST_AFTER_S": 0.25,
+    "COAST_S": 0.8,
     # D3d.7 hysteresis: start re-aiming past START_DEG, keep going until under STOP_DEG
     "HYSTERESIS": False,
     "START_DEG": 4.0,
