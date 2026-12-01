@@ -145,6 +145,8 @@ class GazeManager:
         While someone speaks, and SPEECH_HOLD_S after. Speech counts whoever
         speaks: the robot can't tell whether it comes from the face.
         """
+        if T("SPEECH_NEEDS_FACE") and self._shared_state.vision.main_face() is None:
+            return False  # SPIKE: a voice keeps it on a face, never on an empty spot
         hearing = self._shared_state.hearing
         someone_speaks = hearing.speaking_since() is not None
         if someone_speaks:

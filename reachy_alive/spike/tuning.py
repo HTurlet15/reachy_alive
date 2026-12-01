@@ -47,6 +47,8 @@ DEFAULTS = {
     "COAST_AFTER_S": 0.25,
     "COAST_S": 0.8,
     "COAST_MAX_DEG": 12.0,
+    # Speech holds attention only while a face is in view; no face: back to rest
+    "SPEECH_NEEDS_FACE": False,
     # D3d.7 hysteresis: start re-aiming past START_DEG, keep going until under STOP_DEG
     "HYSTERESIS": False,
     "START_DEG": 4.0,
