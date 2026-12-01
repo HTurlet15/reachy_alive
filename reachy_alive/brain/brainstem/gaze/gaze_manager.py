@@ -36,12 +36,12 @@ class GazeManager:
     TURN_DURATION_S = 1.0
     # How far below the face it looks: it feels better than straight into
     # the eyes, and points the microphones at the mouth. Pollen's daemon uses
-    # 15°. Provisional: to check on the robot.
-    LOOK_BELOW_FACE_DEG = 15.0
+    # 15°; tuned on the robot: 5° looks too high, 10° right.
+    LOOK_BELOW_FACE_DEG = 10.0
     # Below this, the face's jitter: no re-aim. Provisional.
     FOLLOW_THRESHOLD_DEG = 2.0
-    # How long a re-aim takes. Provisional.
-    FOLLOW_DURATION_S = 0.5
+    # How long a re-aim takes. Tuned on the robot: 0.3 s keeps up better than 0.5 s.
+    FOLLOW_DURATION_S = 0.3
     # How long a face keeps its interest once it is no longer seen.
     FACE_HOLD_S = 4.0
     # How long a silent face in view keeps its interest, since it appeared.
