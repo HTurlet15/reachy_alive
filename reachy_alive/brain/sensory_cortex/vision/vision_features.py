@@ -52,6 +52,10 @@ class Face2D:
     nose_x_px: float
     nose_y_px: float
     width_px: float
+    score: float = 1.0  # SPIKE
+    # SPIKE: the nose on the camera's z = 1 plane (undistorted when UNDISTORT is on)
+    nose_x_norm: float | None = None
+    nose_y_norm: float | None = None
 
 
 @dataclass(frozen=True)

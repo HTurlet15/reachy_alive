@@ -3,6 +3,7 @@
 import numpy as np
 
 from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
+from reachy_alive.spike.tuning import T
 
 
 class FaceTracker:
@@ -28,6 +29,10 @@ class FaceTracker:
         self._tracked: TrackedFace | None = None
         self._skipped_last = False
 
+    def predicted_at(self, t: float) -> Face3D | None:
+        """SPIKE: where the face followed should be at t, or None."""
+        return None if self._tracked is None else self._tracked.position_at(t)
+
     def update(self, face: Face3D, at: float) -> TrackedFace:
         """Take in the face seen in the image grabbed at `at`, and return where it is tracked."""
         if self._tracked is None:
@@ -38,7 +43,7 @@ class FaceTracker:
             face.y_m - predicted.y_m,
             face.z_m - predicted.z_m,
         ])
-        if np.linalg.norm(gap_m) > self.GATE_M:
+        if np.linalg.norm(gap_m) > T("GATE_M"):
             return self._take_far_face(face, at)
         return self._correct(predicted, gap_m, at)
 
@@ -58,8 +63,8 @@ class FaceTracker:
     def _correct(self, predicted: Face3D, gap_m: np.ndarray, at: float) -> TrackedFace:
         """Move the prediction and the speed toward the face seen, by ALPHA and BETA."""
         dt_s = at - self._tracked.at
-        x_m, y_m, z_m = np.array([predicted.x_m, predicted.y_m, predicted.z_m]) + self.ALPHA * gap_m
-        velocity_m_s = np.array(self._tracked.velocity_m_s) + self.BETA / dt_s * gap_m
+        x_m, y_m, z_m = np.array([predicted.x_m, predicted.y_m, predicted.z_m]) + T("ALPHA") * gap_m
+        velocity_m_s = np.array(self._tracked.velocity_m_s) + T("BETA") / dt_s * gap_m
         self._tracked = TrackedFace(
             at=at,
             position=Face3D(x_m=float(x_m), y_m=float(y_m), z_m=float(z_m)),

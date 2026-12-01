@@ -7,6 +7,7 @@ import numpy as np
 from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
 from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import SharedState
+from reachy_alive.spike.tuning import T
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +66,7 @@ class GazeManager:
         self._let_go_at: float | None = None
         # Where it last aimed at a face: yaw, then pitch; None before the first one.
         self._aim_rad: tuple[float, float] | None = None
+        self._following = False  # SPIKE D3d.7: re-aiming since the last image
 
     def propose(self, now: float) -> Proposal | None:
         """Propose to look at a face, to follow it, or to let go of it; otherwise None.
@@ -127,14 +129,14 @@ class GazeManager:
         While it is in view, and FACE_HOLD_S after it was last seen; never
         more than FACE_INTEREST_MAX_S after it appeared.
         """
-        if now - self._looked_at_appearance_at >= self.FACE_INTEREST_MAX_S:
+        if now - self._looked_at_appearance_at >= T("FACE_INTEREST_MAX_S"):
             return False
         vision = self._shared_state.vision
         face_in_view = vision.face_seen_since() is not None
         if face_in_view:
             return True
         last_seen_at = max(self._looked_at_appearance_at, vision.last_face_lost_at() or 0.0)
-        return now - last_seen_at < self.FACE_HOLD_S
+        return now - last_seen_at < T("FACE_HOLD_S")
 
     def _speech_holds_interest(self, now: float) -> bool:
         """Return whether speech still holds the interest.
@@ -149,7 +151,7 @@ class GazeManager:
         last_speech_ended_at = hearing.last_speech_ended_at()
         if last_speech_ended_at is None:
             return False
-        return now - last_speech_ended_at < self.SPEECH_HOLD_S
+        return now - last_speech_ended_at < T("SPEECH_HOLD_S")
 
     def _look_at_face(self, appeared_at: float) -> Proposal | None:
         """Start looking at the face in view, and propose its direction."""
@@ -179,19 +181,32 @@ class GazeManager:
             return None
         aim_rad = self._aim_at(face)
         aim_moved_rad = np.hypot(aim_rad[0] - self._aim_rad[0], aim_rad[1] - self._aim_rad[1])
-        if aim_moved_rad <= np.deg2rad(self.FOLLOW_THRESHOLD_DEG):
+        if T("HYSTERESIS"):  # SPIKE D3d.7
+            threshold_deg = T("STOP_DEG") if self._following else T("START_DEG")
+        else:
+            threshold_deg = T("FOLLOW_THRESHOLD_DEG")
+        if aim_moved_rad <= np.deg2rad(threshold_deg):
+            self._following = False
             return None
+        self._following = True
         self._aim_rad = aim_rad
+        if T("LOG_REAIMS"):
+            logger.info(
+                "DBG re-aim yaw=%+.1f° pitch=%+.1f° (moved %.1f° > %.1f°)",
+                np.degrees(aim_rad[0]), np.degrees(aim_rad[1]),
+                np.degrees(aim_moved_rad), threshold_deg,
+            )
         yaw_rad, pitch_rad = aim_rad
         return Proposal(
             source="gaze",
-            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S),
+            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=T("FOLLOW_DURATION_S")),
         )
 
     def _aim_at(self, face: TrackedFace) -> tuple[float, float]:
         """Return where to look at face, a little below it: yaw, then pitch."""
-        yaw_rad, pitch_rad = self._direction_of(face.position)
-        return yaw_rad, pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
+        position = face.position_at(face.at + T("LEAD_S")) if T("PREDICT") else face.position
+        yaw_rad, pitch_rad = self._direction_of(position)  # SPIKE D3d.5
+        return yaw_rad, pitch_rad + np.deg2rad(T("LOOK_BELOW_FACE_DEG"))
 
     @staticmethod
     def _direction_of(face: Face3D) -> tuple[float, float]:

@@ -104,6 +104,9 @@ class RobotController:
         reachy_mini.set_target(
             head=command.head, antennas=command.antennas, body_yaw=command.body_yaw
         )
+        from reachy_alive.spike import pose_history  # SPIKE
+
+        pose_history.record(time.monotonic(), reachy_mini.get_current_head_pose())  # SPIKE
         shared_state.record_commanded_pose(
             CommandedPose(
                 at=time.monotonic(),
