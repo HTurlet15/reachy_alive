@@ -17,7 +17,9 @@ class FacePresenceDetector(Detector):
     A face appears once seen without a break for APPEAR_AFTER_S, and leaves once
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
     last seen: the delays only make the detector sure. A face counts as seen
-    from FIND_SCORE; once in view, from KEEP_SCORE.
+    from FIND_SCORE; once in view, from KEEP_SCORE. Until a face is in view,
+    it follows the nearest; then only that same face, the one within
+    SAME_FACE_DEG of where it is tracked: another face is not it.
     """
 
     # Long enough to ignore a face imagined in a single image.
@@ -29,6 +31,9 @@ class FacePresenceDetector(Detector):
     # score drops. Tuned on the robot.
     FIND_SCORE = 0.6
     KEEP_SCORE = 0.35
+    # How far from where the face in view is tracked a face can be and still
+    # be it. Tested on the robot: a phone held nearer no longer steals the gaze.
+    SAME_FACE_DEG = 20.0
     # Farther faces are ignored. Provisional: to tune by eye on the robot.
     MAX_FACE_DISTANCE_M = 2.0
     # As the face finder boxes it, ears and hair included. Measured with a tape,
@@ -51,17 +56,20 @@ class FacePresenceDetector(Detector):
         self._facts.forget_face()
 
     def _detect(self, features: VisionFeatures) -> None:
-        """Follow the nearest face through one image, and record what changed."""
+        """Follow the face through one image, and record what changed."""
+        t = features.perceived_at
         min_score = self.KEEP_SCORE if self._in_view else self.FIND_SCORE
-        faces = [face for face in features.faces if face.score >= min_score]
+        # Nearest first: the sense sorts them.
+        faces = [self.face_3d(face, features) for face in features.faces if face.score >= min_score]
+        faces = [face for face in faces if face.distance_m <= self.MAX_FACE_DISTANCE_M]
+        tracked = self._tracker.predicted_at(t) if self._in_view else None
+        if tracked is not None:
+            faces = [face for face in faces if face.angle_deg_to(tracked) <= self.SAME_FACE_DEG]
+            faces.sort(key=lambda face: face.angle_deg_to(tracked))
         if not faces:
-            self._follow_absence(features.perceived_at)
+            self._follow_absence(t)
             return
-        nearest = self.face_3d(faces[0], features)  # the sense sorts them
-        if nearest.distance_m > self.MAX_FACE_DISTANCE_M:
-            self._follow_absence(features.perceived_at)
-            return
-        self._follow_face(features.perceived_at, nearest)
+        self._follow_face(t, faces[0])
 
     @classmethod
     def face_3d(cls, face: Face2D, features: VisionFeatures) -> Face3D:

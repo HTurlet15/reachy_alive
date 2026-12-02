@@ -84,3 +84,15 @@ def test_a_forgotten_face_starts_over():
 
     assert tracked.position == face_at(-0.5)
     assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+
+
+def test_without_a_face_it_predicts_nothing():
+    assert FaceTracker().predicted_at(1.0) is None
+
+
+def test_it_predicts_where_the_face_will_be_from_its_speed():
+    tracker = FaceTracker()
+    tracker.update(Face3D(1.0, 0.0, 0.0), at=0.0)
+    tracker.update(Face3D(1.0, 0.1, 0.0), at=0.2)
+
+    assert tracker.predicted_at(0.4).y_m > tracker.predicted_at(0.2).y_m  # still moving left

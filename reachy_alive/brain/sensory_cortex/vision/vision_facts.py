@@ -25,6 +25,13 @@ class Face3D:
         """Return how far the face is from the neutral head."""
         return float(np.linalg.norm([self.x_m, self.y_m, self.z_m]))
 
+    def angle_deg_to(self, other: "Face3D") -> float:
+        """Return the angle between this face and other, seen from the neutral head."""
+        this = np.array([self.x_m, self.y_m, self.z_m])
+        that = np.array([other.x_m, other.y_m, other.z_m])
+        cos = this @ that / (np.linalg.norm(this) * np.linalg.norm(that))
+        return float(np.degrees(np.arccos(np.clip(cos, -1.0, 1.0))))
+
 
 @dataclass(frozen=True)
 class TrackedFace:

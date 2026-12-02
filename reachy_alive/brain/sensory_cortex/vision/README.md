@@ -56,4 +56,4 @@ fact is a `TrackedFace`: where the face is, how fast it moves, and
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`TrackedFace`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE` |
+| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`TrackedFace`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |
