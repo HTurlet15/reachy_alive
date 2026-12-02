@@ -19,14 +19,14 @@ class GazeManager:
     holds its attention, the ActionSelector plays no idle move.
 
     It reacts to each appearance once: a face that stays in view is not a
-    new one. Each sign of interest renews it for its own time, and interest
-    lasts until the latest one runs out: the face, FACE_HOLD_S after it was
-    last seen, but never more than FACE_INTEREST_MAX_S after it appeared;
-    speech, SPEECH_HOLD_S after it ended. So a lost face keeps it looking
-    where the face was for a while, and a face that comes back is looked at
-    again. Someone speaking while a face is in view brings its gaze back to
-    that face. While it looks, it follows where the face is tracked, and
-    re-aims once that aim moves more than FOLLOW_THRESHOLD_DEG. It only
+    new one. The face holds its interest while in view, and FACE_HOLD_S after
+    it was last seen, but never more than FACE_INTEREST_MAX_S after the
+    interest was last renewed: when the face appeared, or while someone
+    speaks with the face in view. So speech alone holds nothing: a lost face
+    is let go of soon, even while someone speaks. A face that comes back is
+    looked at again, and someone speaking while a face is in view brings its
+    gaze back to that face. While it looks, it follows where the face is
+    tracked, and re-aims once that aim moves more than FOLLOW_THRESHOLD_DEG. It only
     proposes directions: the head turns toward the face, and the body
     follows if the turn is large. Letting go brings the head back over the
     body, which stays where it turned.
@@ -42,13 +42,12 @@ class GazeManager:
     FOLLOW_THRESHOLD_DEG = 2.0
     # How long a re-aim takes. Tuned on the robot: 0.3 s keeps up better than 0.5 s.
     FOLLOW_DURATION_S = 0.3
-    # How long a face keeps its interest once it is no longer seen.
-    FACE_HOLD_S = 4.0
-    # How long a silent face in view keeps its interest, since it appeared.
+    # How long a face keeps its interest once it is no longer seen. Tuned on
+    # the robot: longer leaves it staring where nobody is.
+    FACE_HOLD_S = 1.0
+    # How long a face in view keeps its interest once it was last renewed.
     # Provisional, until habituation decides how long a face is worth looking at.
     FACE_INTEREST_MAX_S = 10.0
-    # How long speech keeps the interest once it ended.
-    SPEECH_HOLD_S = 4.0
 
     def __init__(self, shared_state: SharedState) -> None:
         """Keep where the facts are read.
@@ -59,6 +58,8 @@ class GazeManager:
         self._shared_state = shared_state
         # When the face it last looked at appeared; None before the first one.
         self._looked_at_appearance_at: float | None = None
+        # When the interest in that face was last renewed; None before the first one.
+        self._interest_renewed_at: float | None = None
         # Whether it is still looking at that face.
         self._looking = False
         # When it last let go of a face; None before the first one.
@@ -73,26 +74,30 @@ class GazeManager:
             now: This tick's time.monotonic() reading.
         """
         appeared_at = self._shared_state.vision.face_seen_since()
+        face_in_view = appeared_at is not None
+        speaking_in_view = face_in_view and self._shared_state.hearing.speaking_since() is not None
 
-        # 1. A face it has not looked at yet: it looks, even if it was looking
-        # where a lost face had been.
-        if appeared_at is not None and appeared_at != self._looked_at_appearance_at:
+        # 1. A new face: it looks, even if it was looking where a lost face had been.
+        if face_in_view and appeared_at != self._looked_at_appearance_at:
+            self._interest_renewed_at = appeared_at
             return self._look_at_face(appeared_at)
 
-        # 2. Someone speaks while it no longer looks: it looks back at the face in view.
-        someone_speaks = self._shared_state.hearing.speaking_since() is not None
-        if appeared_at is not None and someone_speaks and not self._looking:
-            return self._look_at_face(appeared_at)
+        # 2. Someone speaks with a face in view: the interest is renewed, and it
+        # looks back at the face if it had let go.
+        if speaking_in_view:
+            self._interest_renewed_at = now
+            if not self._looking:
+                return self._look_at_face(appeared_at)
 
-        # 3. It is looking: it lets go once interest faded.
-        if self._looking and self._interest_faded(now):
+        # 3. Not looking: nothing more to do.
+        if not self._looking:
+            return None
+
+        # 4. Looking: it lets go once the interest is gone, otherwise it follows the face.
+        if not self._is_interested(now):
             return self._let_go(now)
-
-        # 4. It is looking at a face in view: it follows it.
-        if self._looking and appeared_at is not None:
+        if face_in_view:
             return self._follow_face()
-
-        # 5. Nothing new.
         return None
 
     def holds_attention(self, now: float) -> bool:
@@ -101,7 +106,7 @@ class GazeManager:
         Args:
             now: This tick's time.monotonic() reading.
         """
-        return self._looking and not self._interest_faded(now)
+        return self._looking and self._is_interested(now)
 
     def unattended_for_s(self, now: float) -> float:
         """Return how long nobody has held the robot's attention; 0 while someone does.
@@ -117,17 +122,13 @@ class GazeManager:
             return float("inf")
         return now - self._let_go_at
 
-    def _interest_faded(self, now: float) -> bool:
-        """Return whether no sign holds the interest any more: neither the face nor speech."""
-        return not (self._face_holds_interest(now) or self._speech_holds_interest(now))
-
-    def _face_holds_interest(self, now: float) -> bool:
+    def _is_interested(self, now: float) -> bool:
         """Return whether the face still holds the interest.
 
         While it is in view, and FACE_HOLD_S after it was last seen; never
-        more than FACE_INTEREST_MAX_S after it appeared.
+        more than FACE_INTEREST_MAX_S after the interest was last renewed.
         """
-        if now - self._looked_at_appearance_at >= self.FACE_INTEREST_MAX_S:
+        if now - self._interest_renewed_at >= self.FACE_INTEREST_MAX_S:
             return False
         vision = self._shared_state.vision
         face_in_view = vision.face_seen_since() is not None
@@ -135,21 +136,6 @@ class GazeManager:
             return True
         last_seen_at = max(self._looked_at_appearance_at, vision.last_face_lost_at() or 0.0)
         return now - last_seen_at < self.FACE_HOLD_S
-
-    def _speech_holds_interest(self, now: float) -> bool:
-        """Return whether speech still holds the interest.
-
-        While someone speaks, and SPEECH_HOLD_S after. Speech counts whoever
-        speaks: the robot can't tell whether it comes from the face.
-        """
-        hearing = self._shared_state.hearing
-        someone_speaks = hearing.speaking_since() is not None
-        if someone_speaks:
-            return True
-        last_speech_ended_at = hearing.last_speech_ended_at()
-        if last_speech_ended_at is None:
-            return False
-        return now - last_speech_ended_at < self.SPEECH_HOLD_S
 
     def _look_at_face(self, appeared_at: float) -> Proposal | None:
         """Start looking at the face in view, and propose its direction."""
