@@ -169,12 +169,12 @@ def test_a_face_lost_late_still_lets_go_face_interest_max_s_after_it_appeared(st
     assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None
 
 
-def test_it_keeps_looking_where_a_lost_face_was_while_someone_speaks(state):
+def test_speech_does_not_hold_a_lost_face(state):
     gaze = looking_at_a_face(state)
     state.hearing.record_speaking_since(1.2)
     state.vision.record_face_lost(1.5)
 
-    assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
+    assert gaze.propose(now=1.5 + GazeManager.FACE_HOLD_S) is not None  # lets go
 
 
 def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
@@ -208,13 +208,14 @@ def test_it_keeps_looking_while_someone_speaks(state):
     assert gaze.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
 
 
-def test_it_lets_go_speech_hold_s_after_the_speech_ends(state):
+def test_it_lets_go_face_interest_max_s_after_the_speech_ends(state):
     gaze = looking_at_a_face(state)
     state.hearing.record_speaking_since(2.0)
-    state.hearing.record_speech_ended(SILENT_FACE_DONE_AT)
+    gaze.propose(now=12.0)  # still speaking: renews the interest
+    state.hearing.record_speaking_since(None)
 
-    assert gaze.propose(now=SILENT_FACE_DONE_AT + GazeManager.SPEECH_HOLD_S - 0.1) is None
-    assert gaze.propose(now=SILENT_FACE_DONE_AT + GazeManager.SPEECH_HOLD_S) is not None
+    assert gaze.propose(now=12.0 + GazeManager.FACE_INTEREST_MAX_S - 0.1) is None
+    assert gaze.propose(now=12.0 + GazeManager.FACE_INTEREST_MAX_S) is not None
 
 
 def test_someone_speaking_brings_the_gaze_back_to_the_face_in_view(state):
@@ -227,15 +228,15 @@ def test_someone_speaking_brings_the_gaze_back_to_the_face_in_view(state):
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
-def test_after_speech_brought_it_back_it_lets_go_speech_hold_s_after_the_speech(state):
+def test_after_speech_brought_it_back_it_lets_go_face_interest_max_s_later(state):
     gaze = looking_at_a_face(state)
     gaze.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
     state.hearing.record_speaking_since(20.0)
     gaze.propose(now=20.1)  # looks back
-    state.hearing.record_speech_ended(21.0)
+    state.hearing.record_speaking_since(None)
 
-    assert gaze.propose(now=21.0 + GazeManager.SPEECH_HOLD_S - 0.1) is None
-    assert gaze.propose(now=21.0 + GazeManager.SPEECH_HOLD_S) is not None
+    assert gaze.propose(now=20.1 + GazeManager.FACE_INTEREST_MAX_S - 0.1) is None
+    assert gaze.propose(now=20.1 + GazeManager.FACE_INTEREST_MAX_S) is not None
 
 
 def test_speech_without_a_face_in_view_brings_nothing_back(state):

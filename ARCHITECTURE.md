@@ -94,8 +94,9 @@ breathing) last as long as their cause and propose only when it changes;
   each brief reflex, most urgent first, whether it reacts to a fact. None
   yet: the first is the grumble when an antenna is pushed.
 - **The gaze** (`brain/brainstem/gaze/`): the `GazeManager` looks at a face
-  that appears, and follows it for as long as it shows interest: each sign
-  (the face in view, speech) renews it for its own time. It proposes only
+  that appears, and follows it for as long as it shows interest: the face
+  holds it, and each sign of interest (speech while the face is in view)
+  renews it. It proposes only
   when where to look moves enough, and tells whether someone **holds the
   robot's attention**.
 - **`IdleManager`** (`brain/brainstem/`): once the robot has been idle for a
