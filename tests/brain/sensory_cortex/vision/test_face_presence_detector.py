@@ -28,6 +28,7 @@ def face_at(distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0
         nose_x_px=nose_x_px,
         nose_y_px=nose_y_px,
         width_px=width_px,
+        score=0.9,
     )
 
 

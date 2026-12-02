@@ -1,9 +1,12 @@
 """The vision sense: the faces the camera sees, a few times a second."""
 
 from reachy_mini import ReachyMini
-from reachy_mini.vision.face_detector import Face, FaceDetector
 
 from reachy_alive.brain.sensory_cortex.sense import Sense
+from reachy_alive.brain.sensory_cortex.vision.scored_face_detector import (
+    ScoredFace,
+    ScoredFaceDetector,
+)
 from reachy_alive.brain.sensory_cortex.vision.vision_features import (
     CameraInfo,
     Face2D,
@@ -25,19 +28,20 @@ class VisionSense(Sense):
         self,
         reachy_mini: ReachyMini,
         shared_state: SharedState,
-        face_finder: FaceDetector | None = None,
+        face_finder: ScoredFaceDetector | None = None,
     ) -> None:
         """Set up the face finder.
 
         Args:
             reachy_mini: Connected robot instance, only read.
             shared_state: Where the sense learns whether the robot is moving itself.
-            face_finder: Finds the faces in one image: the SDK's YuNet model by
-                default, a stand-in in tests. Not one of our detectors: it has
-                no memory, no threshold of ours, and records no fact.
+            face_finder: Finds the faces in one image: the SDK's YuNet model,
+                keeping each face's score, by default; a stand-in in tests.
+                Not one of our detectors: it has no memory, no threshold of
+                ours, and records no fact.
         """
         super().__init__(reachy_mini, shared_state)
-        self._face_finder = face_finder or FaceDetector()
+        self._face_finder = face_finder or ScoredFaceDetector()
 
     def is_available(self) -> bool:
         """Return whether the robot has a camera to look through."""
@@ -72,7 +76,7 @@ class VisionSense(Sense):
         )
 
     @staticmethod
-    def face_2d(face: Face) -> Face2D:
+    def face_2d(face: ScoredFace) -> Face2D:
         """Describe a face found by the face finder."""
         left_px, top_px, width_px, height_px = face.bbox
         nose_x_px, nose_y_px = face.nose
@@ -82,4 +86,5 @@ class VisionSense(Sense):
             nose_x_px=nose_x_px,
             nose_y_px=nose_y_px,
             width_px=width_px,
+            score=face.score,
         )

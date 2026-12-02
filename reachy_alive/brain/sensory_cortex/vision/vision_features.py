@@ -45,6 +45,7 @@ class Face2D:
         nose_x_px: Its nose.
         nose_y_px: Its nose.
         width_px: Width of its box.
+        score: How sure the face finder is that it is a face: 0 to 1.
     """
 
     center_x_px: float
@@ -52,6 +53,7 @@ class Face2D:
     nose_x_px: float
     nose_y_px: float
     width_px: float
+    score: float
 
 
 @dataclass(frozen=True)
