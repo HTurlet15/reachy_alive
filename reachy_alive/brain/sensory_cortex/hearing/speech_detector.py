@@ -70,12 +70,12 @@ class SpeechDetector(Detector):
         if voice_gone and self._frame_voice_gone is None:
             self._frame_voice_gone = features
 
-        # 3. The voice has been gone long enough: speech ended when it went.
+        # 3. The voice has been gone long enough: speech ended.
         if self._frame_voice_gone is None:
             return  # neither clear nor gone, and it never went: still speaking
         gone_for_s = features.time_listened_s - self._frame_voice_gone.time_listened_s
         if gone_for_s >= self.END_AFTER_S:
-            self._facts.record_speech_ended(self._frame_voice_gone.perceived_at)
+            self._facts.record_speaking_since(None)
             self._speaking = False
             self._frame_voice_gone = None
             logger.info("Speech ended")
