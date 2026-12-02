@@ -8,7 +8,10 @@ detector follows, see [`../README.md`](../README.md).
 One `VisionFeatures` 5 times a second. It describes the image, never the room:
 
 - `faces`: every face in view, widest (nearest) first. Each `Face2D` is in
-  pixels: its box's center, its nose, its box's width.
+  pixels: its box's center, its nose, its box's width; and its `score`, how
+  sure the face finder is that it is a face (0 to 1). The sense reports every
+  face down to `MIN_FACE_SCORE`, below which it is noise: detectors decide
+  which ones count.
 - `camera`: a `CameraInfo`, a pinhole camera. It turns a width into a
   distance, and a pixel at a distance into a point in the camera frame.
 - `measured_head_pose`: `T_world_head`, measured as the image was grabbed.
@@ -38,6 +41,8 @@ fact is a `TrackedFace`: where the face is, how fast it moves, and
 - **Faces flicker.** The face finder sometimes imagines a face in a single
   image, and misses a far face for a few. Wait before deciding a face came
   or went.
+- **A face's score drops** when it is half hidden or at the image's edge,
+  and a face on a screen or a poster can score as high as a real one.
 - **Faces are found up to about 2 m**, less reliably at 2.5 m, and the
   distance is right to within about 20 %: faces differ.
 - **Left and right are the robot's**, not yours when you face it.
@@ -51,4 +56,4 @@ fact is a `TrackedFace`: where the face is, how fast it moves, and
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`TrackedFace`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves |
+| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`TrackedFace`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE` |

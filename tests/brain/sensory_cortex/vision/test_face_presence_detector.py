@@ -1,6 +1,7 @@
 """Tests for FacePresenceDetector, fed with the made-up features of 5 images per second."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -119,6 +120,33 @@ def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
 def test_a_face_too_far_is_ignored():
     detector, facts = make_detector()
     show(detector, 0.0, 2.0, TOO_FAR)
+    assert facts.face_seen_since() is None
+
+
+# How sure the face finder is
+
+
+def test_a_face_the_finder_is_unsure_of_does_not_appear():
+    detector, facts = make_detector()
+    unsure = replace(NEAR, score=FacePresenceDetector.FIND_SCORE - 0.1)
+    show(detector, 0.0, 2.0, unsure)
+    assert facts.face_seen_since() is None
+
+
+def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.KEEP_SCORE + 0.05)
+    show(detector, t, 2.0, less_sure)
+    assert facts.face_seen_since() == 0.0
+    assert facts.main_face().position == in_world(NEAR_MOVED)
+
+
+def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    too_unsure = replace(NEAR, score=FacePresenceDetector.KEEP_SCORE - 0.05)
+    show(detector, t, 2.0, too_unsure)
     assert facts.face_seen_since() is None
 
 

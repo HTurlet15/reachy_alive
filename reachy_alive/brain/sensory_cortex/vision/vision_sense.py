@@ -23,6 +23,8 @@ class VisionSense(Sense):
     # Wide enough to find a face up to about 2.5 m; each doubling costs about
     # twice the time to find faces.
     ANALYSED_WIDTH_PX = 320
+    # Below this, what the face finder reports is noise, not a face it saw.
+    MIN_FACE_SCORE = 0.3
 
     def __init__(
         self,
@@ -41,7 +43,7 @@ class VisionSense(Sense):
                 ours, and records no fact.
         """
         super().__init__(reachy_mini, shared_state)
-        self._face_finder = face_finder or ScoredFaceDetector()
+        self._face_finder = face_finder or ScoredFaceDetector(score_threshold=self.MIN_FACE_SCORE)
 
     def is_available(self) -> bool:
         """Return whether the robot has a camera to look through."""

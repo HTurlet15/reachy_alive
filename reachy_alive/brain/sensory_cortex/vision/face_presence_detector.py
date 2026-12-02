@@ -16,13 +16,19 @@ class FacePresenceDetector(Detector):
 
     A face appears once seen without a break for APPEAR_AFTER_S, and leaves once
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
-    last seen: the delays only make the detector sure.
+    last seen: the delays only make the detector sure. A face counts as seen
+    from FIND_SCORE; once in view, from KEEP_SCORE.
     """
 
     # Long enough to ignore a face imagined in a single image.
     APPEAR_AFTER_S = 0.4
     # Long enough to bridge the images where a far face is missed.
     DISAPPEAR_AFTER_S = 1.0
+    # How sure the face finder must be to count a face as seen. A face in
+    # view is kept down to KEEP_SCORE: half hidden or at the image's edge, its
+    # score drops. Tuned on the robot.
+    FIND_SCORE = 0.6
+    KEEP_SCORE = 0.35
     # Farther faces are ignored. Provisional: to tune by eye on the robot.
     MAX_FACE_DISTANCE_M = 2.0
     # As the face finder boxes it, ears and hair included. Measured with a tape,
@@ -46,10 +52,12 @@ class FacePresenceDetector(Detector):
 
     def _detect(self, features: VisionFeatures) -> None:
         """Follow the nearest face through one image, and record what changed."""
-        if not features.faces:
+        min_score = self.KEEP_SCORE if self._in_view else self.FIND_SCORE
+        faces = [face for face in features.faces if face.score >= min_score]
+        if not faces:
             self._follow_absence(features.perceived_at)
             return
-        nearest = self.face_3d(features.faces[0], features)  # the sense sorts them
+        nearest = self.face_3d(faces[0], features)  # the sense sorts them
         if nearest.distance_m > self.MAX_FACE_DISTANCE_M:
             self._follow_absence(features.perceived_at)
             return
