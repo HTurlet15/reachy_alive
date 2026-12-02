@@ -92,7 +92,7 @@ def test_it_looks_down_at_a_face_below_the_center(state):
 
 
 def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
-    face_up_and_right = face_at(yaw_deg=-45, pitch_deg=-25)
+    face_up_and_right = face_at(yaw_deg=-45, pitch_deg=-20)
     state.vision.record_face_appeared(1.0, face_up_and_right)
 
     with caplog.at_level(logging.INFO):
