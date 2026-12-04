@@ -1,6 +1,7 @@
 """Tests for FacePresenceDetector, fed with the made-up features of 5 images per second."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -28,11 +29,12 @@ def face_at(distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0
         nose_x_px=nose_x_px,
         nose_y_px=nose_y_px,
         width_px=width_px,
+        score=0.9,
     )
 
 
 NEAR = face_at(1.0)
-NEAR_MOVED = face_at(1.0, nose_x_px=220.0)
+NEAR_MOVED = face_at(1.0, nose_x_px=200.0)  # 16° from NEAR: still the same face
 NEARER = face_at(0.6, nose_x_px=80.0)
 TOO_FAR = face_at(FacePresenceDetector.MAX_FACE_DISTANCE_M + 0.5)
 
@@ -103,7 +105,6 @@ def test_a_face_missed_briefly_stays_in_view():
     show(detector, t, 0.4, NEAR_MOVED)
     assert facts.face_seen_since() == 0.0
     assert facts.last_face_lost_at() is None
-    assert facts.main_face().position == in_world(NEAR_MOVED)
 
 
 def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
@@ -121,9 +122,63 @@ def test_a_face_too_far_is_ignored():
     assert facts.face_seen_since() is None
 
 
+# How sure the face finder is
+
+
+def test_a_face_the_finder_is_unsure_of_does_not_appear():
+    detector, facts = make_detector()
+    unsure = replace(NEAR, score=FacePresenceDetector.FIND_SCORE - 0.1)
+    show(detector, 0.0, 2.0, unsure)
+    assert facts.face_seen_since() is None
+
+
+def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.KEEP_SCORE + 0.05)
+    show(detector, t, 2.0, less_sure)
+    assert facts.face_seen_since() == 0.0
+    assert facts.last_face_lost_at() is None
+
+
+def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    too_unsure = replace(NEAR, score=FacePresenceDetector.KEEP_SCORE - 0.05)
+    show(detector, t, 2.0, too_unsure)
+    assert facts.face_seen_since() is None
+
+
 def test_the_nearest_face_is_the_main_one():
     detector, facts = make_detector()
     show(detector, 0.0, 1.0, NEARER, NEAR)  # the sense sorts faces nearest first
+    assert facts.main_face().position == in_world(NEARER)
+
+
+# The same face
+
+
+def test_a_nearer_face_does_not_take_over_the_face_in_view():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    show(detector, t, 2.0, NEARER, NEAR)  # a phone held up, nearer
+    assert facts.main_face().position == in_world(NEAR)
+
+
+def test_the_face_in_view_is_the_one_nearest_where_it_is_tracked():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    show(detector, t, 0.4, NEARER, NEAR_MOVED)
+    assert facts.main_face().position != in_world(NEARER)
+    assert facts.face_seen_since() == 0.0
+
+
+def test_a_face_in_view_seen_only_far_from_where_it_was_is_lost_then_the_other_found():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    show(detector, t, 2.0, NEARER)  # someone else only
+    assert facts.last_face_lost_at() == t - FRAME_PERIOD_S
+    assert facts.face_seen_since() > t  # found anew, as a new face
     assert facts.main_face().position == in_world(NEARER)
 
 

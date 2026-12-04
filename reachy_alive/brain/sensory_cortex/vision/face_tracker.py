@@ -28,6 +28,10 @@ class FaceTracker:
         self._tracked: TrackedFace | None = None
         self._skipped_last = False
 
+    def predicted_at(self, at: float) -> Face3D | None:
+        """Return where the face followed should be at `at`, or None if none is."""
+        return None if self._tracked is None else self._tracked.position_at(at)
+
     def update(self, face: Face3D, at: float) -> TrackedFace:
         """Take in the face seen in the image grabbed at `at`, and return where it is tracked."""
         if self._tracked is None:
