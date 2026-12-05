@@ -5,5 +5,5 @@ The sense (vision_sense.py) describes each image by its VisionFeatures
 file in this folder is a detector: it reads the features and records facts in
 `shared_state.vision` (vision_facts.py). FacePresenceDetector (face_presence_detector.py)
 decides when someone appears and leaves, and places them in the world (../frames.py),
-tracked by its FaceTracker (face_tracker.py).
+tracked by its FaceTracker (in the same file).
 """
