@@ -27,11 +27,11 @@ face into a `Face3D`, where its nose is in the world.
 ## Following a face
 
 A face's position jitters from image to image, and now and then an image
-is wild. The `FacePresenceDetector` passes each `Face3D` to a `FaceTracker`,
+is wild. The `FacePresenceDetector` passes each `Face3D` to a `FaceFilter`,
 an **alpha-beta filter**: it predicts where the face should be from its
 speed, then corrects the position by `ALPHA` of the gap to the face seen,
 and the speed by `BETA`. A face farther than `GATE_M` from the prediction
-is skipped once; seen there again, the tracker starts over from it. It also
+is skipped once; seen there again, the filter starts over from it. It also
 starts over after a move of the robot's own, and when the face leaves. The
 fact is a `TrackedFace`: where the face is, how fast it moves, and
 `position_at(t)`.

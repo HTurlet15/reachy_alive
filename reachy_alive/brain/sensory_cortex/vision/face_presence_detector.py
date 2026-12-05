@@ -44,7 +44,7 @@ class FacePresenceDetector(Detector):
     def __init__(self, facts: VisionFacts) -> None:
         """Start with no face in view."""
         super().__init__(facts)
-        self._tracker = FaceTracker()
+        self._filter = FaceFilter()
         self.forget()
 
     def forget(self) -> None:
@@ -53,7 +53,7 @@ class FacePresenceDetector(Detector):
         self._first_seen_at: float | None = None
         self._last_seen_at: float | None = None
         self._unseen_since: float | None = None
-        self._tracker.forget()
+        self._filter.forget()
         self._facts.forget_face()
 
     def _detect(self, features: VisionFeatures) -> None:
@@ -63,7 +63,7 @@ class FacePresenceDetector(Detector):
         # Nearest first: the sense sorts them.
         faces = [self.face_3d(face, features) for face in features.faces if face.score >= min_score]
         faces = [face for face in faces if face.distance_m <= self.MAX_FACE_DISTANCE_M]
-        tracked = self._tracker.predicted_at(t) if self._in_view else None
+        tracked = self._filter.predicted_at(t) if self._in_view else None
         if tracked is not None:
             faces = [face for face in faces if face.angle_deg_to(tracked) <= self.SAME_FACE_DEG]
             faces.sort(key=lambda face: face.angle_deg_to(tracked))
@@ -86,10 +86,10 @@ class FacePresenceDetector(Detector):
 
         The robot's own move blurs or turns the camera: no evidence either way.
         A face seen too briefly to count yet must then be seen anew, without a
-        break, and the tracker starts over.
+        break, and the filter starts over.
         """
         self._unseen_since = None
-        self._tracker.forget()
+        self._filter.forget()
         if not self._in_view:
             self._first_seen_at = None
 
@@ -99,7 +99,7 @@ class FacePresenceDetector(Detector):
             self._first_seen_at = t
         self._last_seen_at = t
         self._unseen_since = None
-        tracked = self._tracker.update(face, t)
+        tracked = self._filter.update(face, t)
         seen_long_enough = t - self._first_seen_at >= self.APPEAR_AFTER_S
         if self._in_view:
             self._facts.record_main_face(tracked)
@@ -116,7 +116,7 @@ class FacePresenceDetector(Detector):
         """
         if not self._in_view:
             self._first_seen_at = None  # a break: the face must be seen anew
-            self._tracker.forget()
+            self._filter.forget()
             return
         if self._unseen_since is None:
             self._unseen_since = t
@@ -125,18 +125,18 @@ class FacePresenceDetector(Detector):
             self._in_view = False
             self._first_seen_at = None
             self._unseen_since = None
-            self._tracker.forget()
+            self._filter.forget()
             self._facts.record_face_lost(self._last_seen_at)
             logger.info("Face lost")
 
 
-class FaceTracker:
+class FaceFilter:
     """An alpha-beta filter on the face's position in the world frame.
 
     Each image, it predicts where the face should be from its speed, then
     moves the position by ALPHA of the gap to the face seen, and the speed by
     BETA of it. A face seen farther than GATE_M from the prediction is
-    skipped once; seen there again, the tracker starts over from it.
+    skipped once; seen there again, the filter starts over from it.
     """
 
     # Provisional: chosen by simulation, to check on the robot.
