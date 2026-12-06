@@ -33,14 +33,14 @@ class HeadTrajectory:
     def set_target(self, look_at: LookAt, now: float) -> None:
         """Head for look_at, from where the head points at now, and as fast as it turns then."""
         self._yaw_turn = Turn(
-            from_rad=self._yaw_turn.direction_at(now),
+            from_rad=self._yaw_turn.angle_at(now),
             to_rad=look_at.yaw_rad,
             started_at=now,
             duration_s=look_at.duration_s,
             from_speed_rad_s=self._yaw_turn.speed_at(now),
         )
         self._pitch_turn = Turn(
-            from_rad=self._pitch_turn.direction_at(now),
+            from_rad=self._pitch_turn.angle_at(now),
             to_rad=look_at.pitch_rad,
             started_at=now,
             duration_s=look_at.duration_s,
@@ -61,8 +61,8 @@ class HeadTrajectory:
         It is tilted first, then turned: tilting a head that already faces
         sideways would roll it instead.
         """
-        tilted = self._pitch_rotation(self._pitch_turn.direction_at(now)) @ head_pose
-        return self._yaw_rotation(self._yaw_turn.direction_at(now)) @ tilted
+        tilted = self._pitch_rotation(self._pitch_turn.angle_at(now)) @ head_pose
+        return self._yaw_rotation(self._yaw_turn.angle_at(now)) @ tilted
 
     @staticmethod
     def _yaw_rotation(yaw_rad: float) -> np.ndarray:

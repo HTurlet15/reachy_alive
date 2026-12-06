@@ -1,11 +1,11 @@
-"""A turn from one direction to another: slow, fast, then slow."""
+"""A turn from one angle to another: slow, fast, then slow."""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class Turn:
-    """A turn toward a direction, easing out along a min-jerk curve.
+    """A turn of one axis toward an angle, easing out along a min-jerk curve.
 
     From a standstill it eases in too: the SDK's min-jerk curve. A turn can
     also start already moving, at from_speed_rad_s, when a new target comes
@@ -26,7 +26,7 @@ class Turn:
     duration_s: float
     from_speed_rad_s: float = 0.0
 
-    def direction_at(self, now: float) -> float:
+    def angle_at(self, now: float) -> float:
         """Return where the turn is at now; once it is over, where it ends."""
         if self.duration_s <= 0.0:
             return self.to_rad

@@ -42,4 +42,4 @@ class BodyTrajectory:
 
     def yaw_at(self, now: float) -> float:
         """Return where the body faces at now, left of the robot's front, in radians."""
-        return self._yaw_turn.direction_at(now)
+        return self._yaw_turn.angle_at(now)

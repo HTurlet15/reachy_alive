@@ -1,4 +1,4 @@
-"""Tests for FacePresenceDetector, fed with the made-up features of 5 images per second."""
+"""Tests for FacePresenceDetector and its FaceFilter, fed with 5 images per second."""
 
 import math
 from dataclasses import replace
@@ -7,8 +7,11 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.sensory_cortex.frames import T_HEAD_CAMERA
-from reachy_alive.brain.sensory_cortex.vision.face_presence_detector import FacePresenceDetector
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import VisionFacts
+from reachy_alive.brain.sensory_cortex.vision.face_presence_detector import (
+    FaceFilter,
+    FacePresenceDetector,
+)
+from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace, VisionFacts
 from reachy_alive.brain.sensory_cortex.vision.vision_features import (
     CameraInfo,
     Face2D,
@@ -275,7 +278,7 @@ def test_the_distance_comes_from_the_width_of_the_face():
     assert face.x_m == pytest.approx(camera_x_m + 1.5)
 
 
-# Tracked from image to image (FaceTracker)
+# Tracked from image to image (FaceFilter)
 
 
 def test_the_face_in_view_is_tracked_since_the_latest_image():
@@ -296,3 +299,96 @@ def test_the_tracking_starts_over_after_a_move():
     show(detector, t, 0.2, far_aside)
 
     assert facts.main_face().position == in_world(far_aside)  # taken as seen, not skipped
+
+
+# FaceFilter, alone: fed with a face seen 5 times per second
+
+
+def face_3d_at(y_m: float) -> Face3D:
+    """A face 1 m ahead, y_m to the left."""
+    return Face3D(x_m=1.0, y_m=y_m, z_m=0.0)
+
+
+def follow(face_filter: FaceFilter, ys_m: list[float], start_s: float = 0.0) -> TrackedFace:
+    """Show the filter one face per image, at these y; return where it tracks the last one."""
+    for i, y_m in enumerate(ys_m):
+        tracked = face_filter.update(face_3d_at(y_m), start_s + i * FRAME_PERIOD_S)
+    return tracked
+
+
+def test_the_first_face_is_taken_as_seen_and_still():
+    tracked = follow(FaceFilter(), [0.2])
+
+    assert tracked.position == face_3d_at(0.2)
+    assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+
+
+def test_a_still_face_is_tracked_still():
+    tracked = follow(FaceFilter(), [0.2] * 10)
+
+    assert tracked.position.y_m == pytest.approx(0.2)
+    assert tracked.velocity_m_s[1] == pytest.approx(0.0)
+
+
+def test_a_face_moving_steadily_is_tracked_with_its_speed():
+    walking_m = [0.04 * i for i in range(30)]  # 4 cm per image: 0.2 m/s
+
+    tracked = follow(FaceFilter(), walking_m)
+
+    assert tracked.velocity_m_s[1] == pytest.approx(0.2, abs=0.01)
+    assert tracked.position.y_m == pytest.approx(walking_m[-1], abs=0.01)
+
+
+def test_a_jittering_face_is_tracked_steadier_than_seen():
+    jitter_m = [0.2 + (0.01 if i % 2 else -0.01) for i in range(20)]  # 2 cm back and forth
+    face_filter = FaceFilter()
+
+    tracked_m = [
+        face_filter.update(face_3d_at(y_m), i * FRAME_PERIOD_S).position.y_m
+        for i, y_m in enumerate(jitter_m)
+    ]
+
+    assert max(tracked_m[10:]) - min(tracked_m[10:]) < 0.02
+
+
+def test_one_face_far_from_the_prediction_is_skipped():
+    face_filter = FaceFilter()
+    follow(face_filter, [0.2] * 5)
+
+    tracked = face_filter.update(face_3d_at(0.2 + 2 * FaceFilter.GATE_M), 5 * FRAME_PERIOD_S)
+
+    assert tracked.position.y_m == pytest.approx(0.2)
+
+
+def test_a_face_far_from_the_prediction_twice_in_a_row_starts_over_there():
+    face_filter = FaceFilter()
+    follow(face_filter, [0.2] * 5)
+    far_m = 0.2 + 2 * FaceFilter.GATE_M
+
+    tracked = follow(face_filter, [far_m, far_m], start_s=5 * FRAME_PERIOD_S)
+
+    assert tracked.position == face_3d_at(far_m)
+    assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+
+
+def test_a_forgotten_face_starts_over():
+    face_filter = FaceFilter()
+    follow(face_filter, [0.04 * i for i in range(10)])
+
+    face_filter.forget()
+    tracked = face_filter.update(face_3d_at(-0.5), 10.0)
+
+    assert tracked.position == face_3d_at(-0.5)
+    assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+
+
+def test_without_a_face_it_predicts_nothing():
+    assert FaceFilter().predicted_at(1.0) is None
+
+
+def test_it_predicts_where_the_face_will_be_from_its_speed():
+    face_filter = FaceFilter()
+    face_filter.update(Face3D(1.0, 0.0, 0.0), at=0.0)
+    face_filter.update(Face3D(1.0, 0.1, 0.0), at=0.2)
+
+    assert face_filter.predicted_at(0.4).y_m > face_filter.predicted_at(0.2).y_m  # moving left
