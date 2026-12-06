@@ -19,20 +19,20 @@ import threading
 from reachy_mini import ReachyMini
 from reachy_mini.motion.recorded_move import RecordedMoves
 
-from reachy_alive.brain.basal_ganglia.action_selector import ActionSelector
-from reachy_alive.brain.basal_ganglia.proposal import Proposal
-from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
-from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.control.commands import RobotCommand
+from reachy_alive.control.motion_generator import MotionGenerator
+from reachy_alive.control.robot_controller import RobotController
+from reachy_alive.control.sound_player import SoundPlayer
+from reachy_alive.decision.action_selector import ActionSelector
+from reachy_alive.decision.proposal import Proposal
+from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import LibraryMove
 from reachy_alive.moves.robot_sounds import upload_sounds
 from reachy_alive.moves.sneezing import Sneezing
 from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
-from reachy_alive.shared_state import SharedState
-from reachy_alive.spinal_cord.commands import RobotCommand
-from reachy_alive.spinal_cord.robot_controller import RobotController
-from reachy_alive.spinal_cord.sound_player import SoundPlayer
+from reachy_alive.state.state import SharedState
 
 # Moves written in code. Add yours here.
 _CODED_MOVES = {

@@ -5,7 +5,7 @@ Why the code is organized the way it is. To go further:
 - to install or run the app, see the [README](./README.md);
 - to write a move, see [moves/README.md](./reachy_alive/moves/README.md);
 - to write a sense detector, see
-  [sensory_cortex/README.md](./reachy_alive/brain/sensory_cortex/README.md).
+  [perception/README.md](./reachy_alive/perception/README.md).
 
 ## The idea
 
@@ -47,20 +47,20 @@ flowchart LR
     subgraph decide["1 · Propose"]
         direction LR
         page["the app's page"]
-        idle["IdleManager<br/>brainstem"]
-        gaze["GazeManager<br/>brainstem"]
-        reflexes["reflexes<br/>brainstem"]
-        cortex["deliberation<br/>prefrontal_cortex"]:::later
+        idle["IdleManager<br/>decision"]
+        gaze["GazeManager<br/>decision/reflexes"]
+        reflexes["reflexes<br/>decision/reflexes"]
+        deliberation["deliberation<br/>decision/deliberation"]:::later
     end
     subgraph choose["2 · Choose"]
-        selector["ActionSelector<br/>basal_ganglia"]
+        selector["ActionSelector<br/>decision"]
     end
     subgraph generate["3 · Generate"]
-        generator["MotionGenerator<br/>cerebellum"]
+        generator["MotionGenerator<br/>control"]
     end
     subgraph send["4 · Send"]
         direction TB
-        controller["RobotController<br/>spinal_cord"] --> robot(["Reachy Mini"])
+        controller["RobotController<br/>control"] --> robot(["Reachy Mini"])
     end
     subgraph perceive["5 · Perceive"]
         senses["the senses"]
@@ -90,16 +90,16 @@ There are four today, of two natures. **Continuous** behaviours (the gaze,
 breathing) last as long as their cause and propose only when it changes;
 **brief** ones (a reflex, a move) react once, then end.
 
-- **The reflexes** (`brain/brainstem/reflexes/`): the `ReflexManager` asks
+- **The reflexes** (`decision/reflexes/`): the `ReflexManager` asks
   each brief reflex, most urgent first, whether it reacts to a fact. None
   yet: the first is the grumble when an antenna is pushed.
-- **The gaze** (`brain/brainstem/gaze/`): the `GazeManager` looks at a face
+- **The gaze** (`decision/reflexes/gaze_manager.py`): the `GazeManager` looks at a face
   that appears, and follows it for as long as it shows interest: the face
   holds it, and each sign of interest (speech while the face is in view)
   renews it. It proposes only
   when where to look moves enough, and tells whether someone **holds the
   robot's attention**.
-- **`IdleManager`** (`brain/brainstem/`): once the robot has been idle for a
+- **`IdleManager`** (`decision/`): once the robot has been idle for a
   while (breathing, with nobody holding its attention), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in `SharedState`.
 - **The app's page**: it proposes the move someone clicked. Its routes
@@ -111,7 +111,7 @@ Deliberation will propose the same way.
 
 ## 2 · Choose
 
-The **`ActionSelector`** (`brain/basal_ganglia/`) picks one proposal per
+The **`ActionSelector`** (`decision/`) picks one proposal per
 tick, or none:
 
 - while a move or its way back to neutral is playing, it picks nothing;
@@ -126,7 +126,7 @@ has been idle, which `IdleManager` needs.
 
 ## 3 · Generate
 
-The **`MotionGenerator`** (`brain/cerebellum/`) turns the proposals chosen
+The **`MotionGenerator`** (`control/`) turns the proposals chosen
 into **trajectories**, and reads one command per tick from them: a pose,
 and the sounds due. It never sends anything to the robot.
 
@@ -150,13 +150,13 @@ time does to it, and its part in the command.
 
 ## 4 · Send
 
-The **`RobotController`** (`spinal_cord/`) runs the loop, in its own
+The **`RobotController`** (`control/`) runs the loop, in its own
 thread. On every tick, it:
 
 1. asks the `ActionSelector` for a proposal;
 2. hands it to the `MotionGenerator`, which returns this tick's command;
 3. sends the pose to the robot, and the sounds to the `SoundPlayer`;
-4. records the pose sent in `SharedState`: the **efference copy**.
+4. records the pose sent in `SharedState`: the **commanded pose** (`CommandedPose`).
 
 It is the only part that drives the robot, and it never waits. Starting a
 sound takes the robot 20 to 85 ms, so the `SoundPlayer` does it in its own
@@ -174,12 +174,12 @@ Four senses run next to the loop, each in its own thread, started by
   bump, an antenna pushed, a sudden noise, a face in view.
 
 While a move plays, and just after, the robot feels itself: its motors
-shake the head and make noise. The detectors know it from the efference
-copy, and record nothing then.
+shake the head and make noise. The detectors know it from what the
+controller recorded, and record nothing then.
 
 The app's page shows the facts, and can switch a sense off. Nothing reacts
 to them yet. How a sense, its features and its detectors fit together:
-[sensory_cortex/README.md](./reachy_alive/brain/sensory_cortex/README.md).
+[perception/README.md](./reachy_alive/perception/README.md).
 
 ## SharedState
 
@@ -263,9 +263,9 @@ what lets reflexes and deliberation join later without touching the rest.
   and the sounds due.
 - **`SharedState`**: the facts any module may read at any time, such as
   when the last move ended. Orders never go there.
-- **Efference copy**: what the robot is doing itself, kept as a fact so the
-  senses can tell its own motion and sounds from the world's: the pose
-  sent, and whether a move is playing, waking up included.
+- **Commanded pose** (`CommandedPose`): what the robot is doing itself,
+  kept as a fact so the senses can tell its own motion and sounds from the
+  world's: the pose sent, and whether a move is playing, waking up included.
 - **Sense**: reads one of the robot's sensors in its own thread, and
   describes each reading by its **features**, such as how loud a frame of
   sound is. It never says what they mean, and never drives the robot.
@@ -279,14 +279,12 @@ what lets reflexes and deliberation join later without touching the rest.
 ```
 reachy_alive/
 ├── main.py               Builds every part and wires them together; lists the idle moves.
-├── shared_state.py       Facts shared across threads: whether a move is playing, the senses' facts (each in its sense's *_facts.py), the settings.
 ├── routes.py             HTTP routes behind the app's page: moves, settings, and what the senses perceive.
-├── spinal_cord/          From a chosen move to the robot: commands, the RobotController and its SoundPlayer.
-├── brain/                The brain regions, sorted by speed (see rule 8).
-│   ├── basal_ganglia/    Choosing: the ActionSelector picks what the robot does, by priority.
-│   ├── brainstem/        Automatic behavior: IdleManager, the gaze (gaze/), and the reflexes (reflexes/).
-│   ├── cerebellum/       Generating: the MotionGenerator and its trajectories (head, body, move), breathing, and a command per tick.
-│   └── sensory_cortex/   The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
+├── frames.py             Frame conversions (camera to world, and back), numbers only; every layer may use it.
+├── perception/           The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
+├── state/                What the robot knows now: SharedState, the senses' facts (one *_facts.py each), the settings.
+├── decision/             Proposing and choosing: the reflexes (reflexes/, the gaze among them), IdleManager, the ActionSelector.
+├── control/              Carrying it out: the MotionGenerator and its trajectories, commands, the RobotController and its SoundPlayer.
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
 ├── static/               The app's page: HTML, JavaScript, CSS.
 ├── assets/sounds/        Move sounds, next to the presets that made them.
@@ -331,15 +329,15 @@ touch.
 when built, such as downloading a move library, is built in `main.py` and
 passed down. A plain import never downloads anything, not even during tests.
 
-**8. Folders named after brain regions, under `brain/`, hold the cognitive
-modules, sorted by speed.** Fast, local and synchronous goes to `brainstem/`; slow, remote and
-asynchronous goes to `prefrontal_cortex/`. Reacting to a face can mean
+**8. Four layers, one folder each, named after their job.** `perception/`
+turns sensor readings into facts; `state/` keeps the facts; `decision/`
+proposes and chooses; `control/` carries out the choice. Perception and
+decision never import each other: they meet in `state/`. `frames.py`, below
+every layer, converts between frames and knows none of our types. Inside
+`decision/`, fast, local and synchronous goes to `reflexes/`; slow, remote
+and asynchronous will go to `deliberation/`. Reacting to a face can mean
 both: a startle belongs in the first, a greeting in the second. Sorting by
-speed rather than by topic keeps anything that can block out of the fast
-path, as the brain does. What carries the orders to the robot lives in
-`spinal_cord/`, at the package root, outside the brain, as in a body. What
-no organ does (`shared_state.py`, `routes.py`) takes plain names: the
-metaphor is kept for what has a biological sense.
+speed rather than by topic keeps anything that can block out of the loop.
 
 ## Where it's going
 
@@ -352,7 +350,7 @@ contributor guides, CI. The app's page plays any move on demand and sets the
 idle move interval. The app is published on its Hugging Face Space and in
 Reachy Mini Control's app store.
 
-**Done: senses.** `sensory_cortex/` gives the robot four senses (inertial
+**Done: senses.** `perception/` gives the robot four senses (inertial
 unit, touch, hearing, vision), whose detectors record timestamped facts in
 `SharedState`: a bump, an antenna pushed, a sudden noise, a face in view.
 Nothing reacts yet: the robot still just breathes, and the app's page shows
@@ -364,7 +362,7 @@ reaction planned below; raw signal (images, sound) stays inside its sense.
 tick. Sounds start from their own thread, so the control loop never waits.
 Nothing new shows: the robot behaves as before, with fewer freezes.
 
-**Next: reflexes.** `brainstem/reflexes/`: fast, local reactions to the senses' facts,
+**Next: reflexes.** `decision/reflexes/`: fast, local reactions to the senses' facts,
 which interrupt whatever the robot is doing. The `ActionSelector` puts
 reflexes first. Innate triggers only, two of them to start. The milestone
 the project is built for: the robot perceives and reacts, without waiting
@@ -373,13 +371,13 @@ breathing, played toward it; the head gets there first, the body after,
 slower. The gaze decides where to look; the `MotionGenerator` turns the
 robot there smoothly.
 
-**Then: deliberation.** `prefrontal_cortex/`: an asynchronous cloud LLM
+**Then: deliberation.** `decision/deliberation/`: an asynchronous cloud LLM
 call, with a timeout and a fallback. This is what decides to *look at*
 someone, rather than reflexively glance.
 
 **Then: arbitration.** Three decision-makers competing for one body: the
 `ActionSelector` becomes a behavior tree.
 
-**Later: memory.** `hippocampus/`: the cortex writes what it judged, the
+**Later: memory.** Next to the facts, in `state/`: deliberation writes what it judged, the
 reflexes read it back in milliseconds. The robot's fast reaction becomes
 right because it was slow once.

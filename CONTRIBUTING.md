@@ -10,8 +10,8 @@ A companion starts with a body that feels alive, so that's where we
 begin. An **idle move** is something you do without noticing: a yawn, a stretch,
 a sneeze, a hiccup. Nobody decides to hiccup. These moves come on their
 own, at random, and that's exactly what makes a creature look alive
-rather than programmed. In the code, they live in the robot's
-`brainstem`, the part that runs without thinking.
+rather than programmed. In the code, they live in `decision/`,
+next to the reflexes: the part that runs without thinking.
 
 So a good idle move is:
 
@@ -24,7 +24,7 @@ So a good idle move is:
 
 The robot now perceives too: its senses and their detectors turn what
 it feels, hears and sees into facts (see the
-[sensory cortex](reachy_alive/brain/sensory_cortex/README.md)). New
+[perception layer](reachy_alive/perception/README.md)). New
 detectors will be welcome once the robot reacts: a fact only matters when
 something uses it, and reactions come next. Bug fixes are welcome anytime.
 
