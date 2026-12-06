@@ -6,7 +6,7 @@ import math
 import numpy as np
 import pytest
 
-from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.state.state import CommandedPose, SharedState
 from reachy_alive.state.vision_facts import Face3D, TrackedFace
 

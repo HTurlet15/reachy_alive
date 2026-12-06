@@ -4,7 +4,7 @@ import logging
 
 import numpy as np
 
-from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
+from reachy_alive.decision.proposal import LookAt, Proposal
 from reachy_alive.state.state import SharedState
 from reachy_alive.state.vision_facts import Face3D, TrackedFace
 

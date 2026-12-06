@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from reachy_alive.brain.basal_ganglia.proposal import LookAt
 from reachy_alive.brain.cerebellum.turn import Turn
+from reachy_alive.decision.proposal import LookAt
 
 
 class HeadTrajectory:

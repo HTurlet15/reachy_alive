@@ -3,11 +3,11 @@
 import logging
 import queue
 
-from reachy_alive.brain.basal_ganglia.proposal import Proposal
-from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.brainstem.idle_manager import IdleManager
-from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.decision.idle_manager import IdleManager
+from reachy_alive.decision.proposal import Proposal
+from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 
 logger = logging.getLogger(__name__)
 

@@ -19,11 +19,11 @@ import threading
 from reachy_mini import ReachyMini
 from reachy_mini.motion.recorded_move import RecordedMoves
 
-from reachy_alive.brain.basal_ganglia.action_selector import ActionSelector
-from reachy_alive.brain.basal_ganglia.proposal import Proposal
-from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.decision.action_selector import ActionSelector
+from reachy_alive.decision.proposal import Proposal
+from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import LibraryMove
 from reachy_alive.moves.robot_sounds import upload_sounds
 from reachy_alive.moves.sneezing import Sneezing

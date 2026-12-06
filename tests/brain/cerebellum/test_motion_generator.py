@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.decision.proposal import LookAt, Proposal
 from reachy_alive.moves.base import ReturningToNeutral
 from tests.conftest import StillMove
 

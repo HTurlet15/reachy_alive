@@ -1,7 +1,7 @@
 """Unit tests for ReflexManager: the most urgent reflex that reacts wins."""
 
-from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
-from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
+from reachy_alive.decision.proposal import LookAt, Proposal
+from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 
 LOOK_LEFT = Proposal(
     source="look", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0)

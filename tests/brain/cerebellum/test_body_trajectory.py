@@ -4,9 +4,9 @@ import math
 
 import pytest
 
-from reachy_alive.brain.basal_ganglia.proposal import LookAt
 from reachy_alive.brain.cerebellum.body_trajectory import BodyTrajectory
 from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
+from reachy_alive.decision.proposal import LookAt
 
 NEAR = math.radians(15)  # inside the dead zone
 FAR = math.radians(45)  # beyond it

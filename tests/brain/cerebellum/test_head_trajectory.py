@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from reachy_mini.utils import create_head_pose
 
-from reachy_alive.brain.basal_ganglia.proposal import LookAt
 from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
+from reachy_alive.decision.proposal import LookAt
 
 LEFT = math.radians(30)
 DOWN = math.radians(10)

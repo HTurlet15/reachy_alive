@@ -8,12 +8,12 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from reachy_alive.brain.basal_ganglia.action_selector import ActionSelector
-from reachy_alive.brain.basal_ganglia.proposal import LookAt, Proposal
-from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.brainstem.idle_manager import IdleManager
-from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.decision.action_selector import ActionSelector
+from reachy_alive.decision.idle_manager import IdleManager
+from reachy_alive.decision.proposal import LookAt, Proposal
+from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
 from reachy_alive.spinal_cord.robot_controller import RobotController
 from reachy_alive.state.state import SharedState

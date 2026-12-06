@@ -3,7 +3,7 @@
 import logging
 import random
 
-from reachy_alive.brain.basal_ganglia.proposal import Proposal
+from reachy_alive.decision.proposal import Proposal
 from reachy_alive.moves.base import Move
 from reachy_alive.state.state import SharedState
 

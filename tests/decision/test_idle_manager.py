@@ -3,7 +3,7 @@
 import logging
 from unittest.mock import MagicMock
 
-from reachy_alive.brain.brainstem.idle_manager import IdleManager
+from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.state.state import SharedState
 
 

@@ -1,10 +1,10 @@
 """Turns the proposals chosen into trajectories, and one command per tick."""
 
-from reachy_alive.brain.basal_ganglia.proposal import Proposal
 from reachy_alive.brain.cerebellum.body_trajectory import BodyTrajectory
 from reachy_alive.brain.cerebellum.breathing import get_breathing_pose
 from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
 from reachy_alive.brain.cerebellum.move_trajectory import MoveTrajectory
+from reachy_alive.decision.proposal import Proposal
 from reachy_alive.spinal_cord.commands import RobotCommand
 
 

@@ -1,6 +1,6 @@
 """Asks the reflexes, in order of priority, whether one reacts."""
 
-from reachy_alive.brain.basal_ganglia.proposal import Proposal
+from reachy_alive.decision.proposal import Proposal
 
 
 class ReflexManager:
