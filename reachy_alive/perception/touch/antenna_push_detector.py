@@ -5,8 +5,8 @@ import math
 from collections import deque
 
 from reachy_alive.perception.detector import Detector, SchmittTrigger
-from reachy_alive.perception.touch.touch_facts import TouchFacts
 from reachy_alive.perception.touch.touch_features import ANTENNA_SIDES, TouchFeatures
+from reachy_alive.state.touch_facts import TouchFacts
 
 logger = logging.getLogger(__name__)
 

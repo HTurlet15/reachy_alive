@@ -6,7 +6,7 @@ from reachy_mini import ReachyMini
 
 from reachy_alive.perception.inertial.inertial_features import InertialFeatures
 from reachy_alive.perception.sense import Sense
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 logger = logging.getLogger(__name__)
 

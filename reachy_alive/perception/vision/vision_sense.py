@@ -12,7 +12,7 @@ from reachy_alive.perception.vision.vision_features import (
     Face2D,
     VisionFeatures,
 )
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 
 class VisionSense(Sense):

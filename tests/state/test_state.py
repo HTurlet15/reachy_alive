@@ -5,8 +5,8 @@ import time
 import numpy as np
 import pytest
 
-from reachy_alive.perception.vision.vision_facts import Face3D, TrackedFace
-from reachy_alive.shared_state import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S, CommandedPose, SharedState
+from reachy_alive.state.state import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S, CommandedPose, SharedState
+from reachy_alive.state.vision_facts import Face3D, TrackedFace
 
 FACE = TrackedFace(at=10.0, position=Face3D(1.0, 0.1, 0.2), velocity_m_s=(0.0, 0.0, 0.0))
 FACE_MOVED = TrackedFace(at=10.2, position=Face3D(1.0, 0.5, 0.2), velocity_m_s=(0.0, 0.0, 0.0))

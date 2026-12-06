@@ -11,9 +11,9 @@ import pytest
 from websockets.exceptions import ConnectionClosedError
 from websockets.frames import Close
 
-from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.commands import RobotCommand
 from reachy_alive.spinal_cord.robot_controller import RobotController
+from reachy_alive.state.state import SharedState
 
 
 def run_one_tick(command, reachy_mini, shared_state=None) -> None:

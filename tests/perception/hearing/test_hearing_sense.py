@@ -11,7 +11,7 @@ import pytest
 
 from reachy_alive.perception.hearing.hearing_sense import SILENCE_DBFS, HearingSense
 from reachy_alive.perception.sense_manager import SenseManager
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 SAMPLE_RATE_HZ = 16_000
 FRAME_SAMPLES = 320  # 20 ms at 16 kHz

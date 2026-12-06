@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 
 from reachy_mini import ReachyMini
 
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 
 class Sense(ABC):

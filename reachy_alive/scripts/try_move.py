@@ -29,10 +29,10 @@ from reachy_alive.moves.robot_sounds import upload_sounds
 from reachy_alive.moves.sneezing import Sneezing
 from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
-from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.commands import RobotCommand
 from reachy_alive.spinal_cord.robot_controller import RobotController
 from reachy_alive.spinal_cord.sound_player import SoundPlayer
+from reachy_alive.state.state import SharedState
 
 # Moves written in code. Add yours here.
 _CODED_MOVES = {

@@ -4,7 +4,7 @@ import logging
 from unittest.mock import MagicMock
 
 from reachy_alive.perception.inertial.inertial_sense import InertialSense
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 JOLT = {"accelerometer": [0.0, 0.0, 15.0]}
 

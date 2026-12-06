@@ -11,12 +11,12 @@ from reachy_alive.perception.vision.face_presence_detector import (
     FaceFilter,
     FacePresenceDetector,
 )
-from reachy_alive.perception.vision.vision_facts import Face3D, TrackedFace, VisionFacts
 from reachy_alive.perception.vision.vision_features import (
     CameraInfo,
     Face2D,
     VisionFeatures,
 )
+from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
 
 FRAME_PERIOD_S = 0.2
 CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)

@@ -4,8 +4,8 @@ import csv
 from pathlib import Path
 
 from reachy_alive.perception.inertial.bump_detector import BumpDetector
-from reachy_alive.perception.inertial.inertial_facts import InertialFacts
 from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.state.inertial_facts import InertialFacts
 
 DATA = Path(__file__).parent.parent / "data"
 STILL = (0.0, 0.0, 9.81)

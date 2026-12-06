@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from reachy_alive.perception.sense import Sense
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 
 @dataclass(frozen=True)

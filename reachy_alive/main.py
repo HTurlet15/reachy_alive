@@ -20,9 +20,9 @@ from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
 from reachy_alive.perception.sense_manager import SenseManager
 from reachy_alive.routes import create_router
-from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.robot_controller import RobotController
 from reachy_alive.spinal_cord.sound_player import SoundPlayer
+from reachy_alive.state.state import SharedState
 
 
 class ReachyAlive(ReachyMiniApp):

@@ -17,7 +17,7 @@ from reachy_mini import ReachyMini
 from reachy_alive.perception.hearing.hearing_features import HearingFeatures
 from reachy_alive.perception.hearing.voice_model import VoiceModel
 from reachy_alive.perception.sense import Sense
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 # Given to silence: a level in decibels has no value at zero.
 SILENCE_DBFS = -100.0

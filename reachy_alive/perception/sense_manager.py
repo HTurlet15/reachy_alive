@@ -22,7 +22,7 @@ from reachy_alive.perception.inertial.inertial_sense import InertialSense
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.touch.touch_sense import TouchSense
 from reachy_alive.perception.vision.vision_sense import VisionSense
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 logger = logging.getLogger(__name__)
 

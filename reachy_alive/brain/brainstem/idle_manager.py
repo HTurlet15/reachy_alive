@@ -5,7 +5,7 @@ import random
 
 from reachy_alive.brain.basal_ganglia.proposal import Proposal
 from reachy_alive.moves.base import Move
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 logger = logging.getLogger(__name__)
 

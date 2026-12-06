@@ -18,7 +18,7 @@ from reachy_alive.perception.vision.scored_face_detector import (
 )
 from reachy_alive.perception.vision.vision_features import CameraInfo, Face2D
 from reachy_alive.perception.vision.vision_sense import VisionSense
-from reachy_alive.shared_state import CommandedPose, SharedState
+from reachy_alive.state.state import CommandedPose, SharedState
 
 IMAGE_WIDTH_PX = 320
 IMAGE_HEIGHT_PX = 180

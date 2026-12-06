@@ -4,7 +4,7 @@ import logging
 from unittest.mock import MagicMock
 
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
 
 
 def state_with_interval(min_s: float, max_s: float) -> SharedState:

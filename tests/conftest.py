@@ -13,8 +13,8 @@ from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
 from reachy_alive.moves.base import Move
 from reachy_alive.moves.robot_sounds import upload_sounds
-from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.robot_controller import RobotController
+from reachy_alive.state.state import SharedState
 
 
 @pytest.fixture

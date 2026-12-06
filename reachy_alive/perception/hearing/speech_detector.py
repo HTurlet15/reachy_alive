@@ -3,8 +3,8 @@
 import logging
 
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.hearing.hearing_facts import HearingFacts
 from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.state.hearing_facts import HearingFacts
 
 logger = logging.getLogger(__name__)
 

@@ -4,8 +4,8 @@ import logging
 import math
 
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.inertial.inertial_facts import InertialFacts
 from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.state.inertial_facts import InertialFacts
 
 logger = logging.getLogger(__name__)
 

@@ -11,8 +11,8 @@ from reachy_alive.perception import sense_manager, vision
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.sense_manager import SenseManager
 from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
-from reachy_alive.perception.vision.vision_facts import VisionFacts
-from reachy_alive.shared_state import SharedState
+from reachy_alive.state.state import SharedState
+from reachy_alive.state.vision_facts import VisionFacts
 
 # Finding the detectors
 

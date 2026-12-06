@@ -6,8 +6,8 @@ import numpy as np
 
 from reachy_alive.frames import camera_to_world
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.vision.vision_facts import Face3D, TrackedFace, VisionFacts
 from reachy_alive.perception.vision.vision_features import Face2D, VisionFeatures
+from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
 
 logger = logging.getLogger(__name__)
 
