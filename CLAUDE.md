@@ -7,7 +7,7 @@ plays idle moves, perceives, and will react.
 organized, its rules, its code map and its roadmap;
 [reachy_alive/moves/README.md](./reachy_alive/moves/README.md) for the Move
 contract and how moves are written;
-[reachy_alive/brain/sensory_cortex/README.md](./reachy_alive/brain/sensory_cortex/README.md)
+[reachy_alive/perception/README.md](./reachy_alive/perception/README.md)
 for how senses, features and detectors fit, and how detectors are written.
 This file only holds what those don't:
 what not to touch, the internals, the environment, and how to work with me.
@@ -39,10 +39,12 @@ E (deliberation), F (arbitration).
   settings the daemon persists across apps; the app never changes them.
 - **One word: "move".** Code, routes and docs say "move", like the SDK; idle
   code says "idle move".
-- **Folders are named after body parts; files say plainly what they do.**
-  Brain regions live in `brain/`; the spinal cord (`spinal_cord/`, what
-  drives the robot) sits at the package root, outside the brain. What no
-  organ does (`shared_state.py`, `routes.py`) keeps a plain name.
+- **Folders are the four layers, named after their job; files say plainly
+  what they do.** `perception/`, `state/`, `decision/`, `control/`, and
+  `frames.py` below them (numbers only). No biology in folder, file or class
+  names: the nervous-system analogy shaped the design and lives in the
+  articles, not in the code (changed on 6 Dec 2026, after a maintainer
+  review: readers needed a glossary to find a file).
   No `MixedMove` base class until a second mixed move.
 - **A new idle move interval applies from the next idle move**, not
   immediately: the delay already drawn still runs.
@@ -65,7 +67,7 @@ E (deliberation), F (arbitration).
   reads files from disk. So the app makes every sound playable once, at
   startup: `upload_sounds()` (`moves/robot_sounds.py`) returns a table from
   each local path to what `play_sound()` takes, and the `SoundPlayer`
-  (`spinal_cord/sound_player.py`) holds it. `play_sound()` returns only once the
+  (`control/sound_player.py`) holds it. `play_sound()` returns only once the
   sound has started (20 to 45 ms on the robot, 55 to 85 ms from a laptop,
   #82): the `SoundPlayer` calls it from its own thread, never the loop. Moves never upload: they only list their `sound_cues`. The daemon
   keeps uploads in `/tmp/reachy_mini_sounds/`, by file name alone, until it

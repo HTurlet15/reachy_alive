@@ -21,7 +21,7 @@ class RobotController:
     It makes no decisions of its own: each tick, it asks the ActionSelector
     which move to start, if any, hands that to the MotionGenerator, and carries
     out the command the MotionGenerator returns. It records in SharedState each
-    pose it sends (its efference copy), and when a move plays and ends,
+    pose it sends (a CommandedPose), and when a move plays and ends,
     whoever asked for it, waking up and going to sleep included. It also
     hands each command's sounds to its SoundPlayer, which starts them
     without making the loop wait: with it, it is the only part that talks

@@ -1,7 +1,7 @@
-# The sensory cortex
+# Perception
 
 How the robot perceives: four senses read the sensors, and detectors turn
-what they read into facts the rest of the brain can use. The first part of
+what they read into facts that decision reads. The first part of
 this page shows how it works; the second, how to add a detector.
 
 ## How the senses work
@@ -17,7 +17,7 @@ flowchart LR
     page -->|"switches a sense off"| facts
 ```
 
-Four words, from the sensor to the rest of the brain:
+Four words, from the sensor to the facts:
 
 - A **sense** reads one sensor: the microphones, the camera, the inertial
   unit, the antennas. It only describes what it reads, never what it means.
@@ -72,9 +72,9 @@ of the features are described in the sense's `*_features.py`.
 ## Step 2 — Name the fact
 
 A detector says what happened; it never makes the robot do anything. What
-it finds goes into `SharedState`, where the rest of the brain reads it.
+it finds goes into `SharedState`, where decision reads it.
 Each sense has its facts there: `shared_state.hearing` holds `HearingFacts`,
-written in the sense's own folder, `hearing/hearing_facts.py`.
+written in `state/hearing_facts.py`.
 
 Add your fact to its sense's facts: a `record_…` method your detector
 calls, and a method that reads it back. Your detector is the fact's only
@@ -85,9 +85,9 @@ writer: say so in a comment above the methods, as the others do.
 `bump_detector.py` is the reference: copy its shape.
 
 ```python
-from reachy_alive.brain.sensory_cortex.detector import Detector
-from reachy_alive.brain.sensory_cortex.inertial.inertial_features import InertialFeatures
-from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
+from reachy_alive.perception.detector import Detector
+from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.state.inertial_facts import InertialFacts
 
 
 class YourDetector(Detector):
@@ -133,9 +133,9 @@ in a second, without the robot, and gives the same answer every time.
 ```python
 from unittest.mock import MagicMock
 
-from reachy_alive.brain.sensory_cortex.inertial.bump_detector import BumpDetector
-from reachy_alive.brain.sensory_cortex.inertial.inertial_features import InertialFeatures
-from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
+from reachy_alive.perception.inertial.bump_detector import BumpDetector
+from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.state.inertial_facts import InertialFacts
 
 
 def test_a_knock_is_a_bump():
@@ -148,7 +148,7 @@ def test_a_knock_is_a_bump():
     facts.record_bump.assert_called_once_with(1.0)
 ```
 
-`tests/brain/sensory_cortex/` has a test file for each detector to copy
+`tests/perception/` has a test file for each detector to copy
 from. A test isn't required in your pull request, but it is the quickest
 way to tune your thresholds.
 

@@ -16,7 +16,7 @@ DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S = (20.0, 30.0)
 
 @dataclass(frozen=True)
 class CommandedPose:
-    """A pose RobotController sent to the robot: its efference copy.
+    """A pose RobotController sent to the robot.
 
     A fact, kept for anyone to read at any time: the touch sense compares it
     with where the antennas really are, and the way back to neutral starts
@@ -70,7 +70,7 @@ class SharedState:
         self._idle_move_interval_range_s = DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S
         self._disabled_senses: set[str] = set()
 
-    # Efference copy: what the robot is doing itself. Written by
+    # What the robot is doing itself. Written by
     # RobotController.
 
     def set_move_playing(self, playing: bool) -> None:

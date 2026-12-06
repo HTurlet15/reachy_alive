@@ -1,4 +1,4 @@
-"""Idle behavior for the Brainstem: an idle move now and then."""
+"""Idle behavior: an idle move now and then."""
 
 import logging
 import random

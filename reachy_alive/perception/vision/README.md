@@ -21,7 +21,7 @@ No image: the sense finds the faces, detectors read them. Details in
 [`vision_features.py`](vision_features.py).
 
 The detectors place what the image shows in the world frame, with
-[`../frames.py`](../frames.py): `FacePresenceDetector` turns the nearest
+[`frames.py`](../../frames.py): `FacePresenceDetector` turns the nearest
 face into a `Face3D`, where its nose is in the world.
 
 ## Following a face

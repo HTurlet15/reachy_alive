@@ -31,7 +31,7 @@ control loop that never blocks.
 **Want to add a move?** See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 **Curious how it perceives?** See the
-[sensory cortex](./reachy_alive/brain/sensory_cortex/README.md).
+[perception layer](./reachy_alive/perception/README.md).
 
 ## Use it
 
@@ -75,28 +75,20 @@ Volume and microphone are set in Reachy Mini Control itself.
 
 Not yet: reflexes to a bump, a push or a noise, deliberation, memory.
 
-## The body map
+## The layers
 
-The code is organized like a nervous system. The folders in `brain/` are named after brain regions,
- and code goes wherever its speed fits, as in the brain: a reflex
-that must fire in milliseconds goes to `brainstem/`, a considered response
-that can take seconds goes to `prefrontal_cortex/`. A face appearing can
-trigger both — a startle, then a greeting — and they live in different
-folders. What carries the orders to the robot lives in `spinal_cord/`,
-outside the brain, as in a body. What no organ does (`shared_state.py`,
-`routes.py`) takes plain names: the metaphor is kept for what has a
-biological sense.
+The code is four layers, one folder each, in the order a tick runs through
+them. Perception and decision never talk directly: they meet in `state/`.
 
-| Module | Biological analogy | Role in the code |
+| Folder | Job | In it |
 |---|---|---|
-| `brainstem/` | Automatic regulation and reflexes — breathing, posture, orienting, startle | Occasional idle moves. The gaze (`gaze/`): looking at a face, and following it for as long as it shows interest. The reflexes (`reflexes/`): brief reactions, the first one to come. **Implemented.** |
-| `basal_ganglia/` | Picks one action among those competing | The `ActionSelector`: which move starts next, by priority. **Implemented.** |
-| `cerebellum/` | Turns a chosen action into a smooth, timed movement | The `MotionGenerator` and its trajectories: the move playing and its way back to neutral, breathing in between, where the head points and where the body faces. **Implemented.** |
-| `sensory_cortex/` | Turns raw signal into percepts | The senses — inertial unit, touch, hearing, vision — and their detectors, writing facts to `SharedState`. **Implemented.** |
-| `amygdala/` | Emotion: makes a reaction stronger or weaker | A mood built from the facts, that changes how the reflexes react. *Planned.* |
-| `prefrontal_cortex/` | Deliberation, personality | Async cloud LLM call, with timeout and fallback. *Planned.* |
-| `hippocampus/` | Episodic memory | What happened, how often, how long ago. *Planned.* |
-| `spinal_cord/` (outside `brain/`) | Carries the orders to the muscles | The `RobotController` and its `SoundPlayer`: send each tick's pose and sounds to the robot. **Implemented.** |
+| `perception/` | Turns sensor readings into facts | The senses (inertial unit, touch, hearing, vision) and their detectors. **Implemented.** |
+| `state/` | What the robot knows now | `SharedState`: the senses' facts, what the robot is doing, the settings. **Implemented.** |
+| `decision/` | Proposes what to do, and chooses one | The reflexes (`reflexes/`), the gaze among them: looking at a face and following it while it holds the robot's interest. Idle moves now and then. The `ActionSelector`, by priority. **Implemented.** Deliberation (`deliberation/`, an async cloud LLM call with timeout and fallback) and a mood that changes how the reflexes react: *planned.* |
+| `control/` | Carries out the choice | The `MotionGenerator` and its trajectories (the move playing, breathing in between, where the head points and the body faces), and the `RobotController`, which sends each tick's pose and sounds to the robot. **Implemented.** |
+
+Memory (what happened, how often, how long ago) will sit next to the facts,
+in `state/`. *Planned.*
 
 How it all fits together, the code map and what comes next:
 [ARCHITECTURE.md](./ARCHITECTURE.md).
