@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
+from reachy_alive.perception.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import CommandedPose, SharedState
 
 

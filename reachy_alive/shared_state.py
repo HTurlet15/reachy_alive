@@ -6,10 +6,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from reachy_alive.brain.sensory_cortex.hearing.hearing_facts import HearingFacts
-from reachy_alive.brain.sensory_cortex.inertial.inertial_facts import InertialFacts
-from reachy_alive.brain.sensory_cortex.touch.touch_facts import TouchFacts
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import VisionFacts
+from reachy_alive.perception.hearing.hearing_facts import HearingFacts
+from reachy_alive.perception.inertial.inertial_facts import InertialFacts
+from reachy_alive.perception.touch.touch_facts import TouchFacts
+from reachy_alive.perception.vision.vision_facts import VisionFacts
 
 DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S = (20.0, 30.0)
 

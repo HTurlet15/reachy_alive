@@ -14,8 +14,8 @@ from reachy_alive.brain.brainstem.gaze.gaze_manager import GazeManager
 from reachy_alive.brain.brainstem.idle_manager import IdleManager
 from reachy_alive.brain.brainstem.reflexes.reflex_manager import ReflexManager
 from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
-from reachy_alive.brain.sensory_cortex.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
+from reachy_alive.perception.vision.vision_facts import Face3D, TrackedFace
 from reachy_alive.shared_state import SharedState
 from reachy_alive.spinal_cord.robot_controller import RobotController
 from tests.conftest import SoundsAtOnce, StillMove
