@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from reachy_mini.utils.interpolation import InterpolationTechnique, time_trajectory
 
-from reachy_alive.brain.cerebellum.turn import Turn
+from reachy_alive.control.turn import Turn
 
 LEFT = math.radians(30)
 STEP_S = 1e-6

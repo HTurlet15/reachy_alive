@@ -3,7 +3,7 @@
 import logging
 import queue
 
-from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.decision.proposal import Proposal
 from reachy_alive.decision.reflexes.gaze_manager import GazeManager

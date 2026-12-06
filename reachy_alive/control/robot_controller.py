@@ -6,10 +6,10 @@ import time
 from reachy_mini import ReachyMini
 from websockets.exceptions import ConnectionClosed
 
-from reachy_alive.brain.cerebellum.motion_generator import MotionGenerator
+from reachy_alive.control.commands import RobotCommand
+from reachy_alive.control.motion_generator import MotionGenerator
+from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
-from reachy_alive.spinal_cord.commands import RobotCommand
-from reachy_alive.spinal_cord.sound_player import SoundPlayer
 from reachy_alive.state.state import CommandedPose, SharedState
 
 logger = logging.getLogger(__name__)

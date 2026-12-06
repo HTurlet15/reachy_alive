@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from reachy_alive.brain.cerebellum.move_trajectory import MoveTrajectory
+from reachy_alive.control.move_trajectory import MoveTrajectory
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, ReturningToNeutral, SoundCue
 from tests.conftest import StillMove
 

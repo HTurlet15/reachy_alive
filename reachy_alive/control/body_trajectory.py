@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from reachy_alive.brain.cerebellum.head_trajectory import HeadTrajectory
-from reachy_alive.brain.cerebellum.turn import Turn
+from reachy_alive.control.head_trajectory import HeadTrajectory
+from reachy_alive.control.turn import Turn
 
 
 class BodyTrajectory:

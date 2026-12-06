@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from reachy_alive.brain.cerebellum.breathing import get_breathing_pose
+from reachy_alive.control.breathing import get_breathing_pose
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD
 
 
