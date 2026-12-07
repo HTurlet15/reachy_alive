@@ -159,7 +159,8 @@ def test_following_a_face_from_arrival_to_departure():
         + HeadAim.TURN_DURATION_S
         + 0.2
     )
-    interest_ends_at = robot.state.vision.face_appeared_at() + FaceAttention.FACE_INTEREST_MAX_S
+    appeared_at = robot.state.vision.last_face_appeared_at()
+    interest_ends_at = appeared_at + FaceAttention.FACE_INTEREST_MAX_S
     assert robot.now + back_within_s < interest_ends_at  # the leaving lets go, not the cap
     robot.live(back_within_s)
     assert not robot.state.vision.is_face_in_view()

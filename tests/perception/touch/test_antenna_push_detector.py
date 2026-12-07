@@ -57,7 +57,7 @@ def push_starts(samples, detector_class=AntennaPushDetector) -> list[float]:
     starts = []
     for sample in samples:
         hand_to_left_antenna(detector, robot, sample)
-        push_started_at = facts.antenna_push_started_at("left")
+        push_started_at = facts.last_antenna_push_started_at("left")
         if push_started_at is not None and push_started_at not in starts:
             starts.append(push_started_at)
     return starts
@@ -156,10 +156,10 @@ def test_a_push_lasts_until_the_gap_falls_under_the_release_threshold():
 
     hand_to_left_antenna(detector, robot, (1.00, 0.0, math.radians(6.0)))
     assert facts.is_antenna_pushed("left")
-    assert facts.antenna_push_started_at("left") == 1.00  # reaches 5°: starts
+    assert facts.last_antenna_push_started_at("left") == 1.00  # reaches 5°: starts
     hand_to_left_antenna(detector, robot, (1.02, 0.0, math.radians(4.0)))
     assert facts.is_antenna_pushed("left")
-    assert facts.antenna_push_started_at("left") == 1.00  # between 3° and 5°: goes on
+    assert facts.last_antenna_push_started_at("left") == 1.00  # between 3° and 5°: goes on
     hand_to_left_antenna(detector, robot, (1.04, 0.0, math.radians(2.0)))
     assert not facts.is_antenna_pushed("left")  # under 3°: ends
 
@@ -239,7 +239,7 @@ def test_a_push_is_recorded_on_the_antenna_moved_away():
     follow(detector, robot, t, 0.02, (NEUTRAL_RAD[0], NEUTRAL_RAD[1] + math.radians(10.0)))
 
     assert facts.is_antenna_pushed("left")
-    assert facts.antenna_push_started_at("left") == t
+    assert facts.last_antenna_push_started_at("left") == t
     assert not facts.is_antenna_pushed("right")
 
 
@@ -316,7 +316,7 @@ def test_an_antenna_switched_off_is_never_pushed_and_the_other_still_is():
 
     assert not facts.is_antenna_pushed("right")
     assert facts.is_antenna_pushed("left")
-    assert facts.antenna_push_started_at("left") == t
+    assert facts.last_antenna_push_started_at("left") == t
 
 
 def test_a_push_is_forgotten_once_its_antenna_is_switched_off():
@@ -344,4 +344,4 @@ def test_an_antenna_switched_back_on_is_judged_afresh():
 
     # Still held away, so pushed again, but dated after it was switched back on.
     assert facts.is_antenna_pushed("right")
-    assert facts.antenna_push_started_at("right") > switched_back_on_at
+    assert facts.last_antenna_push_started_at("right") > switched_back_on_at

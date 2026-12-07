@@ -16,7 +16,7 @@ class TouchFacts:
         """Start with neither antenna pushed."""
         self._lock = threading.Lock()
         self._antenna_pushed: dict[str, bool] = dict.fromkeys(ANTENNA_SIDES, False)
-        self._antenna_push_started_at: dict[str, float | None] = dict.fromkeys(ANTENNA_SIDES)
+        self._last_antenna_push_started_at: dict[str, float | None] = dict.fromkeys(ANTENNA_SIDES)
 
     # Antenna pushes. Written by AntennaPushDetector.
 
@@ -29,7 +29,7 @@ class TouchFacts:
         """
         with self._lock:
             self._antenna_pushed[side] = True
-            self._antenna_push_started_at[side] = at
+            self._last_antenna_push_started_at[side] = at
 
     def record_antenna_push_ended(self, side: str) -> None:
         """Record that an antenna is no longer pushed.
@@ -49,7 +49,7 @@ class TouchFacts:
         with self._lock:
             return self._antenna_pushed[side]
 
-    def antenna_push_started_at(self, side: str) -> float | None:
+    def last_antenna_push_started_at(self, side: str) -> float | None:
         """Return when the last push on an antenna started (time.monotonic()), or None if none yet.
 
         It stays once the push ends: is_antenna_pushed() says whether it goes on.
@@ -58,4 +58,4 @@ class TouchFacts:
             side: "right" or "left", the robot's own sides.
         """
         with self._lock:
-            return self._antenna_push_started_at[side]
+            return self._last_antenna_push_started_at[side]

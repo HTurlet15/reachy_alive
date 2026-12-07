@@ -38,4 +38,4 @@ Details in [`hearing_measurements.py`](hearing_measurements.py).
 | Detector | Records | How |
 |---|---|---|
 | `SuddenNoiseDetector` | a sudden noise | A jump above the background; a loud sound right after another is expected |
-| `SpeechDetector` | whether someone speaks (`is_speaking`), and when the last speech started (`speech_started_at`) | Silero's recipe on `voice_probability`: speech starts at 0.5, and ends after 0.3 s under 0.35 |
+| `SpeechDetector` | whether someone speaks (`is_speaking`), and when the last speech started (`last_speech_started_at`) | Silero's recipe on `voice_probability`: speech starts at 0.5, and ends after 0.3 s under 0.35 |

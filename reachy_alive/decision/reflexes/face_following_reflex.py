@@ -50,7 +50,7 @@ class FaceFollowingReflex:
         """
         change = self._attention.update(now)
         if change is AttentionChange.STARTED:
-            look_at = self._aim.start(self._vision.main_face())
+            look_at = self._aim.start(self._vision.last_face_track())
             logger.info(
                 "Face in view: looking %.0f° %s, %.0f° %s",
                 abs(np.degrees(look_at.yaw_world_rad)),
@@ -63,10 +63,9 @@ class FaceFollowingReflex:
             logger.info("Letting go of the face")
             look_at = self._aim.back_over_body(self._body_yaw_world_rad())
             return Proposal(source="face_following", look_at=look_at)
-        face = self._vision.main_face()
-        if not self._attention.is_on_face(now) or face is None:
+        if not self._attention.is_on_face(now) or not self._vision.is_face_in_view():
             return None
-        look_at = self._aim.follow(face)
+        look_at = self._aim.follow(self._vision.last_face_track())
         return None if look_at is None else Proposal(source="face_following", look_at=look_at)
 
     def is_on_face(self, now: float) -> bool:
@@ -106,7 +105,7 @@ class FaceAttention:
     """
 
     # How long it keeps looking at the empty spot once the detector is sure
-    # the face is lost (face_loss_confirmed_at); the detector already waited
+    # the face is lost (last_face_loss_confirmed_at); the detector already waited
     # DISAPPEAR_AFTER_S for that. Tuned on the robot: 0, about 1.2 s after the
     # last sighting in all; longer leaves it staring where nobody is.
     HOLD_AFTER_FACE_LOST_S = 0.0
@@ -140,7 +139,7 @@ class FaceAttention:
             now: This tick's time.monotonic() reading.
         """
         face_in_view = self._vision.is_face_in_view()
-        appeared_at = self._vision.face_appeared_at()
+        appeared_at = self._vision.last_face_appeared_at()
         speaking_in_view = face_in_view and self._hearing.is_speaking()
 
         # 1. A new face: attention starts, even if it was on where a lost face had been.
@@ -186,7 +185,7 @@ class FaceAttention:
 
     def _start(self, appeared_at: float) -> AttentionChange | None:
         """Put the attention on the face in view; nothing if no face is there to look at yet."""
-        if self._vision.main_face() is None:
+        if not self._vision.is_face_in_view():
             return None
         self._reacted_to_appearance_at = appeared_at
         self._attention_held = True
@@ -203,7 +202,7 @@ class FaceAttention:
             return False
         if self._vision.is_face_in_view():
             return True
-        loss_confirmed_at = self._vision.face_loss_confirmed_at()
+        loss_confirmed_at = self._vision.last_face_loss_confirmed_at()
         if loss_confirmed_at is None:
             return False
         return now - loss_confirmed_at < self.HOLD_AFTER_FACE_LOST_S

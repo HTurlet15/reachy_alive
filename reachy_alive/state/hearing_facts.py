@@ -15,7 +15,7 @@ class HearingFacts:
         self._lock = threading.Lock()
         self._last_sudden_noise_at: float | None = None
         self._speaking = False
-        self._speech_started_at: float | None = None
+        self._last_speech_started_at: float | None = None
 
     # Sudden noises. Written by SuddenNoiseDetector.
 
@@ -35,7 +35,7 @@ class HearingFacts:
         """Record that someone started speaking at `at` (time.monotonic())."""
         with self._lock:
             self._speaking = True
-            self._speech_started_at = at
+            self._last_speech_started_at = at
 
     def record_speech_ended(self) -> None:
         """Record that nobody speaks anymore."""
@@ -47,10 +47,10 @@ class HearingFacts:
         with self._lock:
             return self._speaking
 
-    def speech_started_at(self) -> float | None:
+    def last_speech_started_at(self) -> float | None:
         """Return when the last speech started (time.monotonic()), or None if none yet.
 
         It stays once the speech ends: is_speaking() says whether it goes on.
         """
         with self._lock:
-            return self._speech_started_at
+            return self._last_speech_started_at

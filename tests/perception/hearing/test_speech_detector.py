@@ -36,7 +36,7 @@ def test_speech_starts_on_the_first_frame_that_sounds_like_a_voice():
     facts = heard(at(SILENCE, 1.0) + at(VOICE, 0.1))
 
     assert facts.is_speaking()
-    assert facts.speech_started_at() == START + 1.0
+    assert facts.last_speech_started_at() == START + 1.0
 
 
 def test_an_unsure_voice_does_not_start_speech():
@@ -49,7 +49,7 @@ def test_a_dip_between_words_does_not_end_speech():
     facts = heard(at(VOICE, 1.0) + at(0.1, 0.2) + at(VOICE, 1.0))
 
     assert facts.is_speaking()
-    assert facts.speech_started_at() == START
+    assert facts.last_speech_started_at() == START
 
 
 def test_speech_goes_on_until_the_voice_has_been_gone_for_end_after_s():
@@ -57,14 +57,14 @@ def test_speech_goes_on_until_the_voice_has_been_gone_for_end_after_s():
     facts = heard(at(VOICE, 1.0) + at(SILENCE, gone_just_too_short))
 
     assert facts.is_speaking()
-    assert facts.speech_started_at() == START
+    assert facts.last_speech_started_at() == START
 
 
 def test_speech_ends_once_the_voice_has_been_gone_for_end_after_s():
     facts = heard(at(VOICE, 1.0) + at(SILENCE, 0.5))
 
     assert not facts.is_speaking()
-    assert facts.speech_started_at() == START  # the start stays: when the last speech started
+    assert facts.last_speech_started_at() == START  # the start stays: when the last speech started
 
 
 def test_an_unsure_voice_does_not_bring_speech_back():
@@ -78,7 +78,7 @@ def test_an_unsure_voice_does_not_end_speech_either():
     facts = heard(at(VOICE, 1.0) + at(0.45, 1.0))
 
     assert facts.is_speaking()
-    assert facts.speech_started_at() == START
+    assert facts.last_speech_started_at() == START
 
 
 def test_minutes_of_talking_stay_one_speech():
@@ -88,14 +88,14 @@ def test_minutes_of_talking_stay_one_speech():
     facts = heard(words_and_dips)
 
     assert facts.is_speaking()
-    assert facts.speech_started_at() == START
+    assert facts.last_speech_started_at() == START
 
 
 def test_speech_can_start_again_after_it_ended():
     facts = heard(at(VOICE, 1.0) + at(SILENCE, 1.0) + at(VOICE, 0.1))
 
     assert facts.is_speaking()
-    assert facts.speech_started_at() == START + 2.0
+    assert facts.last_speech_started_at() == START + 2.0
 
 
 def test_forgetting_clears_the_speech_going_on():
