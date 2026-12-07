@@ -58,9 +58,9 @@ def direction_of(point_world_m) -> tuple[float, float]:
         point_world_m: The point (x, y, z) in the world frame, in meters.
     """
     x_m, y_m, z_m = point_world_m
-    yaw_rad = float(np.arctan2(y_m, x_m))
-    pitch_rad = float(np.arctan2(-z_m, np.hypot(x_m, y_m)))
-    return yaw_rad, pitch_rad
+    yaw_world_rad = float(np.arctan2(y_m, x_m))
+    pitch_world_rad = float(np.arctan2(-z_m, np.hypot(x_m, y_m)))
+    return yaw_world_rad, pitch_world_rad
 
 
 def angle_between_rad(point_a_m, point_b_m) -> float:
@@ -96,7 +96,9 @@ def pitch_rotation(pitch_rad: float) -> np.ndarray:
     )
 
 
-def head_pose_world(offset_pose: np.ndarray, yaw_rad: float, pitch_rad: float) -> np.ndarray:
+def head_pose_world(
+    offset_pose: np.ndarray, yaw_world_rad: float, pitch_world_rad: float
+) -> np.ndarray:
     """Return the head pose to send: the offset, turned toward a look direction.
 
     The offset is a pose written as if looking straight ahead (a move,
@@ -105,7 +107,7 @@ def head_pose_world(offset_pose: np.ndarray, yaw_rad: float, pitch_rad: float) -
 
     Args:
         offset_pose: 4x4 head pose, written looking straight ahead.
-        yaw_rad: Where the head looks, left of the robot's front.
-        pitch_rad: How far below level.
+        yaw_world_rad: Where the head looks, left of the robot's front.
+        pitch_world_rad: How far below level.
     """
-    return yaw_rotation(yaw_rad) @ pitch_rotation(pitch_rad) @ offset_pose
+    return yaw_rotation(yaw_world_rad) @ pitch_rotation(pitch_world_rad) @ offset_pose

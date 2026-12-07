@@ -103,7 +103,7 @@ class MotionGenerator:
         return RobotCommand(
             head=self._head_trajectory.head_pose_at(head, now),
             antennas=antennas,
-            body_yaw=self._body_trajectory.yaw_at(now),
+            body_yaw=self._body_trajectory.yaw_world_rad_at(now),
         )
 
     def _move_command_at(self, now: float) -> RobotCommand:
@@ -112,7 +112,7 @@ class MotionGenerator:
         return RobotCommand(
             head=self._head_trajectory.head_pose_at(head, now),
             antennas=antennas,
-            body_yaw=self._body_trajectory.yaw_at(now) + body_yaw,
+            body_yaw=self._body_trajectory.yaw_world_rad_at(now) + body_yaw,
             sounds=self._move_trajectory.sounds_due(),
             from_move=True,
         )
