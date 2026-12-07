@@ -91,6 +91,11 @@ One clock: every time that crosses from one part to another is a raw
   long hearing has listened).
 - No `_since`: a state that started is named after its start
   (`speech_started_at()`), and returns None while it isn't on.
+- A fact is dated when it happened in the world (the `perceived_at` of its
+  evidence), never when the detector became sure: a face appeared at its
+  first sighting, not 0.4 s later. When a reflex needs the moment the
+  detector became sure, the detector writes it as a second fact, named for
+  it (`face_loss_confirmed_at()` next to `last_face_seen_at()`).
 
 ## Frames
 

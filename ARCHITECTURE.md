@@ -277,10 +277,18 @@ test: `tests/stories/test_following_a_face.py`.
 7. **`control/robot_controller.py`**: it sends the command, and records the
    `CommandedPose` in `state.robot`.
 
-When they leave, the detector waits `DISAPPEAR_AFTER_S` (1 s) to be sure,
-then records when the face was last seen (`last_face_seen_at()`).
-`FaceAttention` holds `FACE_HOLD_S` (1 s) longer, then the attention ends:
-`HeadAim` sends the head back over the body, level.
+When they leave, two waits follow one another, each in its layer:
+
+```
+3.0 s  last image with the face        fact: last_face_seen_at() = 3.0
+3.2 s  first image without it          the detector starts counting
+4.2 s  unseen for DISAPPEAR_AFTER_S    fact: face_loss_confirmed_at() = 4.2 (perception: "I am sure")
+       + HOLD_AFTER_FACE_LOST_S (0)    the attention ends (decision: "I stop looking")
+```
+
+`HeadAim` then sends the head back over the body, level. The loss has two
+facts, each with its own time: when the face was last seen, and when the
+detector was sure it had left (CONVENTIONS, Time).
 
 ### What never happens
 
