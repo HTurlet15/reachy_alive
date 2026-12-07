@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from reachy_alive.decision.proposal import Proposal
 from reachy_alive.moves.base import Move
 from reachy_alive.state.state import State
+from reachy_alive.state.touch_facts import TouchFacts
 
 logger = logging.getLogger(__name__)
 
@@ -151,9 +152,16 @@ def _touch_report(state: State, now: float) -> TouchReport:
     """Read the touch facts, as ages."""
     touch = state.touch
     return TouchReport(
-        right_pushed_for_s=_seconds_since(touch.antenna_push_started_at("right"), now),
-        left_pushed_for_s=_seconds_since(touch.antenna_push_started_at("left"), now),
+        right_pushed_for_s=_pushed_for_s(touch, "right", now),
+        left_pushed_for_s=_pushed_for_s(touch, "left", now),
     )
+
+
+def _pushed_for_s(touch: TouchFacts, side: str, now: float) -> float | None:
+    """Return how long an antenna has been pushed, or None if it isn't."""
+    if not touch.is_antenna_pushed(side):
+        return None
+    return _seconds_since(touch.antenna_push_started_at(side), now)
 
 
 def _hearing_report(state: State, now: float) -> HearingReport:
@@ -168,7 +176,9 @@ def _vision_report(state: State, now: float) -> VisionReport:
     vision = state.vision
     face = vision.main_face()
     return VisionReport(
-        face_seen_for_s=_seconds_since(vision.face_appeared_at(), now),
+        face_seen_for_s=(
+            _seconds_since(vision.face_appeared_at(), now) if vision.is_face_in_view() else None
+        ),
         face_distance_m=None if face is None else face.distance_m,
         last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
     )

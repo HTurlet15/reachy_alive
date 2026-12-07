@@ -24,15 +24,25 @@ def test_record_bump_keeps_the_latest():
 
 def test_no_antenna_is_pushed_at_first():
     touch = State().touch
-    assert touch.antenna_push_started_at("right") is None
-    assert touch.antenna_push_started_at("left") is None
+    assert not touch.is_antenna_pushed("right")
+    assert not touch.is_antenna_pushed("left")
+    assert touch.antenna_push_started_at("left") is None  # never pushed yet
 
 
 def test_a_push_is_recorded_on_its_own_side():
     touch = State().touch
-    touch.record_antenna_push_started_at("left", 3.0)
+    touch.record_antenna_push_started("left", 3.0)
+    assert touch.is_antenna_pushed("left")
     assert touch.antenna_push_started_at("left") == 3.0
-    assert touch.antenna_push_started_at("right") is None
+    assert not touch.is_antenna_pushed("right")
+
+
+def test_a_push_that_ended_keeps_when_it_started():
+    touch = State().touch
+    touch.record_antenna_push_started("left", 3.0)
+    touch.record_antenna_push_ended("left")
+    assert not touch.is_antenna_pushed("left")
+    assert touch.antenna_push_started_at("left") == 3.0
 
 
 def test_no_sudden_noise_at_first():
@@ -70,6 +80,7 @@ def test_the_face_moves_but_stays_seen_since_it_appeared():
 
     assert vision.face_appeared_at() == 10.0
     assert vision.main_face() == FACE_MOVED
+    assert vision.last_face_seen_at() == FACE_MOVED.perceived_at  # each sighting counts
 
 
 def test_a_lost_face_leaves_no_position_behind():
@@ -78,7 +89,7 @@ def test_a_lost_face_leaves_no_position_behind():
 
     vision.record_face_lost(at=16.0, last_seen_at=15.0)
 
-    assert vision.face_appeared_at() is None
+    assert vision.face_appeared_at() == 10.0  # times stay: when it last appeared
     assert not vision.is_face_in_view()
     assert vision.main_face() is None
     assert vision.last_face_seen_at() == 15.0
@@ -91,10 +102,9 @@ def test_a_forgotten_face_leaves_no_departure_behind():
 
     vision.forget_face()
 
-    assert vision.face_appeared_at() is None
+    assert vision.face_appeared_at() == 10.0
     assert not vision.is_face_in_view()
     assert vision.main_face() is None
-    assert vision.last_face_seen_at() is None
     assert vision.face_loss_confirmed_at() is None
 
 

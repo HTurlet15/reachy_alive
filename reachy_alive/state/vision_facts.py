@@ -43,12 +43,15 @@ class VisionFacts:
     """What the robot sees, as facts. Read it as `state.vision`.
 
     Each change is one event, written whole under the lock: a reader never
-    sees a face that appeared without its position.
+    sees a face that appeared without its position. Times are never cleared:
+    each says when that last happened. Whether a face is in view now is
+    is_face_in_view().
     """
 
     def __init__(self) -> None:
         """Start with no face seen."""
         self._lock = threading.Lock()
+        self._face_in_view = False
         self._face_appeared_at: float | None = None
         self._last_face_seen_at: float | None = None
         self._face_loss_confirmed_at: float | None = None
@@ -59,12 +62,15 @@ class VisionFacts:
     def record_face_appeared(self, at: float, face: FaceTrack) -> None:
         """Record that a face appeared at `at` (time.monotonic()), and where it is."""
         with self._lock:
+            self._face_in_view = True
             self._face_appeared_at = at
+            self._last_face_seen_at = face.perceived_at
             self._main_face = face
 
     def record_main_face(self, face: FaceTrack) -> None:
-        """Record where the face in view is now."""
+        """Record where the face in view is now, and that it was seen then."""
         with self._lock:
+            self._last_face_seen_at = face.perceived_at
             self._main_face = face
 
     def record_face_lost(self, at: float, last_seen_at: float) -> None:
@@ -73,7 +79,7 @@ class VisionFacts:
         Both are time.monotonic() readings.
         """
         with self._lock:
-            self._face_appeared_at = None
+            self._face_in_view = False
             self._last_face_seen_at = last_seen_at
             self._face_loss_confirmed_at = at
             self._main_face = None
@@ -81,24 +87,26 @@ class VisionFacts:
     def forget_face(self) -> None:
         """Forget the face in view without recording that it left: the robot stopped looking."""
         with self._lock:
-            self._face_appeared_at = None
+            self._face_in_view = False
             self._main_face = None
 
     def is_face_in_view(self) -> bool:
         """Return whether a face is in view now: between its appearance and its loss."""
         with self._lock:
-            return self._face_appeared_at is not None
+            return self._face_in_view
 
     def face_appeared_at(self) -> float | None:
-        """Return when the face in view appeared (time.monotonic()), or None if none is in view."""
+        """Return when the last face to appear appeared (time.monotonic()), or None if none yet.
+
+        It stays once the face leaves: is_face_in_view() says whether it is still there.
+        """
         with self._lock:
             return self._face_appeared_at
 
     def last_face_seen_at(self) -> float | None:
-        """Return when the last face to leave the view was last seen (time.monotonic()).
+        """Return when a face was last seen (time.monotonic()), or None if none yet.
 
-        None until a face has left. Set as the face leaves, DISAPPEAR_AFTER_S
-        later: while a face is in view, it is the previous face's.
+        While a face is in view, the image it was last seen in.
         """
         with self._lock:
             return self._last_face_seen_at

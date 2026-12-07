@@ -4,12 +4,17 @@ import threading
 
 
 class HearingFacts:
-    """What the robot hears, as facts. Read it as `state.hearing`."""
+    """What the robot hears, as facts. Read it as `state.hearing`.
+
+    Times are never cleared: each says when that last happened. Whether
+    someone speaks now is is_speaking().
+    """
 
     def __init__(self) -> None:
         """Start with no sudden noise heard, and nobody speaking."""
         self._lock = threading.Lock()
         self._last_sudden_noise_at: float | None = None
+        self._speaking = False
         self._speech_started_at: float | None = None
 
     # Sudden noises. Written by SuddenNoiseDetector.
@@ -26,12 +31,26 @@ class HearingFacts:
 
     # Speech. Written by SpeechDetector.
 
-    def record_speech_started_at(self, started_at: float | None) -> None:
-        """Record when the speech going on started (time.monotonic()), or None once it ends."""
+    def record_speech_started(self, at: float) -> None:
+        """Record that someone started speaking at `at` (time.monotonic())."""
         with self._lock:
-            self._speech_started_at = started_at
+            self._speaking = True
+            self._speech_started_at = at
+
+    def record_speech_ended(self) -> None:
+        """Record that nobody speaks anymore."""
+        with self._lock:
+            self._speaking = False
+
+    def is_speaking(self) -> bool:
+        """Return whether someone speaks now."""
+        with self._lock:
+            return self._speaking
 
     def speech_started_at(self) -> float | None:
-        """Return when the speech going on started (time.monotonic()), or None if nobody speaks."""
+        """Return when the last speech started (time.monotonic()), or None if none yet.
+
+        It stays once the speech ends: is_speaking() says whether it goes on.
+        """
         with self._lock:
             return self._speech_started_at

@@ -51,7 +51,7 @@ class AntennaPushDetector(Detector):
         self._push_triggers[side] = SchmittTrigger(
             on_threshold=self.START_GAP_DEG, off_threshold=self.END_GAP_DEG
         )
-        self._facts.record_antenna_push_started_at(side, None)
+        self._facts.record_antenna_push_ended(side)
 
     def _detect(self, measurements: TouchMeasurements) -> None:
         """Track both antennas through one reading, and record whether each is pushed."""
@@ -70,11 +70,14 @@ class AntennaPushDetector(Detector):
             expected_range.remember_commanded(commanded_pose.at, float(commanded_rad))
             gap_deg = expected_range.gap_outside_deg(measurements.perceived_at, measured_rad)
             push_starts = push_trigger.would_turn_on(gap_deg)
+            was_pushed = push_trigger.is_on()
             push_trigger.update(measurements.perceived_at, gap_deg)
 
-            self._facts.record_antenna_push_started_at(side, push_trigger.turned_on_at)
             if push_starts:
+                self._facts.record_antenna_push_started(side, measurements.perceived_at)
                 logger.info("%s antenna pushed", side.capitalize())
+            elif was_pushed and not push_trigger.is_on():
+                self._facts.record_antenna_push_ended(side)
 
     def _on_disturbed(self, measurements: TouchMeasurements) -> None:
         """Forget every push: an antenna pushed before the robot moved may no longer be."""

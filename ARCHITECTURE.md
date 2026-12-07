@@ -259,8 +259,8 @@ test: `tests/stories/test_following_a_face.py`.
    (`position_world_m`, `velocity_world_m_s`). Once a face is in view, only
    the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
    held nearer doesn't take over.
-3. **`state/vision_facts.py`**: the detector writes `face_appeared_at()` and
-   `main_face()`, the `FaceTrack`.
+3. **`state/vision_facts.py`**: the detector writes `is_face_in_view()`,
+   `face_appeared_at()` and `main_face()`, the `FaceTrack`.
 4. **`decision/reflexes/face_following_reflex.py`**, on the next tick, in the
    loop's thread: `FaceAttention` sees a new appearance, and the attention
    starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
