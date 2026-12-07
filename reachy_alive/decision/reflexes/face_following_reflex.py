@@ -109,7 +109,7 @@ class FaceAttention:
     # the robot: longer leaves it staring where nobody is.
     FACE_HOLD_S = 1.0
     # How long a face in view keeps its interest once it was last renewed.
-    # Provisional, until habituation decides how long a face is worth looking at.
+    # A cap, not a measure: habituation will decide how long a face is worth looking at.
     FACE_INTEREST_MAX_S = 10.0
 
     def __init__(self, vision: VisionFacts, hearing: HearingFacts) -> None:
@@ -214,13 +214,14 @@ class HeadAim:
     It returns LookAt orders, and remembers the last aim at the face.
     """
 
-    # How long the head takes to turn. Provisional: to check on the robot.
+    # How long the head takes to turn. Checked on the robot in the face-tracking spike.
     TURN_DURATION_S = 1.0
     # How far below the face it looks: it feels better than straight into
     # the eyes, and points the microphones at the mouth. Pollen's daemon uses
     # 15°; tuned on the robot: 5° looks too high, 10° right.
     LOOK_BELOW_FACE_DEG = 10.0
-    # Below this, the face's jitter: no re-aim. Provisional.
+    # Below this, the face's jitter: no re-aim. A still face jitters 0.3 to 0.4° (median),
+    # under 1.2° 95 % of the time; checked on the robot in the face-tracking spike.
     FOLLOW_THRESHOLD_DEG = 2.0
     # How long a re-aim takes. Tuned on the robot: 0.3 s keeps up better than 0.5 s.
     FOLLOW_DURATION_S = 0.3

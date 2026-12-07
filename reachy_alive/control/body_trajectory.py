@@ -16,7 +16,7 @@ class BodyTrajectory:
     """
 
     # A head target beyond the dead zone brings the body along, this many
-    # times slower than the head. Provisional: to check on the robot.
+    # times slower than the head. Checked on the robot in the face-tracking spike.
     FOLLOW_DEAD_ZONE_DEG = 30.0
     SLOWER_THAN_HEAD = 1.5
 
