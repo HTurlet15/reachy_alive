@@ -28,6 +28,9 @@ it feels, hears and sees into facts (see the
 detectors will be welcome once the robot reacts: a fact only matters when
 something uses it, and reactions come next. Bug fixes are welcome anytime.
 
+Before naming a file, a class or a value, read
+[CONVENTIONS.md](CONVENTIONS.md): one page, the same rules everywhere.
+
 ## Set up
 
 You don't need a physical robot: everything runs in simulation.

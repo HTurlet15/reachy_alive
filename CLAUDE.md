@@ -8,7 +8,8 @@ organized, its rules, its code map and its roadmap;
 [reachy_alive/moves/README.md](./reachy_alive/moves/README.md) for the Move
 contract and how moves are written;
 [reachy_alive/perception/README.md](./reachy_alive/perception/README.md)
-for how senses, features and detectors fit, and how detectors are written.
+for how senses, features and detectors fit, and how detectors are written;
+[CONVENTIONS.md](./CONVENTIONS.md) for how to name anything.
 This file only holds what those don't:
 what not to touch, the internals, the environment, and how to work with me.
 
@@ -186,39 +187,17 @@ Key points already learned from them:
   `set_target`.
 - Use `time.monotonic()`, never `time.time()`.
 
-## One clock
-
-Every time that crosses from one part to another is a raw
-`time.monotonic()` reading: the loop's ticks, what a sense perceives
-(`perceived_at`), the facts in `SharedState`. A fact's time and the loop's
-"now" can then be subtracted directly, which a reflex will do. Names say
-what a number is: `now` is a reading, `..._at` a stored reading, `..._s` a
-duration. Inside a part, a mechanism may follow its own clock and call it
-`t`: a move's `evaluate(t)` (the SDK's name, time since that move started),
-or hearing's detectors, which follow the sound's own clock
-(`time_listened_s`).
-
 ## Conventions
 
-- Docstrings say what the code does; the *why* goes in the commit message.
-  Google style (`Args:` / `Returns:`).
-- Docstrings and comments in English, always.
-- Inline comments only when a line genuinely needs one. `TODO` only if
-  actionable.
-- Self-explanatory names. No abstraction without two real cases to justify it.
-- Conventional Commits, frequent commits, one short branch per topic.
+Naming, time, frames, kinds of value and code style: [CONVENTIONS.md](./CONVENTIONS.md).
+What only applies to working here:
+
 - One or two examples per creation method — never more. Two says "add another";
   five says "it's finished".
-- Docs change in the same PR as the code they describe. ARCHITECTURE.md holds
-  the only code map and the only roadmap: update them there, never copy them.
-- Before any refactor, reread ARCHITECTURE.md and this file: they hold the
-  decisions not to re-litigate.
-- No comment repeating the file's path at the top: the path already shows
-  everywhere, and the comment goes stale on the first move.
-- Name what a condition checks: `head_still_rings = ...`, then
-  `if strays_from_gravity and not head_still_rings:`. Keep methods that
-  answer (`would_turn_on`, `is_expected`) apart from methods that change
-  (`update`, `remember`).
+- ARCHITECTURE.md holds the only code map and the only roadmap: update them
+  there, never copy them.
+- Before any refactor, reread ARCHITECTURE.md, CONVENTIONS.md and this file:
+  they hold the decisions not to re-litigate.
 
 ## How to work with me
 

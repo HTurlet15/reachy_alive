@@ -5,7 +5,8 @@ Why the code is organized the way it is. To go further:
 - to install or run the app, see the [README](./README.md);
 - to write a move, see [moves/README.md](./reachy_alive/moves/README.md);
 - to write a sense detector, see
-  [perception/README.md](./reachy_alive/perception/README.md).
+  [perception/README.md](./reachy_alive/perception/README.md);
+- to name a file, a class or a value, see [CONVENTIONS.md](./CONVENTIONS.md).
 
 ## The idea
 
