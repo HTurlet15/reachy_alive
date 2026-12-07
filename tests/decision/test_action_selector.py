@@ -17,7 +17,7 @@ from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
 from reachy_alive.state.state import State
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.vision_facts import FaceTrack
 from tests.conftest import SoundsAtOnce, StillMove
 
 SNEEZE = Path("/local/sneeze.wav")
@@ -306,8 +306,8 @@ def test_no_idle_move_right_after_the_gaze_lets_go(fake_reachy_mini):
     # Seen on the robot: an idle move started 20 ms after each let-go, head still turning.
     state = State()
     state.settings.set_idle_move_interval_range_s(5.0, 5.0)
-    face = TrackedFace(
-        at=20.0, position=Face3D(x_m=1.0, y_m=0.3, z_m=0.0), velocity_m_s=(0.0, 0.0, 0.0)
+    face = FaceTrack(
+        perceived_at=20.0, position_world_m=(1.0, 0.3, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
     )
     gaze = GazeManager(state.vision, state.hearing, state.robot)
     idle_manager = IdleManager([StillMove()], state.settings)

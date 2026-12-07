@@ -8,7 +8,7 @@ from reachy_alive.decision.proposal import LookAt, Proposal
 from reachy_alive.frames import direction_of
 from reachy_alive.state.hearing_facts import HearingFacts
 from reachy_alive.state.robot_state import RobotState
-from reachy_alive.state.vision_facts import TrackedFace, VisionFacts
+from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 
 logger = logging.getLogger(__name__)
 
@@ -179,10 +179,9 @@ class GazeManager:
             look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S),
         )
 
-    def _aim_at(self, face: TrackedFace) -> tuple[float, float]:
+    def _aim_at(self, face: FaceTrack) -> tuple[float, float]:
         """Return where to look at face, a little below it: yaw, then pitch."""
-        position = face.position
-        yaw_rad, pitch_rad = direction_of((position.x_m, position.y_m, position.z_m))
+        yaw_rad, pitch_rad = direction_of(face.position_world_m)
         return yaw_rad, pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
 
     def _let_go(self, now: float) -> Proposal:

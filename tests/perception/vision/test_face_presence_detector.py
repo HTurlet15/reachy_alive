@@ -13,10 +13,10 @@ from reachy_alive.perception.vision.face_presence_detector import (
 )
 from reachy_alive.perception.vision.vision_measurements import (
     CameraInfo,
-    Face2D,
+    FaceDetection,
     VisionMeasurements,
 )
-from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
+from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 from tests.perception.fake_robot import STILL_ROBOT, FakeRobot
 
 FRAME_PERIOD_S = 0.2
@@ -24,16 +24,13 @@ CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
 STRAIGHT_AHEAD = np.eye(4)
 
 
-def face_at(distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0) -> Face2D:
+def face_at(
+    distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0
+) -> FaceDetection:
     """A face distance_m away, its nose at these pixels (the image's center by default)."""
     width_px = CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / distance_m
-    return Face2D(
-        center_x_px=nose_x_px,
-        center_y_px=nose_y_px,
-        nose_x_px=nose_x_px,
-        nose_y_px=nose_y_px,
-        width_px=width_px,
-        score=0.9,
+    return FaceDetection(
+        nose_image_px=(nose_x_px, nose_y_px), width_image_px=width_px, score=0.9
     )
 
 
@@ -56,13 +53,13 @@ def seen(t, *faces, head_pose=STRAIGHT_AHEAD) -> VisionMeasurements:
     )
 
 
-def in_world(face: Face2D):
+def in_world(face: FaceDetection):
     """Where the detector records face, seen with the head straight ahead."""
-    return FacePresenceDetector.face_3d(face, seen(0.0, face))
+    return FacePresenceDetector.nose_world_m(face, seen(0.0, face))
 
 
 def show(
-    detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: Face2D
+    detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: FaceDetection
 ) -> float:
     """Feed one image's measurements every FRAME_PERIOD_S for `duration_s`; return the end."""
     t = start_s
@@ -88,7 +85,7 @@ def test_a_face_that_stays_appears_since_it_was_first_seen():
     detector, facts = make_detector()
     show(detector, 10.0, 1.0, NEAR)
     assert facts.face_seen_since() == 10.0
-    assert facts.main_face().position == in_world(NEAR)
+    assert facts.main_face().position_world_m == in_world(NEAR)
 
 
 def test_a_face_seen_with_gaps_does_not_appear():
@@ -153,7 +150,7 @@ def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
 def test_the_nearest_face_is_the_main_one():
     detector, facts = make_detector()
     show(detector, 0.0, 1.0, NEARER, NEAR)  # the sense sorts faces nearest first
-    assert facts.main_face().position == in_world(NEARER)
+    assert facts.main_face().position_world_m == in_world(NEARER)
 
 
 # The same face
@@ -163,14 +160,14 @@ def test_a_nearer_face_does_not_take_over_the_face_in_view():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0, NEARER, NEAR)  # a phone held up, nearer
-    assert facts.main_face().position == in_world(NEAR)
+    assert facts.main_face().position_world_m == in_world(NEAR)
 
 
 def test_the_face_in_view_is_the_one_nearest_where_it_is_tracked():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 0.4, NEARER, NEAR_MOVED)
-    assert facts.main_face().position != in_world(NEARER)
+    assert facts.main_face().position_world_m != in_world(NEARER)
     assert facts.face_seen_since() == 0.0
 
 
@@ -180,7 +177,7 @@ def test_a_face_in_view_seen_only_far_from_where_it_was_is_lost_then_the_other_f
     show(detector, t, 2.0, NEARER)  # someone else only
     assert facts.last_face_lost_at() == t - FRAME_PERIOD_S
     assert facts.face_seen_since() > t  # found anew, as a new face
-    assert facts.main_face().position == in_world(NEARER)
+    assert facts.main_face().position_world_m == in_world(NEARER)
 
 
 def test_images_taken_while_the_robot_moves_itself_are_ignored():
@@ -246,34 +243,34 @@ def head_turned_left_by(yaw_rad):
 
 
 def test_a_face_at_the_center_of_the_image_is_ahead_of_the_camera():
-    face = FacePresenceDetector.face_3d(face_at(1.0), seen(0.0))
+    nose_world_m = FacePresenceDetector.nose_world_m(face_at(1.0), seen(0.0))
 
     camera_x_m, _, camera_z_m = T_HEAD_CAMERA[:3, 3]
-    assert (face.x_m, face.y_m, face.z_m) == pytest.approx((camera_x_m + 1.0, 0.0, camera_z_m))
+    assert nose_world_m == pytest.approx((camera_x_m + 1.0, 0.0, camera_z_m))
 
 
 def test_a_face_is_placed_from_where_the_head_was_measured():
     head = head_turned_left_by(math.radians(30))
 
-    face = FacePresenceDetector.face_3d(face_at(1.0), seen(0.0, head_pose=head))
+    x_m, y_m, _ = FacePresenceDetector.nose_world_m(face_at(1.0), seen(0.0, head_pose=head))
 
-    assert math.degrees(math.atan2(face.y_m, face.x_m)) == pytest.approx(30.0)
+    assert math.degrees(math.atan2(y_m, x_m)) == pytest.approx(30.0)
 
 
 def test_a_face_left_and_below_in_the_image_is_left_and_below_in_the_world():
     left_and_below = face_at(1.0, nose_x_px=160.0 - 140.0, nose_y_px=90.0 + 140.0)
 
-    face = FacePresenceDetector.face_3d(left_and_below, seen(0.0))
+    _, y_m, z_m = FacePresenceDetector.nose_world_m(left_and_below, seen(0.0))
 
-    assert face.y_m == pytest.approx(1.0)  # one focal length aside, 1 m away: 1 m aside
-    assert face.z_m < 0.0
+    assert y_m == pytest.approx(1.0)  # one focal length aside, 1 m away: 1 m aside
+    assert z_m < 0.0
 
 
 def test_the_distance_comes_from_the_width_of_the_face():
-    face = FacePresenceDetector.face_3d(face_at(1.5), seen(0.0))
+    x_m, _, _ = FacePresenceDetector.nose_world_m(face_at(1.5), seen(0.0))
 
     camera_x_m = T_HEAD_CAMERA[0, 3]
-    assert face.x_m == pytest.approx(camera_x_m + 1.5)
+    assert x_m == pytest.approx(camera_x_m + 1.5)
 
 
 # Tracked from image to image (FaceFilter)
@@ -284,8 +281,8 @@ def test_the_face_in_view_is_tracked_since_the_latest_image():
 
     show(detector, 0.0, 1.0, NEAR)
 
-    assert facts.main_face().at == 0.8
-    assert facts.main_face().velocity_m_s == pytest.approx((0.0, 0.0, 0.0))
+    assert facts.main_face().perceived_at == 0.8
+    assert facts.main_face().velocity_world_m_s == pytest.approx((0.0, 0.0, 0.0))
 
 
 def test_the_tracking_starts_over_after_a_move():
@@ -296,36 +293,36 @@ def test_the_tracking_starts_over_after_a_move():
 
     show(detector, t, 0.2, far_aside)
 
-    assert facts.main_face().position == in_world(far_aside)  # taken as seen, not skipped
+    assert facts.main_face().position_world_m == in_world(far_aside)  # taken as seen, not skipped
 
 
 # FaceFilter, alone: fed with a face seen 5 times per second
 
 
-def face_3d_at(y_m: float) -> Face3D:
+def nose_at(y_m: float) -> tuple[float, float, float]:
     """A face 1 m ahead, y_m to the left."""
-    return Face3D(x_m=1.0, y_m=y_m, z_m=0.0)
+    return (1.0, y_m, 0.0)
 
 
-def follow(face_filter: FaceFilter, ys_m: list[float], start_s: float = 0.0) -> TrackedFace:
+def follow(face_filter: FaceFilter, ys_m: list[float], start_s: float = 0.0) -> FaceTrack:
     """Show the filter one face per image, at these y; return where it tracks the last one."""
     for i, y_m in enumerate(ys_m):
-        tracked = face_filter.update(face_3d_at(y_m), start_s + i * FRAME_PERIOD_S)
+        tracked = face_filter.update(nose_at(y_m), start_s + i * FRAME_PERIOD_S)
     return tracked
 
 
 def test_the_first_face_is_taken_as_seen_and_still():
     tracked = follow(FaceFilter(), [0.2])
 
-    assert tracked.position == face_3d_at(0.2)
-    assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+    assert tracked.position_world_m == nose_at(0.2)
+    assert tracked.velocity_world_m_s == (0.0, 0.0, 0.0)
 
 
 def test_a_still_face_is_tracked_still():
     tracked = follow(FaceFilter(), [0.2] * 10)
 
-    assert tracked.position.y_m == pytest.approx(0.2)
-    assert tracked.velocity_m_s[1] == pytest.approx(0.0)
+    assert tracked.position_world_m[1] == pytest.approx(0.2)
+    assert tracked.velocity_world_m_s[1] == pytest.approx(0.0)
 
 
 def test_a_face_moving_steadily_is_tracked_with_its_speed():
@@ -333,8 +330,8 @@ def test_a_face_moving_steadily_is_tracked_with_its_speed():
 
     tracked = follow(FaceFilter(), walking_m)
 
-    assert tracked.velocity_m_s[1] == pytest.approx(0.2, abs=0.01)
-    assert tracked.position.y_m == pytest.approx(walking_m[-1], abs=0.01)
+    assert tracked.velocity_world_m_s[1] == pytest.approx(0.2, abs=0.01)
+    assert tracked.position_world_m[1] == pytest.approx(walking_m[-1], abs=0.01)
 
 
 def test_a_jittering_face_is_tracked_steadier_than_seen():
@@ -342,7 +339,7 @@ def test_a_jittering_face_is_tracked_steadier_than_seen():
     face_filter = FaceFilter()
 
     tracked_m = [
-        face_filter.update(face_3d_at(y_m), i * FRAME_PERIOD_S).position.y_m
+        face_filter.update(nose_at(y_m), i * FRAME_PERIOD_S).position_world_m[1]
         for i, y_m in enumerate(jitter_m)
     ]
 
@@ -353,9 +350,9 @@ def test_one_face_far_from_the_prediction_is_skipped():
     face_filter = FaceFilter()
     follow(face_filter, [0.2] * 5)
 
-    tracked = face_filter.update(face_3d_at(0.2 + 2 * FaceFilter.GATE_M), 5 * FRAME_PERIOD_S)
+    tracked = face_filter.update(nose_at(0.2 + 2 * FaceFilter.GATE_M), 5 * FRAME_PERIOD_S)
 
-    assert tracked.position.y_m == pytest.approx(0.2)
+    assert tracked.position_world_m[1] == pytest.approx(0.2)
 
 
 def test_a_face_far_from_the_prediction_twice_in_a_row_starts_over_there():
@@ -365,8 +362,8 @@ def test_a_face_far_from_the_prediction_twice_in_a_row_starts_over_there():
 
     tracked = follow(face_filter, [far_m, far_m], start_s=5 * FRAME_PERIOD_S)
 
-    assert tracked.position == face_3d_at(far_m)
-    assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+    assert tracked.position_world_m == nose_at(far_m)
+    assert tracked.velocity_world_m_s == (0.0, 0.0, 0.0)
 
 
 def test_a_forgotten_face_starts_over():
@@ -374,10 +371,10 @@ def test_a_forgotten_face_starts_over():
     follow(face_filter, [0.04 * i for i in range(10)])
 
     face_filter.forget()
-    tracked = face_filter.update(face_3d_at(-0.5), 10.0)
+    tracked = face_filter.update(nose_at(-0.5), 10.0)
 
-    assert tracked.position == face_3d_at(-0.5)
-    assert tracked.velocity_m_s == (0.0, 0.0, 0.0)
+    assert tracked.position_world_m == nose_at(-0.5)
+    assert tracked.velocity_world_m_s == (0.0, 0.0, 0.0)
 
 
 def test_without_a_face_it_predicts_nothing():
@@ -386,7 +383,7 @@ def test_without_a_face_it_predicts_nothing():
 
 def test_it_predicts_where_the_face_will_be_from_its_speed():
     face_filter = FaceFilter()
-    face_filter.update(Face3D(1.0, 0.0, 0.0), at=0.0)
-    face_filter.update(Face3D(1.0, 0.1, 0.0), at=0.2)
+    face_filter.update((1.0, 0.0, 0.0), perceived_at=0.0)
+    face_filter.update((1.0, 0.1, 0.0), perceived_at=0.2)
 
-    assert face_filter.predicted_at(0.4).y_m > face_filter.predicted_at(0.2).y_m  # moving left
+    assert face_filter.predicted_at(0.4)[1] > face_filter.predicted_at(0.2)[1]  # moving left

@@ -17,7 +17,7 @@ from reachy_alive.perception.vision.face_finder import (
     FaceFinder,
     ScoredFace,
 )
-from reachy_alive.perception.vision.vision_measurements import CameraInfo, Face2D
+from reachy_alive.perception.vision.vision_measurements import CameraInfo, FaceDetection
 from reachy_alive.perception.vision.vision_sense import VisionSense
 from reachy_alive.state.state import State
 
@@ -67,12 +67,10 @@ def face_box(left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9) -> ScoredFac
     )
 
 
-def test_a_face_is_described_by_its_box_center_its_nose_and_its_width():
-    face = VisionSense.face_2d(face_box(100, 50, 20, nose=(108, 62), score=0.7))
+def test_a_face_is_described_by_its_nose_and_its_width():
+    face = VisionSense.face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
 
-    assert face == Face2D(
-        center_x_px=110, center_y_px=60, nose_x_px=108, nose_y_px=62, width_px=20, score=0.7
-    )
+    assert face == FaceDetection(nose_image_px=(108, 62), width_image_px=20, score=0.7)
 
 
 # Whole images, from a made-up camera and face detector
@@ -134,7 +132,7 @@ def test_faces_come_widest_first_so_nearest_first():
 
     measurements = sense.perceive(now=0.0)
 
-    assert [face.width_px for face in measurements.faces] == [40, 10]
+    assert [face.width_image_px for face in measurements.faces] == [40, 10]
 
 
 def test_the_measurements_carry_the_head_pose_measured_as_the_image_was_grabbed():

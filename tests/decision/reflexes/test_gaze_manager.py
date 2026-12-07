@@ -9,18 +9,20 @@ import pytest
 from reachy_alive.control.commands import CommandedPose
 from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.state.state import State
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.vision_facts import FaceTrack
 
 
 def face_at(yaw_deg, pitch_deg=0.0, distance_m=1.0):
     """A still face, in this direction from the neutral head (pitch positive below)."""
     yaw_rad, pitch_rad = math.radians(yaw_deg), math.radians(pitch_deg)
-    position = Face3D(
-        x_m=distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
-        y_m=distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
-        z_m=-distance_m * math.sin(pitch_rad),
+    position_world_m = (
+        distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
+        distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
+        -distance_m * math.sin(pitch_rad),
     )
-    return TrackedFace(at=0.0, position=position, velocity_m_s=(0.0, 0.0, 0.0))
+    return FaceTrack(
+        perceived_at=0.0, position_world_m=position_world_m, velocity_world_m_s=(0.0, 0.0, 0.0)
+    )
 
 
 FACE_ON_THE_LEFT = face_at(yaw_deg=15)
@@ -261,7 +263,11 @@ def face_seen(state, at, yaw_deg):
     """Record the face in view in an image grabbed at `at`, 1 m away, level."""
     seen = face_at(yaw_deg)
     state.vision.record_main_face(
-        TrackedFace(at=at, position=seen.position, velocity_m_s=(0.0, 0.0, 0.0))
+        FaceTrack(
+            perceived_at=at,
+            position_world_m=seen.position_world_m,
+            velocity_world_m_s=(0.0, 0.0, 0.0),
+        )
     )
 
 

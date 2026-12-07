@@ -30,23 +30,18 @@ class CameraInfo:
 
 
 @dataclass(frozen=True)
-class Face2D:
-    """A face in the image analysed, in pixels from its top-left corner.
+class FaceDetection:
+    """A face found in one image, in pixels of the image analysed.
 
     Attributes:
-        center_x_px: Center of its box, growing to the right.
-        center_y_px: Center of its box, growing downward.
-        nose_x_px: Its nose.
-        nose_y_px: Its nose.
-        width_px: Width of its box.
+        nose_image_px: Its nose: (x to the right, y downward), from the
+            image's top-left corner.
+        width_image_px: Width of its box.
         score: How sure the face finder is that it is a face: 0 to 1.
     """
 
-    center_x_px: float
-    center_y_px: float
-    nose_x_px: float
-    nose_y_px: float
-    width_px: float
+    nose_image_px: tuple[float, float]
+    width_image_px: float
     score: float
 
 
@@ -62,4 +57,4 @@ class VisionMeasurements(Measurements):
 
     camera: CameraInfo
     measured_head_pose: np.ndarray
-    faces: tuple[Face2D, ...]
+    faces: tuple[FaceDetection, ...]

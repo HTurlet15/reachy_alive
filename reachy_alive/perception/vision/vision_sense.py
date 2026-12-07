@@ -9,7 +9,7 @@ from reachy_alive.perception.vision.face_finder import (
 )
 from reachy_alive.perception.vision.vision_measurements import (
     CameraInfo,
-    Face2D,
+    FaceDetection,
     VisionMeasurements,
 )
 from reachy_alive.state.settings import Settings
@@ -68,24 +68,21 @@ class VisionSense(Sense):
             height_px=height_px,
             focal_px=float(camera_matrix[0, 0]) * width_px / full_width_px,
         )
-        faces = [VisionSense.face_2d(face) for face in self._face_finder.detect(small_image)]
+        faces = [VisionSense.face_detection(face) for face in self._face_finder.detect(small_image)]
         return VisionMeasurements(
             perceived_at=perceived_at,
             camera=camera,
             measured_head_pose=measured_head_pose,
-            faces=tuple(sorted(faces, key=lambda face: face.width_px, reverse=True)),
+            faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
         )
 
     @staticmethod
-    def face_2d(face: ScoredFace) -> Face2D:
+    def face_detection(face: ScoredFace) -> FaceDetection:
         """Describe a face found by the face finder."""
-        left_px, top_px, width_px, height_px = face.bbox
+        _, _, width_px, _ = face.bbox
         nose_x_px, nose_y_px = face.nose
-        return Face2D(
-            center_x_px=left_px + width_px / 2,
-            center_y_px=top_px + height_px / 2,
-            nose_x_px=nose_x_px,
-            nose_y_px=nose_y_px,
-            width_px=width_px,
+        return FaceDetection(
+            nose_image_px=(float(nose_x_px), float(nose_y_px)),
+            width_image_px=float(width_px),
             score=face.score,
         )
