@@ -27,7 +27,7 @@ class SpeechDetector(Detector):
     # How long the voice must stay gone for speech to end. Silero's default
     # is 0.1 s. Measured on recordings of someone talking with the app
     # running: 0.3 s cut continuous talk into 29 pieces, 0.1 s into 39.
-    # Provisional: to check on the robot.
+    # Checked on the robot in the face-tracking spike.
     END_AFTER_S = 0.3
 
     def __init__(self, facts: HearingFacts, robot: RobotState) -> None:

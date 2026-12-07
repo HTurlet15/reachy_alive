@@ -36,7 +36,8 @@ class FacePresenceDetector(Detector):
     # How far from where the face in view is tracked a face can be and still
     # be it. Tested on the robot: a phone held nearer no longer steals the gaze.
     SAME_FACE_DEG = 20.0
-    # Farther faces are ignored. Provisional: to tune by eye on the robot.
+    # Farther faces are ignored. Measured on the robot: beyond 2 m, the distance
+    # read from the face's width is no longer reliable.
     MAX_FACE_DISTANCE_M = 2.0
     # As the face finder boxes it, ears and hair included. Measured with a tape,
     # 0.5 to 2.5 m. Faces vary by about 20 %, and so does the distance.
@@ -160,7 +161,7 @@ class FaceFilter:
     skipped once; seen there again, the filter starts over from it.
     """
 
-    # Provisional: chosen by simulation, to check on the robot.
+    # Chosen by simulation, then checked on the robot in the face-tracking spike.
     ALPHA = 0.5
     BETA = 0.4
     GATE_M = 0.3
