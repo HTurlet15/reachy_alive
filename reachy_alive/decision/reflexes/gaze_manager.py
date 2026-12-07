@@ -5,8 +5,9 @@ import logging
 import numpy as np
 
 from reachy_alive.decision.proposal import LookAt, Proposal
-from reachy_alive.state.state import SharedState
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.hearing_facts import HearingFacts
+from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
 
 logger = logging.getLogger(__name__)
 
@@ -49,13 +50,17 @@ class GazeManager:
     # Provisional, until habituation decides how long a face is worth looking at.
     FACE_INTEREST_MAX_S = 10.0
 
-    def __init__(self, shared_state: SharedState) -> None:
+    def __init__(self, vision: VisionFacts, hearing: HearingFacts, robot: RobotState) -> None:
         """Keep where the facts are read.
 
         Args:
-            shared_state: Read the faces in view, speech, and the last pose sent.
+            vision: Read the faces in view.
+            hearing: Read whether someone speaks.
+            robot: Read the last pose sent, for where the body faces.
         """
-        self._shared_state = shared_state
+        self._vision = vision
+        self._hearing = hearing
+        self._robot = robot
         # When the face it last looked at appeared; None before the first one.
         self._looked_at_appearance_at: float | None = None
         # When the interest in that face was last renewed; None before the first one.
@@ -73,9 +78,9 @@ class GazeManager:
         Args:
             now: This tick's time.monotonic() reading.
         """
-        appeared_at = self._shared_state.vision.face_seen_since()
+        appeared_at = self._vision.face_seen_since()
         face_in_view = appeared_at is not None
-        speaking_in_view = face_in_view and self._shared_state.hearing.speaking_since() is not None
+        speaking_in_view = face_in_view and self._hearing.speaking_since() is not None
 
         # 1. A new face: it looks, even if it was looking where a lost face had been.
         if face_in_view and appeared_at != self._looked_at_appearance_at:
@@ -130,16 +135,15 @@ class GazeManager:
         """
         if now - self._interest_renewed_at >= self.FACE_INTEREST_MAX_S:
             return False
-        vision = self._shared_state.vision
-        face_in_view = vision.face_seen_since() is not None
+        face_in_view = self._vision.face_seen_since() is not None
         if face_in_view:
             return True
-        last_seen_at = max(self._looked_at_appearance_at, vision.last_face_lost_at() or 0.0)
+        last_seen_at = max(self._looked_at_appearance_at, self._vision.last_face_lost_at() or 0.0)
         return now - last_seen_at < self.FACE_HOLD_S
 
     def _look_at_face(self, appeared_at: float) -> Proposal | None:
         """Start looking at the face in view, and propose its direction."""
-        face = self._shared_state.vision.main_face()
+        face = self._vision.main_face()
         if face is None:
             return None
         self._looked_at_appearance_at = appeared_at
@@ -160,7 +164,7 @@ class GazeManager:
 
     def _follow_face(self) -> Proposal | None:
         """Re-aim at the face in view once the aim moved more than FOLLOW_THRESHOLD_DEG."""
-        face = self._shared_state.vision.main_face()
+        face = self._vision.main_face()
         if face is None:
             return None
         aim_rad = self._aim_at(face)
@@ -202,7 +206,7 @@ class GazeManager:
 
     def _body_yaw_rad(self) -> float:
         """Return where the body faced in the last pose sent: 0 is the robot's front."""
-        last_pose_sent = self._shared_state.last_commanded_pose()
+        last_pose_sent = self._robot.last_commanded_pose()
         if last_pose_sent is None or last_pose_sent.body_yaw is None:
             return 0.0
         return last_pose_sent.body_yaw

@@ -6,7 +6,7 @@ from reachy_alive.perception.touch.touch_features import ANTENNA_SIDES
 
 
 class TouchFacts:
-    """What the robot feels through its antennas, as facts. Read it as `shared_state.touch`."""
+    """What the robot feels through its antennas, as facts. Read it as `state.touch`."""
 
     def __init__(self) -> None:
         """Start with neither antenna pushed."""

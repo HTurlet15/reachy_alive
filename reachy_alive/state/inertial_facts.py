@@ -6,7 +6,7 @@ import threading
 class InertialFacts:
     """What the robot feels through its inertial unit, as facts.
 
-    Read it as `shared_state.inertial`.
+    Read it as `state.inertial`.
     """
 
     def __init__(self) -> None:

@@ -5,7 +5,7 @@ import random
 
 from reachy_alive.decision.proposal import Proposal
 from reachy_alive.moves.base import Move
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -15,21 +15,21 @@ class IdleManager:
 
     It never drives the robot: it proposes a move to the ActionSelector,
     which has the MotionGenerator play it, and proposes nothing the rest of the
-    time. Idle moves come at random intervals, within the range set in SharedState. Each delay is
+    time. Idle moves come at random intervals, within the range the settings hold. Each delay is
     drawn as soon as it starts running: a new range applies from the next
     idle move on. It reads no clock: the ActionSelector tells it how long the
     robot has been idle.
     """
 
-    def __init__(self, idle_moves: list[Move], shared_state: SharedState) -> None:
+    def __init__(self, idle_moves: list[Move], settings: Settings) -> None:
         """Set up the idle move pool.
 
         Args:
             idle_moves: Moves to pick from when an idle move is due.
-            shared_state: Read the idle move interval.
+            settings: Read the idle move interval.
         """
         self._idle_moves = idle_moves
-        self._shared_state = shared_state
+        self._settings = settings
         # Drawn on the first tick, then again after each idle move.
         self._delay_s: float | None = None
 
@@ -45,7 +45,7 @@ class IdleManager:
             out, otherwise None.
         """
         if self._delay_s is None:
-            self._delay_s = random.uniform(*self._shared_state.idle_move_interval_range_s())
+            self._delay_s = random.uniform(*self._settings.idle_move_interval_range_s())
 
         if idle_for_s < self._delay_s:
             return None

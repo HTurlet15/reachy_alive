@@ -26,7 +26,7 @@ class Detector(ABC):
         """Keep where the detector records its facts.
 
         Args:
-            facts: Its sense's facts in SharedState, such as `shared_state.vision`.
+            facts: Its sense's facts, such as `state.vision`.
         """
         self._facts = facts
 

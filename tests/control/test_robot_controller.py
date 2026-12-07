@@ -13,10 +13,10 @@ from websockets.frames import Close
 
 from reachy_alive.control.commands import RobotCommand
 from reachy_alive.control.robot_controller import RobotController
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.robot_state import RobotState
 
 
-def run_one_tick(command, reachy_mini, shared_state=None) -> None:
+def run_one_tick(command, reachy_mini, robot=None) -> None:
     """Run RobotController's loop for exactly one tick, executing ``command``."""
     stop_event = threading.Event()
 
@@ -28,7 +28,7 @@ def run_one_tick(command, reachy_mini, shared_state=None) -> None:
     motion_generator.tick.side_effect = tick
 
     RobotController(MagicMock(), motion_generator, MagicMock()).run(
-        reachy_mini, shared_state or SharedState(), stop_event
+        reachy_mini, robot or RobotState(), stop_event
     )
 
 def test_robot_command_sends_the_pose_to_the_robot(fake_reachy_mini):
@@ -49,7 +49,7 @@ def test_a_failing_tick_still_puts_the_robot_to_sleep(fake_reachy_mini):
 
     with pytest.raises(RuntimeError):
         RobotController(MagicMock(), motion_generator, MagicMock()).run(
-            fake_reachy_mini, SharedState(), threading.Event()
+            fake_reachy_mini, RobotState(), threading.Event()
         )
 
     fake_reachy_mini.goto_sleep.assert_called_once()
@@ -66,7 +66,7 @@ def test_a_lost_connection_stays_the_error_that_stops_the_app(fake_reachy_mini, 
     with caplog.at_level(logging.WARNING, logger="reachy_alive"):
         with pytest.raises(ConnectionError) as raised:
             RobotController(MagicMock(), motion_generator, MagicMock()).run(
-                fake_reachy_mini, SharedState(), threading.Event()
+                fake_reachy_mini, RobotState(), threading.Event()
             )
 
     assert raised.value is lost  # the tick's error, not the shutdown's
@@ -87,7 +87,7 @@ def test_a_websocket_closed_at_shutdown_is_a_lost_connection_too(fake_reachy_min
     with caplog.at_level(logging.WARNING, logger="reachy_alive"):
         with pytest.raises(ConnectionClosedError) as raised:
             RobotController(MagicMock(), motion_generator, MagicMock()).run(
-                fake_reachy_mini, SharedState(), threading.Event()
+                fake_reachy_mini, RobotState(), threading.Event()
             )
 
     assert raised.value is lost
@@ -101,48 +101,48 @@ def test_any_other_error_at_shutdown_still_shows(fake_reachy_mini):
 
     with pytest.raises(RuntimeError, match="a bug in going to sleep"):
         controller = RobotController(MagicMock(), MagicMock(), MagicMock())
-        controller.run(fake_reachy_mini, SharedState(), stop_event)
+        controller.run(fake_reachy_mini, RobotState(), stop_event)
 
 
 def test_waking_up_counts_as_a_move_playing(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
     playing_during_wake_up = []
     playing_once_awake = []
     fake_reachy_mini.wake_up.side_effect = lambda: playing_during_wake_up.append(
-        state.is_move_playing()
+        robot.is_move_playing()
     )
     fake_reachy_mini.set_target.side_effect = lambda **_: playing_once_awake.append(
-        state.is_move_playing()
+        robot.is_move_playing()
     )
 
-    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, state)
+    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, robot)
 
     assert playing_during_wake_up == [True]
     assert playing_once_awake == [False]  # back to poses, before going to sleep
 
 
 def test_robot_command_records_the_pose_it_sends(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
     head = np.eye(4)
     antennas = np.array([-0.17, 0.17])
     before = time.monotonic()
 
-    run_one_tick(RobotCommand(head=head, antennas=antennas), fake_reachy_mini, state)
+    run_one_tick(RobotCommand(head=head, antennas=antennas), fake_reachy_mini, robot)
 
-    pose = state.last_commanded_pose()
+    pose = robot.last_commanded_pose()
     assert pose.head is head
     assert pose.antennas is antennas
     assert pose.at >= before
 
 
 def test_going_to_sleep_counts_as_a_move_playing(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
     playing_while_going_to_sleep = []
     fake_reachy_mini.goto_sleep.side_effect = lambda: playing_while_going_to_sleep.append(
-    state.is_move_playing()
+    robot.is_move_playing()
     )
 
-    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, state)
+    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, robot)
 
     assert playing_while_going_to_sleep == [True]
 
@@ -215,7 +215,7 @@ def test_robot_command_hands_its_sounds_to_the_sound_player(fake_reachy_mini):
     controller = RobotController(MagicMock(), MagicMock(), sound_player)
     command = RobotCommand(head=np.eye(4), antennas=np.zeros(2), sounds=(sneeze,))
 
-    controller._execute(command, fake_reachy_mini, SharedState())
+    controller._execute(command, fake_reachy_mini, RobotState())
 
     sound_player.play.assert_called_once_with(sneeze)
     fake_reachy_mini.media.play_sound.assert_not_called()  # never from the loop
@@ -229,7 +229,7 @@ def test_the_sound_player_runs_as_long_as_the_loop_and_stops_before_sleep(fake_r
 
     with pytest.raises(RuntimeError):
         RobotController(MagicMock(), motion_generator, sound_player).run(
-            fake_reachy_mini, SharedState(), threading.Event()
+            fake_reachy_mini, RobotState(), threading.Event()
         )
 
     calls = [name for name, _, _ in fake_reachy_mini.mock_calls]
@@ -244,47 +244,47 @@ def test_breathing_leaves_the_body_where_it_is(fake_reachy_mini):
 
 
 def test_robot_command_records_the_body_yaw_it_sends(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
 
     run_one_tick(
-        RobotCommand(head=np.eye(4), antennas=np.zeros(2), body_yaw=0.3), fake_reachy_mini, state
+        RobotCommand(head=np.eye(4), antennas=np.zeros(2), body_yaw=0.3), fake_reachy_mini, robot
     )
 
-    assert state.last_commanded_pose().body_yaw == 0.3
+    assert robot.last_commanded_pose().body_yaw == 0.3
 
 
 def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
 
     controller._execute(
-        RobotCommand(head=np.eye(4), antennas=np.zeros(2), from_move=True), fake_reachy_mini, state
+        RobotCommand(head=np.eye(4), antennas=np.zeros(2), from_move=True), fake_reachy_mini, robot
     )
 
-    assert state.is_move_playing() is True
+    assert robot.is_move_playing() is True
 
 
 def test_the_first_pose_after_a_move_ends_it(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
     from_move = RobotCommand(head=np.eye(4), antennas=np.zeros(2), from_move=True)
     breathing = RobotCommand(head=np.eye(4), antennas=np.zeros(2))
 
-    controller._execute(from_move, fake_reachy_mini, state)
-    assert state.last_move_ended_at() is None  # not while the move plays
-    controller._execute(breathing, fake_reachy_mini, state)
+    controller._execute(from_move, fake_reachy_mini, robot)
+    assert robot.last_move_ended_at() is None  # not while the move plays
+    controller._execute(breathing, fake_reachy_mini, robot)
 
-    assert state.is_move_playing() is False
-    assert state.last_move_ended_at() is not None
+    assert robot.is_move_playing() is False
+    assert robot.last_move_ended_at() is not None
 
 
 def test_breathing_alone_never_ends_a_move(fake_reachy_mini):
-    state = SharedState()
+    robot = RobotState()
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
 
     for _ in range(3):
         controller._execute(
-            RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, state
+            RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, robot
         )
 
-    assert state.last_move_ended_at() is None
+    assert robot.last_move_ended_at() is None

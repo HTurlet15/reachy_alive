@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from reachy_alive.decision.proposal import Proposal
 from reachy_alive.moves.base import Move
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,7 @@ class SensesReport(BaseModel):
 def create_router(
     moves_by_name: dict[str, Move],
     move_requests: queue.Queue,
-    shared_state: SharedState,
+    state: State,
     available_sense_names: list[str],
 ) -> APIRouter:
     """Build the routes the app's page calls.
@@ -84,7 +84,7 @@ def create_router(
     Args:
         moves_by_name: Every move the page can play, by name.
         move_requests: Where the page's proposals wait to be chosen.
-        shared_state: Where the settings and the senses' facts live.
+        state: Where the settings and the senses' facts live.
         available_sense_names: What the page can switch off: each available sense, or its parts.
 
     Returns:
@@ -105,25 +105,25 @@ def create_router(
 
     @router.get("/settings/idle-move-interval")
     def get_idle_move_interval() -> IdleMoveInterval:
-        min_s, max_s = shared_state.idle_move_interval_range_s()
+        min_s, max_s = state.settings.idle_move_interval_range_s()
         return IdleMoveInterval(min_s=min_s, max_s=max_s)
 
     @router.put("/settings/idle-move-interval")
     def set_idle_move_interval(interval: IdleMoveInterval) -> IdleMoveInterval:
         if interval.min_s > interval.max_s:
             raise HTTPException(status_code=422, detail="min_s must not exceed max_s")
-        shared_state.set_idle_move_interval_range_s(interval.min_s, interval.max_s)
+        state.settings.set_idle_move_interval_range_s(interval.min_s, interval.max_s)
         return interval
 
     @router.get("/settings/senses")
     def get_senses_enabled() -> dict[str, bool]:
-        return {name: shared_state.is_sense_enabled(name) for name in available_sense_names}
+        return {name: state.settings.is_sense_enabled(name) for name in available_sense_names}
 
     @router.put("/settings/senses/{name}")
     def set_sense_enabled(name: str, switch: SenseSwitch) -> SenseSwitch:
         if name not in available_sense_names:
             raise HTTPException(status_code=404, detail=f"Unknown sense: {name}")
-        shared_state.set_sense_enabled(name, switch.enabled)
+        state.settings.set_sense_enabled(name, switch.enabled)
         logger.info("%s switched %s from the page", name, "on" if switch.enabled else "off")
         return switch
 
@@ -131,41 +131,41 @@ def create_router(
     def get_senses() -> SensesReport:
         now = time.monotonic()  # one reading, so every age is measured from the same instant
         return SensesReport(
-            inertial=_inertial_report(shared_state, now),
-            touch=_touch_report(shared_state, now),
-            hearing=_hearing_report(shared_state, now),
-            vision=_vision_report(shared_state, now),
+            inertial=_inertial_report(state, now),
+            touch=_touch_report(state, now),
+            hearing=_hearing_report(state, now),
+            vision=_vision_report(state, now),
         )
 
     return router
 
 
-def _inertial_report(shared_state: SharedState, now: float) -> InertialReport:
+def _inertial_report(state: State, now: float) -> InertialReport:
     """Read the inertial facts, as ages."""
     return InertialReport(
-        last_bump_s_ago=_seconds_since(shared_state.inertial.last_bump_at(), now),
+        last_bump_s_ago=_seconds_since(state.inertial.last_bump_at(), now),
     )
 
 
-def _touch_report(shared_state: SharedState, now: float) -> TouchReport:
+def _touch_report(state: State, now: float) -> TouchReport:
     """Read the touch facts, as ages."""
-    touch = shared_state.touch
+    touch = state.touch
     return TouchReport(
         right_pushed_for_s=_seconds_since(touch.antenna_pushed_since("right"), now),
         left_pushed_for_s=_seconds_since(touch.antenna_pushed_since("left"), now),
     )
 
 
-def _hearing_report(shared_state: SharedState, now: float) -> HearingReport:
+def _hearing_report(state: State, now: float) -> HearingReport:
     """Read the hearing facts, as ages."""
     return HearingReport(
-        last_sudden_noise_s_ago=_seconds_since(shared_state.hearing.last_sudden_noise_at(), now),
+        last_sudden_noise_s_ago=_seconds_since(state.hearing.last_sudden_noise_at(), now),
     )
 
 
-def _vision_report(shared_state: SharedState, now: float) -> VisionReport:
+def _vision_report(state: State, now: float) -> VisionReport:
     """Read the vision facts, as ages, and the distance of the face in view."""
-    vision = shared_state.vision
+    vision = state.vision
     face = vision.main_face()
     return VisionReport(
         face_seen_for_s=_seconds_since(vision.face_seen_since(), now),

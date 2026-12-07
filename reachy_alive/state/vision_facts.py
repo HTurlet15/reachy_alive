@@ -59,7 +59,7 @@ class TrackedFace:
 
 
 class VisionFacts:
-    """What the robot sees, as facts. Read it as `shared_state.vision`.
+    """What the robot sees, as facts. Read it as `state.vision`.
 
     Each change is one event, written whole under the lock: a reader never
     sees a face that appeared without its position.

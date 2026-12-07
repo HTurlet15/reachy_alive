@@ -22,7 +22,7 @@ from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
 from reachy_alive.perception.sense_manager import SenseManager
 from reachy_alive.routes import create_router
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 
 
 class ReachyAlive(ReachyMiniApp):
@@ -41,9 +41,9 @@ class ReachyAlive(ReachyMiniApp):
             reachy_mini: Connected robot instance.
             stop_event: Set by the SDK to stop the app.
         """
-        # Facts shared across threads: what the robot does, the page's settings,
-        # what the robot senses.
-        shared_state = SharedState()
+        # What the robot knows, shared across threads: what it senses, what it
+        # does, the page's settings. Each part goes only where it is read or written.
+        state = State()
 
         # The moves idle picks from. The page can play the same moves, looked
         # up by name, so two moves must never share one.
@@ -57,19 +57,19 @@ class ReachyAlive(ReachyMiniApp):
         robot_sounds = upload_sounds(idle_moves, reachy_mini)
 
         # The senses, each in its own thread: they read the robot and write
-        # facts to shared_state, never driving it. Built before the routes,
+        # facts to state, never driving it. Built before the routes,
         # which need their names; started after.
-        sense_manager = SenseManager(reachy_mini, shared_state)
+        sense_manager = SenseManager(reachy_mini, state)
 
         # The page's routes run in the web server's thread: they only drop
-        # their proposals in this queue and read or change shared_state,
+        # their proposals in this queue and read the facts or change the settings,
         # never touching the robot.
         move_requests: queue.Queue[Proposal] = queue.Queue()
         self.settings_app.include_router(
             create_router(
                 idle_moves_by_name,
                 move_requests,
-                shared_state,
+                state,
                 sense_manager.available_sense_names(),
             )
         )
@@ -78,8 +78,8 @@ class ReachyAlive(ReachyMiniApp):
 
         # Most urgent first. None yet: the first comes with the antenna grumble.
         reflex_manager = ReflexManager([])
-        gaze_manager = GazeManager(shared_state)
-        idle_manager = IdleManager(idle_moves, shared_state)
+        gaze_manager = GazeManager(state.vision, state.hearing, state.robot)
+        idle_manager = IdleManager(idle_moves, state.settings)
         motion_generator = MotionGenerator()
         action_selector = ActionSelector(
             reflex_manager, gaze_manager, idle_manager, move_requests, motion_generator
@@ -91,7 +91,7 @@ class ReachyAlive(ReachyMiniApp):
         # The control loop, in this thread, until the app stops. The senses
         # stop first: the robot closes once run() returns.
         try:
-            robot_controller.run(reachy_mini, shared_state, stop_event)
+            robot_controller.run(reachy_mini, state.robot, stop_event)
         finally:
             stop_event.set()
             sense_manager.join()

@@ -32,7 +32,7 @@ from reachy_alive.moves.robot_sounds import upload_sounds
 from reachy_alive.moves.sneezing import Sneezing
 from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 
 # Moves written in code. Add yours here.
 _CODED_MOVES = {
@@ -102,7 +102,7 @@ def main() -> None:
     # The control loop wakes the robot up first, and puts it back to sleep
     # once the move and its way back to neutral are over.
     with ReachyMini() as mini:
-        shared_state = SharedState()
+        state = State()
         requests: queue.Queue = queue.Queue()
         requests.put(Proposal(source="try-move", move_to_start=move))
         stop_event = threading.Event()
@@ -110,7 +110,7 @@ def main() -> None:
         # Nothing is perceived here: the gaze never looks anywhere.
         selector = ActionSelector(
             ReflexManager([]),
-            GazeManager(shared_state),
+            GazeManager(state.vision, state.hearing, state.robot),
             _NoIdleMoves(),
             requests,
             motion_generator,
@@ -118,7 +118,7 @@ def main() -> None:
         controller = RobotController(
             selector, motion_generator, SoundPlayer(mini, upload_sounds([move], mini))
         )
-        controller.run(mini, shared_state, stop_event)
+        controller.run(mini, state.robot, stop_event)
 
 
 if __name__ == "__main__":

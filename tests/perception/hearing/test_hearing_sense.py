@@ -11,7 +11,7 @@ import pytest
 
 from reachy_alive.perception.hearing.hearing_sense import SILENCE_DBFS, HearingSense
 from reachy_alive.perception.sense_manager import SenseManager
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 
 SAMPLE_RATE_HZ = 16_000
 FRAME_SAMPLES = 320  # 20 ms at 16 kHz
@@ -49,8 +49,10 @@ def make_sense(chunks: list, sample_rate_hz: int = SAMPLE_RATE_HZ, voice_model=N
     reachy_mini = MagicMock()
     reachy_mini.media.get_input_audio_samplerate.return_value = sample_rate_hz
     reachy_mini.media.get_audio_sample.side_effect = chunks + [None] * 100
-    state = SharedState()
-    sense = HearingSense(reachy_mini, state, voice_model=voice_model or FakeVoiceModel())
+    state = State()
+    sense = HearingSense(
+        reachy_mini, state.robot, state.settings, voice_model=voice_model or FakeVoiceModel()
+    )
     return sense, state, reachy_mini
 
 
@@ -131,16 +133,16 @@ def test_no_features_without_sound():
 
 def test_the_features_say_when_a_move_plays():
     sense, state, _ = make_sense(chunks_of(sound(QUIET, 0.02), FRAME_SAMPLES))
-    state.set_move_playing(True)
+    state.robot.set_move_playing(True)
 
     assert sense.perceive(0.0).robot_moving_itself is True
 
 
 def test_the_features_say_when_the_robot_just_moved_itself():
     sense, state, _ = make_sense(chunks_of(sound(QUIET, 0.04), FRAME_SAMPLES))
-    state.set_move_playing(True)
-    state.set_move_playing(False)
-    ended_at = state.last_move_ended_at()
+    state.robot.set_move_playing(True)
+    state.robot.set_move_playing(False)
+    ended_at = state.robot.last_move_ended_at()
 
     assert sense.perceive(ended_at + 0.3).robot_moving_itself is True  # within SETTLE_AFTER_MOVE_S
     assert sense.perceive(ended_at + 0.6).robot_moving_itself is False
@@ -183,7 +185,7 @@ def test_silero_is_the_voice_model_by_default():
     reachy_mini = MagicMock()
     reachy_mini.media.get_input_audio_samplerate.return_value = SAMPLE_RATE_HZ
     reachy_mini.media.get_audio_sample.side_effect = [sound(QUIET, 0.1)] + [None] * 100
-    sense = HearingSense(reachy_mini, SharedState())
+    sense = HearingSense(reachy_mini, State().robot, State().settings)
 
     features = features_from(sense, 5)
 

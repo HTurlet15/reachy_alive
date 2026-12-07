@@ -11,7 +11,7 @@ flowchart LR
     sensor(["sensor<br/>(microphones)"]) --> sense["Sense<br/>(HearingSense)"]
     sense -->|"every reading"| features[/"Features<br/>(HearingFeatures:<br/>how loud, 20 ms)"/]
     features --> detector["Detector<br/>(SuddenNoiseDetector)"]
-    detector -->|"records"| facts[("SharedState<br/>shared_state.hearing")]
+    detector -->|"records"| facts[("state.hearing<br/>(HearingFacts)")]
     facts -->|"reads"| page["the app's page<br/>(Senses tab)"]
     facts -.->|"reads, later"| reflexes["reflexes"]
     page -->|"switches a sense off"| facts
@@ -27,7 +27,7 @@ Four words, from the sensor to the facts:
 - A **detector** reads the features of one sense and decides what they
   mean: a sudden noise, a bump. A sense can have several detectors; a
   detector reads one sense.
-- A **fact** is what a detector records in `SharedState`: when the last
+- A **fact** is what a detector records in the state: when the last
   sudden noise started, whether an antenna is pushed. Anyone can read it:
   the app's page today, the reflexes later.
 
@@ -72,8 +72,8 @@ of the features are described in the sense's `*_features.py`.
 ## Step 2 — Name the fact
 
 A detector says what happened; it never makes the robot do anything. What
-it finds goes into `SharedState`, where decision reads it.
-Each sense has its facts there: `shared_state.hearing` holds `HearingFacts`,
+it finds goes into the state, where decision reads it.
+Each sense has its facts there: `state.hearing` holds `HearingFacts`,
 written in `state/hearing_facts.py`.
 
 Add your fact to its sense's facts: a `record_…` method your detector

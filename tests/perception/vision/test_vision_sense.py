@@ -12,13 +12,14 @@ import numpy as np
 import pytest
 from reachy_mini.vision.face_detector import Face, FaceDetector
 
+from reachy_alive.control.commands import CommandedPose
 from reachy_alive.perception.vision.scored_face_detector import (
     ScoredFace,
     ScoredFaceDetector,
 )
 from reachy_alive.perception.vision.vision_features import CameraInfo, Face2D
 from reachy_alive.perception.vision.vision_sense import VisionSense
-from reachy_alive.state.state import CommandedPose, SharedState
+from reachy_alive.state.state import State
 
 IMAGE_WIDTH_PX = 320
 IMAGE_HEIGHT_PX = 180
@@ -115,9 +116,9 @@ def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
         media=SimpleNamespace(camera=camera, get_frame=lambda: image),
         get_current_head_pose=lambda: measured,
     )
-    shared_state = SharedState()
+    state = State()
     face_finder = FakeFaceFinder(list(faces))
-    return VisionSense(reachy_mini, shared_state, face_finder), shared_state, face_finder
+    return VisionSense(reachy_mini, state.robot, state.settings, face_finder), state, face_finder
 
 
 def test_the_features_are_timed_by_the_reading():
@@ -166,10 +167,10 @@ def test_the_features_carry_the_head_pose_measured_as_the_image_was_grabbed():
 
 def test_the_pose_sent_does_not_count_only_the_measured_one():
     # While it moves, the head lags far behind the pose sent (vision README).
-    sense, shared_state, _ = make_sense()
+    sense, state, _ = make_sense()
     sent_head = np.eye(4)
     sent_head[0, 3] = 0.05
-    shared_state.record_commanded_pose(CommandedPose(at=0.0, head=sent_head, antennas=np.zeros(2)))
+    state.robot.record_commanded_pose(CommandedPose(at=0.0, head=sent_head, antennas=np.zeros(2)))
 
     features = sense.perceive(now=0.0)
 
@@ -177,8 +178,8 @@ def test_the_pose_sent_does_not_count_only_the_measured_one():
 
 
 def test_the_features_say_when_the_robot_moves_itself():
-    sense, shared_state, _ = make_sense()
-    shared_state.set_move_playing(True)
+    sense, state, _ = make_sense()
+    state.robot.set_move_playing(True)
 
     features = sense.perceive(now=0.0)
 

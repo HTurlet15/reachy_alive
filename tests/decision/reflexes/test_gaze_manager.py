@@ -6,8 +6,9 @@ import math
 import numpy as np
 import pytest
 
+from reachy_alive.control.commands import CommandedPose
 from reachy_alive.decision.reflexes.gaze_manager import GazeManager
-from reachy_alive.state.state import CommandedPose, SharedState
+from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import Face3D, TrackedFace
 
 
@@ -34,24 +35,29 @@ def head_turned_by(yaw_rad):
 
 @pytest.fixture
 def state():
-    return SharedState()
+    return State()
+
+
+def gaze_of(state):
+    """The gaze, reading the faces, speech and the robot's state from ``state``."""
+    return GazeManager(state.vision, state.hearing, state.robot)
 
 
 def test_without_a_face_it_proposes_nothing(state):
-    assert GazeManager(state).propose(now=1.0) is None
+    assert gaze_of(state).propose(now=1.0) is None
 
 
 def test_it_looks_at_a_face_that_appears(state):
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
 
-    proposal = GazeManager(state).propose(now=1.1)
+    proposal = gaze_of(state).propose(now=1.1)
 
     assert proposal.move_to_start is None
     assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
 
 
 def test_it_looks_once_while_the_face_stays(state):
-    gaze = GazeManager(state)
+    gaze = gaze_of(state)
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
 
     gaze.propose(now=1.1)
@@ -60,7 +66,7 @@ def test_it_looks_once_while_the_face_stays(state):
 
 
 def test_it_looks_again_at_a_face_that_comes_back(state):
-    gaze = GazeManager(state)
+    gaze = gaze_of(state)
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
     gaze.propose(now=1.1)
     state.vision.record_face_lost(2.0)
@@ -78,7 +84,7 @@ BELOW_FACE = math.radians(GazeManager.LOOK_BELOW_FACE_DEG)
 def test_it_looks_a_little_below_a_level_face(state):
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
 
-    proposal = GazeManager(state).propose(now=1.1)
+    proposal = gaze_of(state).propose(now=1.1)
 
     assert proposal.look_at.pitch_rad == pytest.approx(BELOW_FACE)
 
@@ -86,7 +92,7 @@ def test_it_looks_a_little_below_a_level_face(state):
 def test_it_looks_down_at_a_face_below_the_center(state):
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT_AND_BELOW)
 
-    proposal = GazeManager(state).propose(now=1.1)
+    proposal = gaze_of(state).propose(now=1.1)
 
     assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10) + BELOW_FACE)
 
@@ -96,7 +102,7 @@ def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
     state.vision.record_face_appeared(1.0, face_up_and_right)
 
     with caplog.at_level(logging.INFO):
-        GazeManager(state).propose(now=1.1)
+        gaze_of(state).propose(now=1.1)
 
     assert "looking 45° right, 10° up" in caplog.text
 
@@ -106,7 +112,7 @@ def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
 
 def sent_with_body_at(state, body_yaw_rad):
     """Record a last pose sent with the body turned by body_yaw_rad, head over it."""
-    state.record_commanded_pose(
+    state.robot.record_commanded_pose(
         CommandedPose(
             at=0.9, head=head_turned_by(body_yaw_rad), antennas=np.zeros(2), body_yaw=body_yaw_rad
         )
@@ -115,7 +121,7 @@ def sent_with_body_at(state, body_yaw_rad):
 
 def looking_at_a_face(state):
     """A gaze that has just looked at a face that appeared at 1.0 s."""
-    gaze = GazeManager(state)
+    gaze = gaze_of(state)
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
     gaze.propose(now=1.1)
     return gaze
@@ -306,7 +312,7 @@ def test_it_no_longer_follows_once_it_let_go(state):
 
 
 def test_nobody_holds_its_attention_before_a_face(state):
-    assert not GazeManager(state).holds_attention(now=1.0)
+    assert not gaze_of(state).holds_attention(now=1.0)
 
 
 def test_a_face_it_looks_at_holds_its_attention_while_interest_lasts(state):
@@ -329,7 +335,7 @@ def test_asking_about_attention_changes_nothing(state):
 
 
 def test_nobody_has_held_its_attention_before_a_face(state):
-    assert GazeManager(state).unattended_for_s(now=1.0) == math.inf
+    assert gaze_of(state).unattended_for_s(now=1.0) == math.inf
 
 
 def test_it_is_never_unattended_while_someone_holds_its_attention(state):

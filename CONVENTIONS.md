@@ -160,8 +160,6 @@ an empty table means the code follows its conventions.
 |---|---|---|
 | `VisionFeatures`, `HearingFeatures`, `TouchFeatures`, `InertialFeatures` (`*_features.py`) | `<Sense>Measurements` (`*_measurements.py`), stamped by one shared base | PR 2 |
 | `TouchFeatures.targets_rad`, `robot_moving_itself` in every features class | passed to detectors with the `CommandedPose`, not in the measurements | PR 2 |
-| `SharedState` (`state/state.py`), holding facts, the robot's own state and the settings | `State`, with `RobotState` (`state/robot_state.py`) and `Settings` (`state/settings.py`) | PR 2 |
-| `CommandedPose` in `state/state.py` | in `control/commands.py`, next to `RobotCommand` | PR 2 |
 | `Face2D`, `ScoredFace` | `FaceDetection` (`box_image_px`, `score`) | PR 3 |
 | `LookAt.yaw_rad`, `LookAt.pitch_rad` | `yaw_world_rad`, `pitch_world_rad` | PR 3 |
 | `Face3D` (`x_m`, `y_m`, `z_m`), `TrackedFace` | `FaceTrack` (`position_world_m`, `velocity_world_m_s`) | PR 3 |

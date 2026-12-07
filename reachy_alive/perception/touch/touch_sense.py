@@ -7,7 +7,7 @@ from reachy_alive.perception.touch.touch_features import ANTENNA_SIDES, TouchFea
 class TouchSense(Sense):
     """Reads the antennas and describes each reading by its TouchFeatures.
 
-    Where the antennas were sent comes from SharedState: the last pose
+    Where the antennas were sent comes from the robot's state: the last pose
     RobotController sent.
     """
 
@@ -21,7 +21,7 @@ class TouchSense(Sense):
         self, perceived_at: float, robot_moving_itself: bool
     ) -> TouchFeatures | None:
         """Describe where the antennas are, or return None if none was sent anywhere yet."""
-        commanded_pose = self._shared_state.last_commanded_pose()
+        commanded_pose = self._robot.last_commanded_pose()
         if commanded_pose is None:
             return None  # nothing sent yet: where the antennas should be is unknown
         return TouchFeatures(
@@ -30,6 +30,6 @@ class TouchSense(Sense):
             measured_rad=tuple(self._reachy_mini.get_present_antenna_joint_positions()),
             robot_moving_itself=robot_moving_itself,
             antennas_enabled=tuple(
-                self._shared_state.is_sense_enabled(name) for name in self.names()
+                self._settings.is_sense_enabled(name) for name in self.names()
             ),
         )
