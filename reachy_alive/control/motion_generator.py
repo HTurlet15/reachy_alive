@@ -55,7 +55,13 @@ class MotionGenerator:
         return self._command_at(now)
 
     def is_move_playing(self, now: float) -> bool:
-        """Return whether a move, or its way back to neutral, is still to play."""
+        """Return whether a move, or its way back to neutral, is still to play.
+
+        Exact at now: the ActionSelector asks it to know whether it may choose.
+        Not RobotState.is_move_playing, which the senses read: that one is
+        recorded as each pose is sent, one tick later, and counts waking up
+        and going to sleep as moves too.
+        """
         return self._move_trajectory.is_playing(now)
 
     def breathing_for_s(self, now: float) -> float:
@@ -103,7 +109,7 @@ class MotionGenerator:
         return RobotCommand(
             head=self._head_trajectory.head_pose_at(head, now),
             antennas=antennas,
-            body_yaw=self._body_trajectory.yaw_at(now),
+            body_yaw=self._body_trajectory.yaw_world_rad_at(now),
         )
 
     def _move_command_at(self, now: float) -> RobotCommand:
@@ -112,7 +118,7 @@ class MotionGenerator:
         return RobotCommand(
             head=self._head_trajectory.head_pose_at(head, now),
             antennas=antennas,
-            body_yaw=self._body_trajectory.yaw_at(now) + body_yaw,
+            body_yaw=self._body_trajectory.yaw_world_rad_at(now) + body_yaw,
             sounds=self._move_trajectory.sounds_due(),
             from_move=True,
         )

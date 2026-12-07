@@ -61,7 +61,8 @@ class FaceFollowingReflex:
             return Proposal(source="gaze", look_at=look_at)
         if change is AttentionChange.ENDED:
             logger.info("Letting go of the face")
-            return Proposal(source="gaze", look_at=self._aim.back_over_body(self._body_yaw_rad()))
+            look_at = self._aim.back_over_body(self._body_yaw_world_rad())
+            return Proposal(source="gaze", look_at=look_at)
         face = self._vision.main_face()
         if not self._attention.is_attending() or face is None:
             return None
@@ -76,7 +77,7 @@ class FaceFollowingReflex:
         """Return how long nobody has held the robot's attention (see FaceAttention)."""
         return self._attention.unattended_for_s(now)
 
-    def _body_yaw_rad(self) -> float:
+    def _body_yaw_world_rad(self) -> float:
         """Return where the body faced in the last pose sent: 0 is the robot's front."""
         last_pose_sent = self._robot.last_commanded_pose()
         if last_pose_sent is None or last_pose_sent.body_yaw is None:
@@ -227,39 +228,43 @@ class HeadAim:
     def __init__(self) -> None:
         """Start with no aim at a face."""
         # Where it last aimed at a face: yaw, then pitch; None before the first one.
-        self._aim_rad: tuple[float, float] | None = None
+        self._aim_world_rad: tuple[float, float] | None = None
 
     def start(self, face: FaceTrack) -> LookAt:
         """Aim at a face newly attended to, and turn there in TURN_DURATION_S."""
-        self._aim_rad = self._aim_at(face)
-        return self._look_at(self._aim_rad, self.TURN_DURATION_S)
+        self._aim_world_rad = self._aim_at(face)
+        return self._look_at(self._aim_world_rad, self.TURN_DURATION_S)
 
     def follow(self, face: FaceTrack) -> LookAt | None:
         """Re-aim at the face followed once the aim moved more than FOLLOW_THRESHOLD_DEG."""
-        aim_rad = self._aim_at(face)
-        aim_moved_rad = np.hypot(aim_rad[0] - self._aim_rad[0], aim_rad[1] - self._aim_rad[1])
+        aim_world_rad = self._aim_at(face)
+        yaw_moved_rad = aim_world_rad[0] - self._aim_world_rad[0]
+        pitch_moved_rad = aim_world_rad[1] - self._aim_world_rad[1]
+        aim_moved_rad = np.hypot(yaw_moved_rad, pitch_moved_rad)
         if aim_moved_rad <= np.deg2rad(self.FOLLOW_THRESHOLD_DEG):
             return None
-        self._aim_rad = aim_rad
-        return self._look_at(aim_rad, self.FOLLOW_DURATION_S)
+        self._aim_world_rad = aim_world_rad
+        return self._look_at(aim_world_rad, self.FOLLOW_DURATION_S)
 
-    def back_over_body(self, body_yaw_rad: float) -> LookAt:
+    def back_over_body(self, body_yaw_world_rad: float) -> LookAt:
         """Return the head over the body, level, in TURN_DURATION_S: where it looks once it lets go.
 
         Args:
-            body_yaw_rad: Where the body faces, left of the robot's front.
+            body_yaw_world_rad: Where the body faces, left of the robot's front.
         """
         return LookAt(
-            yaw_world_rad=body_yaw_rad, pitch_world_rad=0.0, duration_s=self.TURN_DURATION_S
+            yaw_world_rad=body_yaw_world_rad, pitch_world_rad=0.0, duration_s=self.TURN_DURATION_S
         )
 
     def _aim_at(self, face: FaceTrack) -> tuple[float, float]:
         """Return where to look at face, a little below it: yaw, then pitch."""
-        yaw_rad, pitch_rad = direction_of(face.position_world_m)
-        return yaw_rad, pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
+        yaw_world_rad, pitch_world_rad = direction_of(face.position_world_m)
+        return yaw_world_rad, pitch_world_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
 
     @staticmethod
-    def _look_at(aim_rad: tuple[float, float], duration_s: float) -> LookAt:
-        """Return the order to turn to aim_rad in duration_s."""
-        yaw_rad, pitch_rad = aim_rad
-        return LookAt(yaw_world_rad=yaw_rad, pitch_world_rad=pitch_rad, duration_s=duration_s)
+    def _look_at(aim_world_rad: tuple[float, float], duration_s: float) -> LookAt:
+        """Return the order to turn to aim_world_rad in duration_s."""
+        yaw_world_rad, pitch_world_rad = aim_world_rad
+        return LookAt(
+            yaw_world_rad=yaw_world_rad, pitch_world_rad=pitch_world_rad, duration_s=duration_s
+        )

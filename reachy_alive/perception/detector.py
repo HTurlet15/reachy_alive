@@ -100,15 +100,15 @@ class SchmittTrigger:
         """Return whether this value would turn it on: it is off, and the value is high enough."""
         return not self.is_on() and value >= self._on_threshold
 
-    def update(self, t: float, value: float) -> None:
+    def update(self, at: float, value: float) -> None:
         """Turn on or off with a new value.
 
         Args:
-            t: Time of the value, in seconds, on a monotonic clock.
+            at: When the value was taken, in seconds, on the caller's clock.
             value: The value followed.
         """
         if self.would_turn_on(value):
-            self.turned_on_at = t
+            self.turned_on_at = at
         elif self.is_on() and value < self._off_threshold:
             self.turned_on_at = None
 
@@ -137,17 +137,17 @@ class Background:
             return 0.0  # nothing to stand out from yet
         return value - self._level
 
-    def follow(self, t: float, value: float) -> None:
+    def follow(self, at: float, value: float) -> None:
         """Move a step toward a value, as far as the time since the last step allows.
 
         Args:
-            t: Time of the value, in seconds, on a monotonic clock.
+            at: When the value was taken, in seconds, on the caller's clock.
             value: The value followed.
         """
         if self._level is None:
             self._level = value
         else:
-            elapsed_s = t - self._updated_at
+            elapsed_s = at - self._updated_at
             smoothing_factor = 1.0 - math.exp(-elapsed_s / self._time_constant_s)
             self._level += smoothing_factor * (value - self._level)
-        self._updated_at = t
+        self._updated_at = at

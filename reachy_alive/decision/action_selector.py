@@ -23,6 +23,9 @@ class ActionSelector:
     several requests arrived meanwhile, only the latest plays. Following a
     face is a reflex too, but a continuous one: it gets its own slot, below
     the page, instead of a place among the ReflexManager's brief reflexes.
+    While a move plays, nobody is asked, face following included; its clocks
+    keep running, so its attention can end during a move: it then lets go
+    on the first tick after the move.
     When there is no move to play, the robot breathes; how long it has been
     breathing, with nobody holding its attention, is what tells IdleManager
     whether an idle move is due. No idle move plays while someone holds the

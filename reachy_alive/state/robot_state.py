@@ -38,7 +38,13 @@ class RobotState:
                 self._last_move_ended_at = time.monotonic()
 
     def is_move_playing(self) -> bool:
-        """Return whether RobotController is playing a move right now."""
+        """Return whether the last pose RobotController sent belonged to a move.
+
+        Recorded as each pose is sent, so one tick behind the MotionGenerator,
+        and waking up and going to sleep count as moves: what the senses need
+        to know they may feel the robot itself. The ActionSelector asks
+        MotionGenerator.is_move_playing instead.
+        """
         with self._lock:
             return self._move_playing
 

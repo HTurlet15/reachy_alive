@@ -118,14 +118,18 @@ Deliberation will propose the same way.
 The **`ActionSelector`** (`decision/`) picks one proposal per
 tick, or none:
 
-- while a move or its way back to neutral is playing, it picks nothing;
+- while a move or its way back to neutral is playing, it picks nothing, and
+  asks nobody. Face following's clocks keep running meanwhile: if its
+  attention ends during a move, it lets go on the first tick after;
 - otherwise, it picks by priority: a reflex first, then the page, then
   face following, then `IdleManager`, which it doesn't ask while someone
   holds the robot's attention. Face following is a continuous reflex: it
   gets its own slot, below the page.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
-two questions: is a move playing, and how long has the robot been breathing. With
+two questions: is a move playing (`MotionGenerator.is_move_playing`, exact
+at now; the senses read another flag, `RobotState.is_move_playing`,
+recorded as poses are sent), and how long has the robot been breathing. With
 how long nobody has held the robot's attention, that tells how long the robot
 has been idle, which `IdleManager` needs.
 

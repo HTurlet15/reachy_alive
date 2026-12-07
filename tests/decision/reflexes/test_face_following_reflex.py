@@ -117,11 +117,14 @@ def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
 # Letting go
 
 
-def sent_with_body_at(state, body_yaw_rad):
-    """Record a last pose sent with the body turned by body_yaw_rad, head over it."""
+def sent_with_body_at(state, body_yaw_world_rad):
+    """Record a last pose sent with the body turned by body_yaw_world_rad, head over it."""
     state.robot.record_commanded_pose(
         CommandedPose(
-            at=0.9, head=head_turned_by(body_yaw_rad), antennas=np.zeros(2), body_yaw=body_yaw_rad
+            at=0.9,
+            head=head_turned_by(body_yaw_world_rad),
+            antennas=np.zeros(2),
+            body_yaw=body_yaw_world_rad,
         )
     )
 
@@ -387,7 +390,7 @@ def test_the_aim_moves_only_past_the_follow_threshold():
 
 
 def test_letting_go_looks_back_over_the_body_level():
-    look_at = HeadAim().back_over_body(body_yaw_rad=0.4)
+    look_at = HeadAim().back_over_body(body_yaw_world_rad=0.4)
 
     assert (look_at.yaw_world_rad, look_at.pitch_world_rad) == (0.4, 0.0)
     assert look_at.duration_s == HeadAim.TURN_DURATION_S
