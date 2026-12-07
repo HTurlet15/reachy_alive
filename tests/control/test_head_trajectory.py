@@ -78,7 +78,7 @@ def test_it_tells_where_the_head_is_going_and_how_long_it_takes():
     trajectory.set_target(LookAt(yaw_world_rad=LEFT, pitch_world_rad=0.0, duration_s=1.5), now=0.0)
 
     assert trajectory.target_yaw_world_rad() == LEFT
-    assert trajectory.time_to_target_s() == 1.5
+    assert trajectory.turn_duration_s() == 1.5
 
 
 # Up and down
