@@ -39,25 +39,7 @@ CAMERA_MATRIX = np.array([
 CAMERA_IMAGE = np.zeros((CAMERA_HEIGHT_PX, CAMERA_WIDTH_PX, 3), dtype=np.uint8)
 
 
-# The camera model: from pixels to points in the camera frame
-
-
-def test_the_center_of_the_image_is_straight_ahead_of_the_camera():
-    point = CAMERA.point_at(CENTER_X_PX, CENTER_Y_PX, distance_m=2.0)
-
-    assert point == pytest.approx([0.0, 0.0, 2.0])
-
-
-def test_one_focal_length_right_of_the_center_is_as_far_right_as_ahead():
-    point = CAMERA.point_at(CENTER_X_PX + FOCAL_PX, CENTER_Y_PX, distance_m=2.0)
-
-    assert point == pytest.approx([2.0, 0.0, 2.0])  # the camera frame's x points right
-
-
-def test_below_the_center_is_below_the_camera_s_axis():
-    point = CAMERA.point_at(CENTER_X_PX, CENTER_Y_PX + FOCAL_PX, distance_m=2.0)
-
-    assert point == pytest.approx([0.0, 2.0, 2.0])  # the camera frame's y points down
+# The camera model: how far an object of known width is
 
 
 def test_an_object_focal_times_its_width_wide_is_one_meter_away():

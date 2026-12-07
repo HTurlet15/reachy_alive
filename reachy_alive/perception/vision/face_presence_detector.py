@@ -4,7 +4,7 @@ import logging
 
 import numpy as np
 
-from reachy_alive.frames import camera_to_world
+from reachy_alive.frames import camera_to_world, image_to_camera
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.vision.vision_measurements import Face2D, VisionMeasurements
 from reachy_alive.state.robot_state import RobotState
@@ -82,7 +82,10 @@ class FacePresenceDetector(Detector):
         """Return where a face seen in the image is, in the world frame."""
         camera = measurements.camera
         distance_m = camera.distance_of(face.width_px, cls.AVERAGE_FACE_WIDTH_M)
-        nose_camera_m = camera.point_at(face.nose_x_px, face.nose_y_px, distance_m)
+        nose_camera_m = image_to_camera(
+            face.nose_x_px, face.nose_y_px, distance_m,
+            camera.width_px, camera.height_px, camera.focal_px,
+        )
         x_m, y_m, z_m = camera_to_world(nose_camera_m, measurements.measured_head_pose)
         return Face3D(x_m=float(x_m), y_m=float(y_m), z_m=float(z_m))
 

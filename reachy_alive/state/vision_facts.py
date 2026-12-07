@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from reachy_alive.frames import angle_between_rad
+
 
 @dataclass(frozen=True)
 class Face3D:
@@ -27,10 +29,9 @@ class Face3D:
 
     def angle_deg_to(self, other: "Face3D") -> float:
         """Return the angle between this face and other, seen from the neutral head."""
-        this = np.array([self.x_m, self.y_m, self.z_m])
-        that = np.array([other.x_m, other.y_m, other.z_m])
-        cos = this @ that / (np.linalg.norm(this) * np.linalg.norm(that))
-        return float(np.degrees(np.arccos(np.clip(cos, -1.0, 1.0))))
+        this = (self.x_m, self.y_m, self.z_m)
+        that = (other.x_m, other.y_m, other.z_m)
+        return float(np.degrees(angle_between_rad(this, that)))
 
 
 @dataclass(frozen=True)

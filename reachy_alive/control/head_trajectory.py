@@ -4,17 +4,17 @@ import numpy as np
 
 from reachy_alive.control.turn import Turn
 from reachy_alive.decision.proposal import LookAt
+from reachy_alive.frames import head_pose_world
 
 
 class HeadTrajectory:
     """Where the head points at each moment, on its way to the last place it was told to look.
 
     It never moves anything: it remembers the head's path, and answers where
-    the head points at any moment, left or right (yaw) and up or down
-    (pitch). With that answer, it rewrites a head pose from one frame to the
-    other: local, the frame a move or breathing is written in (straight
-    ahead, level), and world, the robot's fixed frame, the one the SDK
-    expects.
+    the head looks at any moment, left or right (yaw) and up or down (pitch):
+    the look direction. A move or breathing is written as if looking straight
+    ahead, an offset; the head pose sent is that offset turned toward the
+    look direction (frames.head_pose_world).
     """
 
     def __init__(self) -> None:
@@ -55,37 +55,14 @@ class HeadTrajectory:
         """Return how long the head takes to get to its target, from where it set off."""
         return self._yaw_turn.duration_s
 
-    def local_to_world(self, head_pose: np.ndarray, now: float) -> np.ndarray:
-        """Return a head pose written straight ahead, pointed where the head points at now.
+    def head_pose_at(self, offset_pose: np.ndarray, now: float) -> np.ndarray:
+        """Return the head pose at now: the offset, turned to where the head looks then.
 
-        It is tilted first, then turned: tilting a head that already faces
-        sideways would roll it instead.
+        Args:
+            offset_pose: 4x4 head pose written as if looking straight ahead, such
+                as a move's or breathing's.
+            now: This tick's time.monotonic() reading.
         """
-        tilted = self._pitch_rotation(self._pitch_turn.angle_at(now)) @ head_pose
-        return self._yaw_rotation(self._yaw_turn.angle_at(now)) @ tilted
-
-    @staticmethod
-    def _yaw_rotation(yaw_rad: float) -> np.ndarray:
-        """Return the 4x4 rotation by yaw_rad around the vertical axis: positive to the left."""
-        cos, sin = np.cos(yaw_rad), np.sin(yaw_rad)
-        return np.array(
-            [
-                [cos, -sin, 0.0, 0.0],
-                [sin, cos, 0.0, 0.0],
-                [0.0, 0.0, 1.0, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ]
-        )
-
-    @staticmethod
-    def _pitch_rotation(pitch_rad: float) -> np.ndarray:
-        """Return the 4x4 rotation by pitch_rad around the side axis: positive tilts down."""
-        cos, sin = np.cos(pitch_rad), np.sin(pitch_rad)
-        return np.array(
-            [
-                [cos, 0.0, sin, 0.0],
-                [0.0, 1.0, 0.0, 0.0],
-                [-sin, 0.0, cos, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ]
+        return head_pose_world(
+            offset_pose, self._yaw_turn.angle_at(now), self._pitch_turn.angle_at(now)
         )

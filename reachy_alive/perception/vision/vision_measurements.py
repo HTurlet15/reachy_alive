@@ -28,14 +28,6 @@ class CameraInfo:
         """Return how far an object real_width_m wide is, if it spans width_px."""
         return self.focal_px * real_width_m / width_px
 
-    def point_at(self, x_px: float, y_px: float, distance_m: float) -> np.ndarray:
-        """Return the point at a pixel, distance_m away, in the camera frame (frames.py)."""
-        return np.array([
-            (x_px - self.width_px / 2) * distance_m / self.focal_px,
-            (y_px - self.height_px / 2) * distance_m / self.focal_px,
-            distance_m,
-        ])
-
 
 @dataclass(frozen=True)
 class Face2D:
