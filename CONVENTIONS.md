@@ -157,6 +157,8 @@ Every number with a unit says it at the end of its name: `_m`, `_rad`,
 Today's names that break the rules above. Each pull request deletes its rows;
 an empty table means the code follows its conventions.
 
+Nothing today (6 Dec 2026): the code follows its conventions. A new
+exception gets a row here, with the pull request that will fix it:
+
 | Today | Convention | Fixed by |
 |---|---|---|
-| `GazeManager` (`decision/reflexes/gaze_manager.py`) | `FaceFollowingReflex`, `FaceAttention`, `HeadAim` (`face_following_reflex.py`) | PR 5 |
