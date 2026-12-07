@@ -23,7 +23,7 @@ class FaceFollowingReflex:
 
     A continuous reflex: the ActionSelector asks it on every tick the robot is
     free, in its own slot below the page, and it proposes only when where to
-    look changes. While someone holds its attention, the ActionSelector plays
+    look changes. While its attention is on a face, the ActionSelector plays
     no idle move. It only proposes directions: the head turns toward the
     face, and the body follows if the turn is large. Letting go brings the
     head back over the body, which stays where it turned.
@@ -58,24 +58,24 @@ class FaceFollowingReflex:
                 abs(np.degrees(look_at.pitch_world_rad)),
                 "down" if look_at.pitch_world_rad >= 0 else "up",
             )
-            return Proposal(source="gaze", look_at=look_at)
+            return Proposal(source="face_following", look_at=look_at)
         if change is AttentionChange.ENDED:
             logger.info("Letting go of the face")
             look_at = self._aim.back_over_body(self._body_yaw_world_rad())
-            return Proposal(source="gaze", look_at=look_at)
+            return Proposal(source="face_following", look_at=look_at)
         face = self._vision.main_face()
-        if not self._attention.is_attending() or face is None:
+        if not self._attention.is_on_face(now) or face is None:
             return None
         look_at = self._aim.follow(face)
-        return None if look_at is None else Proposal(source="gaze", look_at=look_at)
+        return None if look_at is None else Proposal(source="face_following", look_at=look_at)
 
-    def holds_attention(self, now: float) -> bool:
-        """Return whether someone holds the robot's attention (see FaceAttention)."""
-        return self._attention.holds_attention(now)
+    def is_on_face(self, now: float) -> bool:
+        """Return whether the robot's attention is on a face (see FaceAttention)."""
+        return self._attention.is_on_face(now)
 
-    def unattended_for_s(self, now: float) -> float:
-        """Return how long nobody has held the robot's attention (see FaceAttention)."""
-        return self._attention.unattended_for_s(now)
+    def off_face_for_s(self, now: float) -> float:
+        """Return how long the robot's attention has been off any face (see FaceAttention)."""
+        return self._attention.off_face_for_s(now)
 
     def _body_yaw_world_rad(self) -> float:
         """Return where the body faced in the last pose sent: 0 is the robot's front."""
@@ -93,16 +93,16 @@ class AttentionChange(Enum):
 
 
 class FaceAttention:
-    """When to look: whether a face holds the robot's attention.
+    """When to look: whether the robot's attention is on a face.
 
     It reacts to each appearance once: a face that stays in view is not a new
-    one. The face holds the attention while in view, and HOLD_AFTER_FACE_LOST_S
-    after the detector is sure it is lost, but never more than
-    FACE_INTEREST_MAX_S after the interest was last renewed: when the face
-    appeared, or while someone speaks with the face in view. So speech alone
-    holds nothing: a lost face is let go of soon, even while someone speaks. A
-    face that comes back starts the attention again, and someone speaking
-    while a face is in view brings it back to that face.
+    one. The attention stays on the face while it is in view, and
+    HOLD_AFTER_FACE_LOST_S after the detector is sure it is lost, but never
+    more than FACE_INTEREST_MAX_S after the interest was last renewed: when
+    the face appeared, or while someone speaks with the face in view. So
+    speech alone holds nothing: a lost face is let go of soon, even while
+    someone speaks. A face that comes back brings the attention back, and
+    someone speaking while a face is in view brings it back to that face.
     """
 
     # How long it keeps looking at the empty spot once the detector is sure
@@ -115,7 +115,7 @@ class FaceAttention:
     FACE_INTEREST_MAX_S = 10.0
 
     def __init__(self, vision: VisionFacts, hearing: HearingFacts) -> None:
-        """Start attending to nobody.
+        """Start with the attention on no face.
 
         Args:
             vision: Read the faces in view.
@@ -123,17 +123,17 @@ class FaceAttention:
         """
         self._vision = vision
         self._hearing = hearing
-        # When the face it last attended to appeared; None before the first one.
-        self._attended_appearance_at: float | None = None
+        # When the face it last reacted to appeared; None before the first one.
+        self._reacted_to_appearance_at: float | None = None
         # When the interest in that face was last renewed; None before the first one.
         self._interest_renewed_at: float | None = None
-        # Whether it still attends to that face.
-        self._attending = False
+        # Whether the attention is still on that face.
+        self._on_face = False
         # When its attention last ended; None before the first time.
         self._ended_at: float | None = None
 
     def update(self, now: float) -> AttentionChange | None:
-        """Follow the faces and speech on this tick, and return what changed, if anything.
+        """Read the faces and speech on this tick, and return what changed, if anything.
 
         Args:
             now: This tick's time.monotonic() reading.
@@ -143,7 +143,7 @@ class FaceAttention:
         speaking_in_view = face_in_view and self._hearing.speech_started_at() is not None
 
         # 1. A new face: attention starts, even if it was on where a lost face had been.
-        if face_in_view and appeared_at != self._attended_appearance_at:
+        if face_in_view and appeared_at != self._reacted_to_appearance_at:
             self._interest_renewed_at = appeared_at
             return self._start(appeared_at)
 
@@ -151,51 +151,47 @@ class FaceAttention:
         # the attention comes back to the face if it had ended.
         if speaking_in_view:
             self._interest_renewed_at = now
-            if not self._attending:
+            if not self._on_face:
                 return self._start(appeared_at)
 
-        # 3. Attending: it ends once the interest is gone.
-        if self._attending and not self._is_interested(now):
-            self._attending = False
+        # 3. On a face: the attention ends once the face is no longer interesting.
+        if self._on_face and not self._face_still_interesting(now):
+            self._on_face = False
             self._ended_at = now
             return AttentionChange.ENDED
         return None
 
-    def is_attending(self) -> bool:
-        """Return whether it attends to a face, as of the last update."""
-        return self._attending
-
-    def holds_attention(self, now: float) -> bool:
-        """Return whether someone holds the robot's attention: attended to, still interesting.
+    def is_on_face(self, now: float) -> bool:
+        """Return whether the attention is on a face that is still interesting.
 
         Args:
             now: This tick's time.monotonic() reading.
         """
-        return self._attending and self._is_interested(now)
+        return self._on_face and self._face_still_interesting(now)
 
-    def unattended_for_s(self, now: float) -> float:
-        """Return how long nobody has held the robot's attention; 0 while someone does.
+    def off_face_for_s(self, now: float) -> float:
+        """Return how long the attention has been off any face; 0 while it is on one.
 
-        Infinite before anyone has: the robot has never been held.
+        Infinite before it was ever on one.
 
         Args:
             now: This tick's time.monotonic() reading.
         """
-        if self.holds_attention(now):
+        if self.is_on_face(now):
             return 0.0
         if self._ended_at is None:
             return float("inf")
         return now - self._ended_at
 
     def _start(self, appeared_at: float) -> AttentionChange | None:
-        """Start attending to the face in view; nothing if no face is there to look at yet."""
+        """Put the attention on the face in view; nothing if no face is there to look at yet."""
         if self._vision.main_face() is None:
             return None
-        self._attended_appearance_at = appeared_at
-        self._attending = True
+        self._reacted_to_appearance_at = appeared_at
+        self._on_face = True
         return AttentionChange.STARTED
 
-    def _is_interested(self, now: float) -> bool:
+    def _face_still_interesting(self, now: float) -> bool:
         """Return whether the face still holds the interest.
 
         While it is in view, and HOLD_AFTER_FACE_LOST_S after the detector was
@@ -237,7 +233,7 @@ class HeadAim:
         self._aim_world_rad: tuple[float, float] | None = None
 
     def start(self, face: FaceTrack) -> LookAt:
-        """Aim at a face newly attended to, and turn there in TURN_DURATION_S."""
+        """Aim at a face the attention just turned to, and turn there in TURN_DURATION_S."""
         self._aim_world_rad = self._aim_at(face)
         return self._look_at(self._aim_world_rad, self.TURN_DURATION_S)
 

@@ -41,8 +41,8 @@ class CommandedPose:
     """A pose RobotController sent to the robot.
 
     A fact, kept for anyone to read at any time: the antenna push detector
-    compares it with where the antennas really are, and the gaze reads from
-    it where the body faces. Unlike the RobotCommand it comes from, it says
+    compares it with where the antennas really are, and face following
+    reads from it where the body faces. Unlike the RobotCommand it comes from, it says
     when it was sent, and holds no sound.
 
     Attributes:

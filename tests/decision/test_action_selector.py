@@ -26,22 +26,22 @@ from tests.conftest import SoundsAtOnce, StillMove
 SNEEZE = Path("/local/sneeze.wav")
 
 
-class Gaze:
-    """A FaceFollowingReflex that proposes ``proposal`` on every tick, and may hold attention."""
+class FakeFaceFollowing:
+    """A FaceFollowingReflex proposing ``proposal`` on every tick, its attention maybe on a face."""
 
-    def __init__(self, proposal=None, holds_attention=False, unattended_for_s=math.inf) -> None:
+    def __init__(self, proposal=None, on_face=False, off_face_for_s=math.inf) -> None:
         self.proposal = proposal
-        self.attention = holds_attention
-        self.unattended_s = unattended_for_s
+        self.on_face = on_face
+        self.off_face_s = off_face_for_s
 
     def propose(self, now):
         return self.proposal
 
-    def holds_attention(self, now):
-        return self.attention
+    def is_on_face(self, now):
+        return self.on_face
 
-    def unattended_for_s(self, now):
-        return self.unattended_s
+    def off_face_for_s(self, now):
+        return self.off_face_s
 
 
 def idle_proposing(move):
@@ -63,14 +63,14 @@ class Loop:
         requests=None,
         state=None,
         reflexes=None,
-        gaze=None,
+        face_following=None,
     ) -> None:
         self.state = state or State()
         self.requests = requests or queue.Queue()
         self.generator = MotionGenerator()
         self.selector = ActionSelector(
             ReflexManager(reflexes or []),
-            gaze or Gaze(),
+            face_following or FakeFaceFollowing(),
             idle_manager,
             self.requests,
             self.generator,
@@ -254,24 +254,24 @@ def test_a_reflex_wins_over_a_move_requested_from_the_page(fake_reachy_mini):
     assert loop.selector.choose(now=1.0) is AlwaysLooking.PROPOSAL
 
 
-# The gaze
+# The face_following
 
 LOOK_LEFT = Proposal(
-    source="gaze", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
+    source="face_following", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
 )
 
 
-def test_where_the_gaze_looks_wins_over_an_idle_move(fake_reachy_mini):
+def test_face_following_wins_over_an_idle_move(fake_reachy_mini):
     idle_manager = idle_proposing(StillMove())
-    loop = Loop(idle_manager, fake_reachy_mini, gaze=Gaze(LOOK_LEFT))
+    loop = Loop(idle_manager, fake_reachy_mini, face_following=FakeFaceFollowing(LOOK_LEFT))
 
     assert loop.selector.choose(now=1.0) is LOOK_LEFT
     idle_manager.propose.assert_not_called()
 
 
-def test_a_move_requested_from_the_page_wins_over_the_gaze(fake_reachy_mini):
+def test_a_move_requested_from_the_page_wins_over_face_following(fake_reachy_mini):
     requested = Proposal(source="page", move_to_start=StillMove())
-    loop = Loop(idle_proposing(None), fake_reachy_mini, gaze=Gaze(LOOK_LEFT))
+    loop = Loop(idle_proposing(None), fake_reachy_mini, face_following=FakeFaceFollowing(LOOK_LEFT))
     loop.requests.put(requested)
 
     assert loop.selector.choose(now=1.0) is requested
@@ -279,18 +279,18 @@ def test_a_move_requested_from_the_page_wins_over_the_gaze(fake_reachy_mini):
 
 def test_no_idle_move_while_someone_holds_the_robot_s_attention(fake_reachy_mini):
     idle_manager = idle_proposing(StillMove())
-    loop = Loop(idle_manager, fake_reachy_mini, gaze=Gaze(holds_attention=True))
+    loop = Loop(idle_manager, fake_reachy_mini, face_following=FakeFaceFollowing(on_face=True))
 
     assert loop.selector.choose(now=1.0) is None
     idle_manager.propose.assert_not_called()
 
 
 def test_the_idle_move_comes_once_attention_is_released(fake_reachy_mini):
-    gaze = Gaze(holds_attention=True)
-    loop = Loop(idle_proposing(StillMove()), fake_reachy_mini, gaze=gaze)
+    face_following = FakeFaceFollowing(on_face=True)
+    loop = Loop(idle_proposing(StillMove()), fake_reachy_mini, face_following=face_following)
     loop.selector.choose(now=1.0)
 
-    gaze.attention = False
+    face_following.on_face = False
 
     assert loop.selector.choose(now=1.02).source == "idle"
 
@@ -299,26 +299,26 @@ def test_the_idle_move_waits_its_delay_after_attention_too(fake_reachy_mini):
     # Breathing for long, but someone held its attention until 2 s ago.
     state = State()
     state.settings.set_idle_move_interval_range_s(5.0, 5.0)
-    gaze = Gaze(unattended_for_s=2.0)
+    face_following = FakeFaceFollowing(off_face_for_s=2.0)
     idle_manager = IdleManager([StillMove()], state.settings)
-    loop = Loop(idle_manager, fake_reachy_mini, state=state, gaze=gaze)
-    loop.ticks(0.0, 10.0)  # 10 s of breathing, no idle move: only 2 s unattended
+    loop = Loop(idle_manager, fake_reachy_mini, state=state, face_following=face_following)
+    loop.ticks(0.0, 10.0)  # 10 s of breathing, no idle move: only 2 s off any face
 
-    gaze.unattended_s = 5.0
+    face_following.off_face_s = 5.0
 
     assert loop.selector.choose(now=10.0).source == "idle"
 
 
-def test_no_idle_move_right_after_the_gaze_lets_go(fake_reachy_mini):
+def test_no_idle_move_right_after_face_following_lets_go(fake_reachy_mini):
     # Seen on the robot: an idle move started 20 ms after each let-go, head still turning.
     state = State()
     state.settings.set_idle_move_interval_range_s(5.0, 5.0)
     face = FaceTrack(
         perceived_at=20.0, position_world_m=(1.0, 0.3, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
     )
-    gaze = FaceFollowingReflex(state.vision, state.hearing, state.robot)
+    face_following = FaceFollowingReflex(state.vision, state.hearing, state.robot)
     idle_manager = IdleManager([StillMove()], state.settings)
-    loop = Loop(idle_manager, fake_reachy_mini, state=state, gaze=gaze)
+    loop = Loop(idle_manager, fake_reachy_mini, state=state, face_following=face_following)
     loop.ticks(0.0, 20.0)  # 20 s of breathing: an idle move plays at 5 s, then the robot rests
     state.vision.record_face_appeared(20.0, face)
     let_go_at = 20.0 + FaceAttention.FACE_INTEREST_MAX_S

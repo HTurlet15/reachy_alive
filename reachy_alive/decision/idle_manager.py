@@ -31,7 +31,7 @@ class IdleManager:
         self._idle_moves = idle_moves
         self._settings = settings
         # Drawn on the first tick, then again after each idle move.
-        self._delay_s: float | None = None
+        self._idle_move_after_s: float | None = None
 
     def propose(self, idle_for_s: float) -> Proposal | None:
         """Propose an idle move if one is due now.
@@ -41,16 +41,16 @@ class IdleManager:
                 last move ended, with nobody holding its attention.
 
         Returns:
-            A proposal to start a random idle move once the delay has run
+            A proposal to start a random idle move once that wait has run
             out, otherwise None.
         """
-        if self._delay_s is None:
-            self._delay_s = random.uniform(*self._settings.idle_move_interval_range_s())
+        if self._idle_move_after_s is None:
+            self._idle_move_after_s = random.uniform(*self._settings.idle_move_interval_range_s())
 
-        if idle_for_s < self._delay_s:
+        if idle_for_s < self._idle_move_after_s:
             return None
 
-        self._delay_s = None
+        self._idle_move_after_s = None
         move = random.choice(self._idle_moves)
         logger.info("Playing %s", move.name)
         return Proposal(source="idle", move_to_start=move)

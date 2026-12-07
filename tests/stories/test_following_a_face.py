@@ -146,7 +146,7 @@ def test_following_a_face_from_arrival_to_departure():
     robot.live(0.5, standing_at(-10.0))
     assert robot.looks_at_deg() == pytest.approx(-10.0, abs=HeadAim.FOLLOW_THRESHOLD_DEG + 1.0)
 
-    # A phone shows a face, nearer, 30° away: it doesn't take the gaze.
+    # A phone shows a face, nearer, 30° away: it doesn't take the face_following.
     phone = standing_at(20.0, distance_m=0.5)
     robot.live(1.0, standing_at(-10.0), phone)
     assert robot.looks_at_deg() == pytest.approx(-10.0, abs=HeadAim.FOLLOW_THRESHOLD_DEG + 1.0)

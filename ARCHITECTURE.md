@@ -49,7 +49,7 @@ flowchart LR
         direction LR
         page["the app's page"]
         idle["IdleManager<br/>decision"]
-        gaze["FaceFollowingReflex<br/>decision/reflexes"]
+        face_following["FaceFollowingReflex<br/>decision/reflexes"]
         reflexes["reflexes<br/>decision/reflexes"]
         deliberation["deliberation<br/>decision/deliberation"]:::later
     end

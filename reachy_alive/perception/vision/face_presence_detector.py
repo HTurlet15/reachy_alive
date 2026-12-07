@@ -34,7 +34,7 @@ class FacePresenceDetector(Detector):
     FIND_SCORE = 0.6
     KEEP_SCORE = 0.35
     # How far from where the face in view is tracked a face can be and still
-    # be it. Tested on the robot: a phone held nearer no longer steals the gaze.
+    # be it. Tested on the robot: a phone held nearer no longer steals the attention.
     SAME_FACE_DEG = 20.0
     # Farther faces are ignored. Measured on the robot: beyond 2 m, the distance
     # read from the face's width is no longer reliable.
