@@ -6,7 +6,7 @@ import queue
 from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.decision.proposal import Proposal
-from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 
 logger = logging.getLogger(__name__)
@@ -19,18 +19,20 @@ class ActionSelector:
 
     A move plays to its end, then eases back to neutral. Only then is the
     next move chosen: a reflex wins over a move requested from the app's page,
-    which wins over where the gaze looks, which wins over an idle move; if
-    several requests arrived meanwhile, only the latest plays.
+    which wins over following a face, which wins over an idle move; if
+    several requests arrived meanwhile, only the latest plays. Following a
+    face is a reflex too, but a continuous one: it gets its own slot, below
+    the page, instead of a place among the ReflexManager's brief reflexes.
     When there is no move to play, the robot breathes; how long it has been
     breathing, with nobody holding its attention, is what tells IdleManager
     whether an idle move is due. No idle move plays while someone holds the
-    gaze's attention.
+    robot's attention.
     """
 
     def __init__(
         self,
         reflex_manager: ReflexManager,
-        gaze_manager: GazeManager,
+        face_following: FaceFollowingReflex,
         idle_manager: IdleManager,
         move_requests: queue.Queue,
         motion_generator: MotionGenerator,
@@ -39,7 +41,7 @@ class ActionSelector:
 
         Args:
             reflex_manager: Proposes what a reflex reacts with, if any.
-            gaze_manager: Proposes where to look when it changes, and tells
+            face_following: Proposes where to look when it changes, and tells
                 whether someone holds the robot's attention, and since when
                 nobody has.
             idle_manager: Proposes an idle move now and then.
@@ -48,7 +50,7 @@ class ActionSelector:
                 been breathing. The selector never plays a move itself.
         """
         self._reflex_manager = reflex_manager
-        self._gaze_manager = gaze_manager
+        self._face_following = face_following
         self._idle_manager = idle_manager
         self._move_requests = move_requests
         self._motion_generator = motion_generator
@@ -79,18 +81,18 @@ class ActionSelector:
             logger.info("Playing %s (requested)", proposal.move_to_start.name)
             return proposal
 
-        # 4. The gaze looks somewhere else.
-        proposal = self._gaze_manager.propose(now)
+        # 4. Following a face: the head looks somewhere else.
+        proposal = self._face_following.propose(now)
         if proposal is not None:
             return proposal
 
         # 5. Nobody holds the robot's attention, and it has been idle long enough
         # (breathing, and unattended): an idle move, otherwise None to breathe.
-        if self._gaze_manager.holds_attention(now):
+        if self._face_following.holds_attention(now):
             return None
         idle_for_s = min(
             self._motion_generator.breathing_for_s(now),
-            self._gaze_manager.unattended_for_s(now),
+            self._face_following.unattended_for_s(now),
         )
         return self._idle_manager.propose(idle_for_s)
 
