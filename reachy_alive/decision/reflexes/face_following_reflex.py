@@ -201,8 +201,7 @@ class FaceAttention:
         """
         if now - self._interest_renewed_at >= self.FACE_INTEREST_MAX_S:
             return False
-        face_in_view = self._vision.face_appeared_at() is not None
-        if face_in_view:
+        if self._vision.is_face_in_view():
             return True
         loss_confirmed_at = self._vision.face_loss_confirmed_at()
         if loss_confirmed_at is None:
