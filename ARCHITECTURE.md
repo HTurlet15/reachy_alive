@@ -260,7 +260,7 @@ test: `tests/stories/test_following_a_face.py`.
    the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
    held nearer doesn't take over.
 3. **`state/vision_facts.py`**: the detector writes `is_face_in_view()`,
-   `face_appeared_at()` and `last_face_track()`, the `FaceTrack`.
+   `last_face_appeared_at()` and `last_face_track()`, the `FaceTrack`.
 4. **`decision/reflexes/face_following_reflex.py`**, on the next tick, in the
    loop's thread: `FaceAttention` sees a new appearance, and the attention
    starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
@@ -282,7 +282,7 @@ When they leave, two waits follow one another, each in its layer:
 ```
 3.0 s  last image with the face        fact: last_face_seen_at() = 3.0
 3.2 s  first image without it          the detector starts counting
-4.2 s  unseen for DISAPPEAR_AFTER_S    fact: face_loss_confirmed_at() = 4.2 (perception: "I am sure")
+4.2 s  unseen for DISAPPEAR_AFTER_S    fact: last_face_loss_confirmed_at() = 4.2 (perception: "I am sure")
        + HOLD_AFTER_FACE_LOST_S (0)    the attention ends (decision: "I stop looking")
 ```
 

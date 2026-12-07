@@ -85,7 +85,7 @@ def test_a_face_that_stays_appears_since_it_was_first_seen():
     detector, facts = make_detector()
     show(detector, 10.0, 1.0, NEAR)
     assert facts.is_face_in_view()
-    assert facts.face_appeared_at() == 10.0
+    assert facts.last_face_appeared_at() == 10.0
     assert facts.last_face_track().position_world_m == in_world(NEAR)
 
 
@@ -103,8 +103,8 @@ def test_a_face_missed_briefly_stays_in_view():
     t = show(detector, t, 0.6)  # the detector misses it: a false negative
     show(detector, t, 0.4, NEAR_MOVED)
     assert facts.is_face_in_view()
-    assert facts.face_appeared_at() == 0.0
-    assert facts.face_loss_confirmed_at() is None
+    assert facts.last_face_appeared_at() == 0.0
+    assert facts.last_face_loss_confirmed_at() is None
 
 
 def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
@@ -120,7 +120,7 @@ def test_a_lost_face_is_confirmed_disappear_after_s_after_the_first_image_withou
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0)
-    assert facts.face_loss_confirmed_at() == pytest.approx(
+    assert facts.last_face_loss_confirmed_at() == pytest.approx(
         t + FacePresenceDetector.DISAPPEAR_AFTER_S, abs=FRAME_PERIOD_S
     )
 
@@ -147,8 +147,8 @@ def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
     less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.END_SCORE + 0.05)
     show(detector, t, 2.0, less_sure)
     assert facts.is_face_in_view()
-    assert facts.face_appeared_at() == 0.0
-    assert facts.face_loss_confirmed_at() is None
+    assert facts.last_face_appeared_at() == 0.0
+    assert facts.last_face_loss_confirmed_at() is None
 
 
 def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
@@ -181,17 +181,17 @@ def test_the_face_in_view_is_the_one_nearest_where_it_is_tracked():
     show(detector, t, 0.4, NEARER, NEAR_MOVED)
     assert facts.last_face_track().position_world_m != in_world(NEARER)
     assert facts.is_face_in_view()
-    assert facts.face_appeared_at() == 0.0
+    assert facts.last_face_appeared_at() == 0.0
 
 
 def test_a_face_in_view_seen_only_far_from_where_it_was_is_lost_then_the_other_found():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0, NEARER)  # someone else only
-    assert facts.face_loss_confirmed_at() == pytest.approx(  # the first face was lost
+    assert facts.last_face_loss_confirmed_at() == pytest.approx(  # the first face was lost
         t + FacePresenceDetector.DISAPPEAR_AFTER_S, abs=FRAME_PERIOD_S
     )
-    assert facts.face_appeared_at() > t  # found anew, as a new face
+    assert facts.last_face_appeared_at() > t  # found anew, as a new face
     assert facts.last_face_track().position_world_m == in_world(NEARER)
 
 
@@ -200,7 +200,7 @@ def test_images_taken_while_the_robot_moves_itself_are_ignored():
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0)  # the robot moves itself, the camera swings: no face in view
     assert facts.is_face_in_view()
-    assert facts.face_appeared_at() == 0.0
+    assert facts.last_face_appeared_at() == 0.0
 
 
 def test_a_face_still_there_after_a_move_is_not_lost_at_once():
@@ -210,8 +210,8 @@ def test_a_face_still_there_after_a_move_is_not_lost_at_once():
     t = show(detector, t, 0.2)  # the first image after the move misses the face
     show(detector, t, 0.4, NEAR)
     assert facts.is_face_in_view()
-    assert facts.face_appeared_at() == 0.0
-    assert facts.face_loss_confirmed_at() is None
+    assert facts.last_face_appeared_at() == 0.0
+    assert facts.last_face_loss_confirmed_at() is None
 
 
 def test_glimpses_on_either_side_of_a_move_do_not_add_up():
@@ -239,7 +239,7 @@ def test_a_forgotten_face_is_no_longer_in_view_but_did_not_leave():
 
     assert not facts.is_face_in_view()
     assert facts.last_face_track() is not None  # kept: where it was last seen
-    assert facts.face_loss_confirmed_at() is None  # nobody left: the robot stopped looking
+    assert facts.last_face_loss_confirmed_at() is None  # nobody left: the robot stopped looking
 
 
 def test_a_face_glimpsed_before_forgetting_must_be_seen_anew():

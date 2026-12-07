@@ -105,7 +105,7 @@ class FaceAttention:
     """
 
     # How long it keeps looking at the empty spot once the detector is sure
-    # the face is lost (face_loss_confirmed_at); the detector already waited
+    # the face is lost (last_face_loss_confirmed_at); the detector already waited
     # DISAPPEAR_AFTER_S for that. Tuned on the robot: 0, about 1.2 s after the
     # last sighting in all; longer leaves it staring where nobody is.
     HOLD_AFTER_FACE_LOST_S = 0.0
@@ -139,7 +139,7 @@ class FaceAttention:
             now: This tick's time.monotonic() reading.
         """
         face_in_view = self._vision.is_face_in_view()
-        appeared_at = self._vision.face_appeared_at()
+        appeared_at = self._vision.last_face_appeared_at()
         speaking_in_view = face_in_view and self._hearing.is_speaking()
 
         # 1. A new face: attention starts, even if it was on where a lost face had been.
@@ -202,7 +202,7 @@ class FaceAttention:
             return False
         if self._vision.is_face_in_view():
             return True
-        loss_confirmed_at = self._vision.face_loss_confirmed_at()
+        loss_confirmed_at = self._vision.last_face_loss_confirmed_at()
         if loss_confirmed_at is None:
             return False
         return now - loss_confirmed_at < self.HOLD_AFTER_FACE_LOST_S

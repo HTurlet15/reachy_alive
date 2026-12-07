@@ -52,9 +52,9 @@ class VisionFacts:
         """Start with no face seen."""
         self._lock = threading.Lock()
         self._face_in_view = False
-        self._face_appeared_at: float | None = None
+        self._last_face_appeared_at: float | None = None
         self._last_face_seen_at: float | None = None
-        self._face_loss_confirmed_at: float | None = None
+        self._last_face_loss_confirmed_at: float | None = None
         self._last_face_track: FaceTrack | None = None
 
     # Face presence. Written by FacePresenceDetector.
@@ -63,7 +63,7 @@ class VisionFacts:
         """Record that a face appeared at `at` (time.monotonic()), and its track."""
         with self._lock:
             self._face_in_view = True
-            self._face_appeared_at = at
+            self._last_face_appeared_at = at
             self._last_face_seen_at = face.perceived_at
             self._last_face_track = face
 
@@ -81,7 +81,7 @@ class VisionFacts:
         with self._lock:
             self._face_in_view = False
             self._last_face_seen_at = last_seen_at
-            self._face_loss_confirmed_at = at
+            self._last_face_loss_confirmed_at = at
 
     def record_face_out_of_view(self) -> None:
         """Record that no face is in view, none seen leaving: the sense stopped looking."""
@@ -93,13 +93,13 @@ class VisionFacts:
         with self._lock:
             return self._face_in_view
 
-    def face_appeared_at(self) -> float | None:
+    def last_face_appeared_at(self) -> float | None:
         """Return when the last face to appear appeared (time.monotonic()), or None if none yet.
 
         It stays once the face leaves: is_face_in_view() says whether it is still there.
         """
         with self._lock:
-            return self._face_appeared_at
+            return self._last_face_appeared_at
 
     def last_face_seen_at(self) -> float | None:
         """Return when a face was last seen (time.monotonic()), or None if none yet.
@@ -109,14 +109,14 @@ class VisionFacts:
         with self._lock:
             return self._last_face_seen_at
 
-    def face_loss_confirmed_at(self) -> float | None:
+    def last_face_loss_confirmed_at(self) -> float | None:
         """Return when the detector was last sure a face had left (time.monotonic()), or None.
 
         None until a face has left. At least DISAPPEAR_AFTER_S after the
         face was last seen.
         """
         with self._lock:
-            return self._face_loss_confirmed_at
+            return self._last_face_loss_confirmed_at
 
     def last_face_track(self) -> FaceTrack | None:
         """Return the track of the face last seen, or None if none yet.

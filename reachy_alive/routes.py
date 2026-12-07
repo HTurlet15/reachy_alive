@@ -161,7 +161,7 @@ def _pushed_for_s(touch: TouchFacts, side: str, now: float) -> float | None:
     """Return how long an antenna has been pushed, or None if it isn't."""
     if not touch.is_antenna_pushed(side):
         return None
-    return _seconds_since(touch.antenna_push_started_at(side), now)
+    return _seconds_since(touch.last_antenna_push_started_at(side), now)
 
 
 def _hearing_report(state: State, now: float) -> HearingReport:
@@ -174,12 +174,15 @@ def _hearing_report(state: State, now: float) -> HearingReport:
 def _vision_report(state: State, now: float) -> VisionReport:
     """Read the vision facts, as ages, and the distance of the face in view."""
     vision = state.vision
-    face = vision.last_face_track() if vision.is_face_in_view() else None
+    if not vision.is_face_in_view():
+        return VisionReport(
+            face_seen_for_s=None,
+            face_distance_m=None,
+            last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
+        )
     return VisionReport(
-        face_seen_for_s=(
-            _seconds_since(vision.face_appeared_at(), now) if vision.is_face_in_view() else None
-        ),
-        face_distance_m=None if face is None else face.distance_m,
+        face_seen_for_s=_seconds_since(vision.last_face_appeared_at(), now),
+        face_distance_m=vision.last_face_track().distance_m,
         last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
     )
 
