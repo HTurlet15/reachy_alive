@@ -4,99 +4,32 @@ An open-source Reachy Mini app that makes the robot feel alive: it breathes,
 plays idle moves, perceives, and will react.
 
 **Read first:** [ARCHITECTURE.md](./ARCHITECTURE.md) for how the code is
-organized, its rules, its code map and its roadmap;
+organized, its rules, its code map, its decisions, its internals and its
+roadmap;
 [reachy_alive/moves/README.md](./reachy_alive/moves/README.md) for the Move
 contract and how moves are written;
 [reachy_alive/perception/README.md](./reachy_alive/perception/README.md)
 for how senses, measurements and detectors fit, and how detectors are written;
 [CONVENTIONS.md](./CONVENTIONS.md) for how to name anything.
-This file only holds what those don't:
-what not to touch, the internals, the environment, and how to work with me.
+This file only holds what those don't: the current sprint, the
+environment, the hardware's limits, and how to work with me.
 
 ## Current sprint
 
-**C — interruptible body, released in v1.2.0.** Moves run tick by tick:
-the `MotionGenerator` cuts each one into a pose per tick, the
-`RobotController` sends every pose, and its `SoundPlayer` starts the sounds;
-nothing new shows on the robot. Next: D, reflexes, starting with gaze
-layered over breathing (once C/2, now D's first step). Sprint letters follow the order of the roadmap in
+**D — reflexes, in progress.** Face following first: the robot looks at a
+face and follows it while it holds its attention. Done: the face score
+(Pollen #1600), speech renewing the attention, and a maintainer review of
+the whole code (December 2026: four layers, `CONVENTIONS.md`). Next: robust
+tracking (coasting in `HeadAim`, crop, image/pose offset), then release
+v1.4.0. Sprint letters follow the order of the roadmap in
 ARCHITECTURE.md: A (v1), B (senses), C (interruptible body), D (reflexes),
 E (deliberation), F (arbitration).
 
-## Design decisions not to re-litigate
+## Decisions and internals
 
-- **The robot does not follow faces around.** Tracking a face is a mechanism,
-  not a behavior. It runs when a decision-maker asks for it. A robot that
-  tracks everyone by default reads as a security camera, not a creature.
-- **The robot faces a direction; everything plays toward it.** A
-  decision-maker proposes where to look (`LookAt`) in its `Proposal`, once,
-  like a move to start; the `MotionGenerator` keeps where the head points
-  (left or right, up or down) and where the body faces, and points every
-  pose by them, breathing, moves and the way back alike. A glance turns the
-  head alone; a large turn brings the body along at once, slower, so the
-  head leads. Looking somewhere is not a move: an annoyed reflex must not
-  end up complaining at the wall.
-- **Volume and microphone stay in Reachy Mini Control.** They are robot-wide
-  settings the daemon persists across apps; the app never changes them.
-- **One word: "move".** Code, routes and docs say "move", like the SDK; idle
-  code says "idle move".
-- **Folders are the four layers, named after their job; files say plainly
-  what they do.** `perception/`, `state/`, `decision/`, `control/`, and
-  `frames.py` below them (numbers only). No biology in folder, file or class
-  names: the nervous-system analogy shaped the design and lives in the
-  articles, not in the code (changed on 6 Dec 2026, after a maintainer
-  review: readers needed a glossary to find a file).
-  No `MixedMove` base class until a second mixed move.
-- **A new idle move interval applies from the next idle move**, not
-  immediately: the delay already drawn still runs.
-- **A fact enters the state only with a planned reaction that uses it.**
-  Raw signal (images, sound) never does: it stays inside its sense.
-- **Moves are registered by hand; detectors are found in their sense's
-  folder.** A move drives the robot, a detector only records facts.
-- **Habituation belongs to the reflexes, not the detectors.** A detector
-  says what happened; a reflex decides whether it's worth reacting to. It
-  moves out of `SuddenNoiseDetector` in sprint D.
-- **`SuddenNoiseDetector.START_THRESHOLD_DB` stays at 30 dB.** Checked on
-  recordings (quiet room, TV, speech; `spike/senses`, `spike/NOTES.md`): no
-  threshold separates a clap from a TV scene change or a first word.
-
-## Internals the docs don't cover
-
-- **Sound upload.** When the app runs on a laptop against the Wireless robot
-  (WebRTC backend), playing a local file uploads it over HTTP first, freezing
-  the move. On the robot itself, the local backend has no `upload_sound` and
-  reads files from disk. So the app makes every sound playable once, at
-  startup: `upload_sounds()` (`moves/robot_sounds.py`) returns a table from
-  each local path to what `play_sound()` takes, and the `SoundPlayer`
-  (`control/sound_player.py`) holds it. `play_sound()` returns only once the
-  sound has started (20 to 45 ms on the robot, 55 to 85 ms from a laptop,
-  #82): the `SoundPlayer` calls it from its own thread, never the loop. Moves never upload: they only list their `sound_cues`. The daemon
-  keeps uploads in `/tmp/reachy_mini_sounds/`, by file name alone, until it
-  restarts (its `routers/media.py`, SDK 1.13): no two moves may share a sound
-  file name (a test checks it). A failed upload stops the app at startup.
-- **Startup order.** The SDK starts the web server, then connects to the
-  robot, then calls `run()`, where the routes are registered. The app's page
-  is served before its routes exist, so it retries `GET /moves` (like
-  `untilReady` in Pollen's conversation app).
-- **Who writes the state.** Each fact has one writer:
-  - `RobotController`, in `state.robot`: when the last move ended (as a move ends),
-    `move_playing` (around each move, and while the robot
-    wakes up), `commanded_pose` (each pose it sends);
-  - each sense's facts, its detectors: bumps `BumpDetector`, antenna pushes
-    `AntennaPushDetector`, sudden noises `SuddenNoiseDetector`, faces
-    `FacePresenceDetector`;
-  - the routes only, in `state.settings`: the idle move interval, and the senses switched off.
-- **Hearing never stops recording.** Over WebRTC, the SDK's
-  `stop_recording()` does nothing (pollen-robotics/reachy_mini#1508), so
-  `HearingSense` starts recording at its first reading and never stops. A gap
-  of more than 0.5 s between readings means the page switched hearing off:
-  the sound queued meanwhile is dropped, or it would read as a sudden noise.
-- **Logging.** In SDK 1.11 to 1.13, only the daemon configures logging. `main.py`'s
-  `__main__` block calls `basicConfig` (no `force`) and sets the
-  `reachy_alive` logger to INFO; Reachy Mini Control never runs that block.
-  Don't override other libraries' logging config.
-- **Launcher logs.** Reachy Mini Control labels anything on stderr as ERROR,
-  including uv's "Using Python … environment" lines. Not an error.
+The decisions not to re-litigate, and the internals the other docs don't
+cover, are public: [ARCHITECTURE.md](./ARCHITECTURE.md), sections
+"Decisions" and "Internals". Read them before proposing a change.
 
 ## Environment
 
