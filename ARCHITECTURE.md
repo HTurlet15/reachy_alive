@@ -201,7 +201,9 @@ writes, so a constructor lists its dependencies.
 
 Orders never go there: a proposal is passed on and used once (see rule 4).
 
-## Two ticks through the loop
+## Through the loop
+
+Three stories, each followed file by file.
 
 ### Breathing, then an idle move
 
@@ -233,6 +235,48 @@ neutral, and the robot's idle time starts again from zero.
 - If several clicks arrive during one move, only the latest plays.
 - From there, it goes like an idle move: played, its end recorded, then
   breathing again.
+
+### Following a face, file by file
+
+Someone comes into view, 20° to the left. Seven stops, in the loop's order;
+`frames.py` does the geometry for three of them. The same story runs as a
+test: `tests/stories/test_following_a_face.py`.
+
+1. **`perception/vision/vision_sense.py`**, 5 times a second, in the
+   vision thread: the face finder (YuNet) finds the face in the image. The
+   sense gives `VisionMeasurements`: the face as a `FaceDetection`
+   (`nose_image_px`, `width_image_px`, `score`), the camera (`CameraInfo`),
+   and the head pose measured as the image was grabbed, all stamped with
+   `perceived_at`.
+2. **`perception/vision/face_presence_detector.py`**: the nose goes from the
+   image to the world (`frames.image_to_camera`, then `frames.camera_to_world`
+   with the measured head pose). Seen without a break for `APPEAR_AFTER_S`
+   (0.4 s), the face appears. Its `FaceFilter` smooths it into a `FaceTrack`
+   (`position_world_m`, `velocity_world_m_s`). Once a face is in view, only
+   the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
+   held nearer doesn't take over.
+3. **`state/vision_facts.py`**: the detector writes `face_appeared_at()` and
+   `main_face()`, the `FaceTrack`.
+4. **`decision/reflexes/face_following_reflex.py`**, on the next tick, in the
+   loop's thread: `FaceAttention` sees a new appearance, and the attention
+   starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
+   returns a `LookAt(yaw_world_rad, pitch_world_rad, duration_s)`. The
+   `FaceFollowingReflex` wraps it in a `Proposal`. On later ticks, it
+   proposes again only once the face moved more than `FOLLOW_THRESHOLD_DEG`.
+5. **`decision/action_selector.py`**: no move playing, no reflex, no page
+   request: it chooses the proposal.
+6. **`control/motion_generator.py`**: the `LookAt` goes to the
+   `HeadTrajectory`, which turns toward it smoothly (`control/turn.py`).
+   Each tick, the head pose is the breathing offset turned toward where the
+   head looks (`frames.head_pose_world`); past the body's dead zone, the
+   `BodyTrajectory` follows. The result is a `RobotCommand`.
+7. **`control/robot_controller.py`**: it sends the command, and records the
+   `CommandedPose` in `state.robot`.
+
+When they leave, the detector waits `DISAPPEAR_AFTER_S` (1 s) to be sure,
+then records when the face was last seen (`last_face_seen_at()`).
+`FaceAttention` holds `FACE_HOLD_S` (1 s) longer, then the attention ends:
+`HeadAim` sends the head back over the body, level.
 
 ### What never happens
 
