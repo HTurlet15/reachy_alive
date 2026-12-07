@@ -4,7 +4,6 @@ from abc import ABC, abstractmethod
 
 from reachy_mini import ReachyMini
 
-from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.settings import Settings
 
 
@@ -28,16 +27,14 @@ class Sense(ABC):
     # Time between two readings. 0: as fast as the sensor gives data.
     PERIOD_S = 0.0
 
-    def __init__(self, reachy_mini: ReachyMini, robot: RobotState, settings: Settings) -> None:
+    def __init__(self, reachy_mini: ReachyMini, settings: Settings) -> None:
         """Keep what the sense reads from.
 
         Args:
             reachy_mini: Connected robot instance, only read.
-            robot: Where the sense learns whether the robot is moving itself.
             settings: Where the sense learns whether the page switched it off.
         """
         self._reachy_mini = reachy_mini
-        self._robot = robot
         self._settings = settings
 
     def is_available(self) -> bool:

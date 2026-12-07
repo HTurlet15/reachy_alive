@@ -15,8 +15,10 @@ logger = logging.getLogger(__name__)
 class AntennaPushDetector(Detector):
     """Spots when someone pushes an antenna away from where it was sent.
 
-    For each antenna, an ExpectedRange measures how far it stands outside
-    where the motor's lag allows it to be, and a SchmittTrigger turns that
+    Where each antenna was sent comes from the robot's state: the last pose
+    RobotController sent, with when it was sent. For each antenna, an
+    ExpectedRange measures how far it stands outside where the motor's lag
+    allows it to be, and a SchmittTrigger turns that
     gap into a push. While the robot moves itself, every push is forgotten,
     and so is the push of an antenna switched off from the page.
     """
@@ -53,20 +55,19 @@ class AntennaPushDetector(Detector):
 
     def _detect(self, measurements: TouchMeasurements) -> None:
         """Follow both antennas through one reading, and record whether each is pushed."""
-        for side, enabled, target_rad, measured_rad in zip(
-            ANTENNA_SIDES,
-            measurements.antennas_enabled,
-            measurements.targets_rad,
-            measurements.measured_rad,
-            strict=True,
+        commanded_pose = self._robot.last_commanded_pose()
+        if commanded_pose is None:
+            return  # nothing sent yet: where the antennas should be is unknown
+        for side, commanded_rad, measured_rad in zip(
+            ANTENNA_SIDES, commanded_pose.antennas, measurements.measured_rad, strict=True
         ):
-            if not enabled:
+            if measured_rad is None:
                 self._forget(side)  # switched off from the page: nothing to judge
                 continue
             expected_range = self._expected_ranges[side]
             push_trigger = self._push_triggers[side]
 
-            expected_range.remember_target(measurements.perceived_at, target_rad)
+            expected_range.remember_target(commanded_pose.at, float(commanded_rad))
             gap_deg = expected_range.gap_outside_deg(measurements.perceived_at, measured_rad)
             push_starts = push_trigger.would_turn_on(gap_deg)
             push_trigger.update(measurements.perceived_at, gap_deg)
@@ -104,16 +105,21 @@ class ExpectedRange:
         # position_rad): when each was sent, and where it sent the antenna.
         self._sent_targets: deque[tuple[float, float]] = deque()
 
-    def remember_target(self, t: float, target_rad: float) -> None:
-        """Remember where the antenna was sent at t, and forget the targets too old to matter.
+    def remember_target(self, sent_at: float, target_rad: float) -> None:
+        """Remember where the antenna was sent at sent_at, and forget the targets too old to matter.
+
+        A target already remembered, read again before the next one was sent,
+        is remembered once.
 
         Args:
-            t: When it was sent, in seconds, on a monotonic clock.
+            sent_at: When it was sent, in seconds, on a monotonic clock.
             target_rad: Where it was sent.
         """
-        self._sent_targets.append((t, target_rad))
+        if self._sent_targets and self._sent_targets[-1][0] == sent_at:
+            return
+        self._sent_targets.append((sent_at, target_rad))
         oldest_sent_at, _ = self._sent_targets[0]
-        while oldest_sent_at < t - self._max_delay_s:
+        while oldest_sent_at < sent_at - self._max_delay_s:
             self._sent_targets.popleft()
             oldest_sent_at, _ = self._sent_targets[0]
 

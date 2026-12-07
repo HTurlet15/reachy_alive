@@ -14,7 +14,7 @@ def make_sense(imu: dict | None) -> tuple[InertialSense, State]:
     reachy_mini = MagicMock()
     reachy_mini.imu = imu
     state = State()
-    return InertialSense(reachy_mini, state.robot, state.settings), state
+    return InertialSense(reachy_mini, state.settings), state
 
 
 def test_the_measurements_hold_the_reading_and_its_time():

@@ -10,16 +10,12 @@ ANTENNA_SIDES = ("right", "left")
 
 @dataclass(frozen=True)
 class TouchMeasurements(Measurements):
-    """Where the antennas were sent, and where they are: what every touch detector reads.
+    """Where the antennas are: what every touch detector reads.
 
     Attributes:
-        targets_rad: Where RobotController last sent each antenna, in
-            ANTENNA_SIDES order, in radians.
-        measured_rad: Where each antenna is, measured, in the same order.
-        antennas_enabled: Whether each antenna is felt, in the same order:
-            the page can switch one off, such as a faulty one.
+        measured_rad: Where each antenna is, in ANTENNA_SIDES order, in
+            radians; None for an antenna switched off from the page, which
+            isn't read.
     """
 
-    targets_rad: tuple[float, float]
-    measured_rad: tuple[float, float]
-    antennas_enabled: tuple[bool, bool]
+    measured_rad: tuple[float | None, float | None]

@@ -51,7 +51,7 @@ def make_sense(chunks: list, sample_rate_hz: int = SAMPLE_RATE_HZ, voice_model=N
     reachy_mini.media.get_audio_sample.side_effect = chunks + [None] * 100
     state = State()
     sense = HearingSense(
-        reachy_mini, state.robot, state.settings, voice_model=voice_model or FakeVoiceModel()
+        reachy_mini, state.settings, voice_model=voice_model or FakeVoiceModel()
     )
     return sense, state, reachy_mini
 
@@ -165,7 +165,7 @@ def test_silero_is_the_voice_model_by_default():
     reachy_mini = MagicMock()
     reachy_mini.media.get_input_audio_samplerate.return_value = SAMPLE_RATE_HZ
     reachy_mini.media.get_audio_sample.side_effect = [sound(QUIET, 0.1)] + [None] * 100
-    sense = HearingSense(reachy_mini, State().robot, State().settings)
+    sense = HearingSense(reachy_mini, State().settings)
 
     measurements = measurements_from(sense, 5)
 

@@ -97,7 +97,7 @@ class ScriptedSense(Sense):
     NAME = "scripted"
 
     def __init__(self, measurements: list, stop_event: threading.Event) -> None:
-        super().__init__(MagicMock(), State().robot, State().settings)
+        super().__init__(MagicMock(), State().settings)
         self._measurements = list(measurements)
         self._stop_event = stop_event
         self.readings = 0
@@ -190,7 +190,7 @@ class StandInSense(Sense):
     """A sense with or without its sensor, as the test says. Never read."""
 
     def __init__(self, name: str, available: bool, parts: tuple[str, ...] = ()) -> None:
-        super().__init__(MagicMock(), State().robot, State().settings)
+        super().__init__(MagicMock(), State().settings)
         self.NAME = name
         self.PARTS = parts
         self._available = available
@@ -246,7 +246,7 @@ class EndlessSense(Sense):
     PERIOD_S = 0.01
 
     def __init__(self, state: State) -> None:
-        super().__init__(MagicMock(), state.robot, state.settings)
+        super().__init__(MagicMock(), state.settings)
 
     def _measure(self, perceived_at: float):
         return "measurements"

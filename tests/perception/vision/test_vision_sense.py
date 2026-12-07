@@ -118,7 +118,7 @@ def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
     )
     state = State()
     face_finder = FakeFaceFinder(list(faces))
-    return VisionSense(reachy_mini, state.robot, state.settings, face_finder), state, face_finder
+    return VisionSense(reachy_mini, state.settings, face_finder), state, face_finder
 
 
 def test_the_measurements_are_timed_by_the_reading():

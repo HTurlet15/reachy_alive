@@ -41,26 +41,26 @@ class SenseManager:
 
         Args:
             reachy_mini: Connected robot instance, only read.
-            state: Each sense reads the robot's state and the settings; each
-                detector writes its sense's facts.
+            state: Each sense reads the settings; each detector reads the
+                robot's state and writes its sense's facts.
         """
         robot, settings = state.robot, state.settings
         # Each sense with its detectors, found in the sense's folder.
         self._senses = [
             (
-                VisionSense(reachy_mini, robot, settings),
+                VisionSense(reachy_mini, settings),
                 self.find_detectors(vision, state.vision, robot),
             ),
             (
-                InertialSense(reachy_mini, robot, settings),
+                InertialSense(reachy_mini, settings),
                 self.find_detectors(inertial, state.inertial, robot),
             ),
             (
-                TouchSense(reachy_mini, robot, settings),
+                TouchSense(reachy_mini, settings),
                 self.find_detectors(touch, state.touch, robot),
             ),
             (
-                HearingSense(reachy_mini, robot, settings),
+                HearingSense(reachy_mini, settings),
                 self.find_detectors(hearing, state.hearing, robot),
             ),
         ]

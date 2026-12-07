@@ -12,6 +12,9 @@ import itertools
 import math
 from pathlib import Path
 
+import numpy as np
+
+from reachy_alive.control.commands import CommandedPose
 from reachy_alive.perception.touch.antenna_push_detector import (
     AntennaPushDetector,
     ExpectedRange,
@@ -35,26 +38,23 @@ def breathing_sway_rad(t: float) -> float:
     return math.radians(15.0) * math.sin(2 * math.pi * 0.25 * t)
 
 
-def hand_to_left_antenna(detector: AntennaPushDetector, sample) -> None:
-    """Hand one sample to the detector, on the left antenna; the right one stays on its target."""
+def hand_to_left_antenna(detector: AntennaPushDetector, robot: FakeRobot, sample) -> None:
+    """Hand one sample to the detector, on the left antenna; the right one stays on its target.
+
+    The target is the pose the robot sent at t, as RobotController records it.
+    """
     t, target_rad, present_rad = sample
-    detector.update(
-        TouchMeasurements(
-            perceived_at=t,
-            targets_rad=(0.0, target_rad),
-            measured_rad=(0.0, present_rad),
-            antennas_enabled=(True, True),
-        )
-    )
+    robot.commanded_pose = CommandedPose(at=t, head=np.eye(4), antennas=np.array([0.0, target_rad]))
+    detector.update(TouchMeasurements(perceived_at=t, measured_rad=(0.0, present_rad)))
 
 
 def push_starts(samples, detector_class=AntennaPushDetector) -> list[float]:
     """Hand samples to a fresh detector, on the left antenna; return when each push started."""
-    facts = TouchFacts()
-    detector = detector_class(facts, STILL_ROBOT)
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = detector_class(facts, robot)
     starts = []
     for sample in samples:
-        hand_to_left_antenna(detector, sample)
+        hand_to_left_antenna(detector, robot, sample)
         pushed_since = facts.antenna_pushed_since("left")
         if pushed_since is not None and pushed_since not in starts:
             starts.append(pushed_since)
@@ -147,16 +147,16 @@ def test_moving_the_antenna_away_starts_a_push():
 
 def test_a_push_lasts_until_the_gap_falls_under_the_release_threshold():
     # With the class's thresholds: a push starts at 5° and ends under 3°.
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, STILL_ROBOT)
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = AntennaPushDetector(facts, robot)
     for t in times_at_50_hz(1.0):
-        hand_to_left_antenna(detector, (t, 0.0, 0.0))
+        hand_to_left_antenna(detector, robot, (t, 0.0, 0.0))
 
-    hand_to_left_antenna(detector, (1.00, 0.0, math.radians(6.0)))
+    hand_to_left_antenna(detector, robot, (1.00, 0.0, math.radians(6.0)))
     assert facts.antenna_pushed_since("left") == 1.00  # reaches 5°: starts
-    hand_to_left_antenna(detector, (1.02, 0.0, math.radians(4.0)))
+    hand_to_left_antenna(detector, robot, (1.02, 0.0, math.radians(4.0)))
     assert facts.antenna_pushed_since("left") == 1.00  # between 3° and 5°: goes on
-    hand_to_left_antenna(detector, (1.04, 0.0, math.radians(2.0)))
+    hand_to_left_antenna(detector, robot, (1.04, 0.0, math.radians(2.0)))
     assert facts.antenna_pushed_since("left") is None  # under 3°: ends
 
 
@@ -208,61 +208,78 @@ def test_the_left_antenna_is_not_pushed_in_the_app_despite_frozen_measurements()
 NEUTRAL_RAD = (-0.17, 0.17)  # (right, left)
 
 
-def follow(detector: AntennaPushDetector, start_s: float, duration_s: float, measured_rad,
-           antennas_enabled=(True, True)) -> float:
-    """Hand measurements every 20 ms, antennas sent to NEUTRAL_RAD; return the time after."""
+def follow(detector: AntennaPushDetector, robot: FakeRobot, start_s: float, duration_s: float,
+           measured_rad, antennas_on=(True, True)) -> float:
+    """Hand measurements every 20 ms, antennas sent to NEUTRAL_RAD; return the time after.
+
+    An antenna switched off isn't read: its measurement is None.
+    """
     t = start_s
     while t < start_s + duration_s - 1e-9:
-        detector.update(
-            TouchMeasurements(t, NEUTRAL_RAD, measured_rad, antennas_enabled)
+        robot.commanded_pose = CommandedPose(at=t, head=np.eye(4), antennas=np.array(NEUTRAL_RAD))
+        read_rad = tuple(
+            rad if on else None for rad, on in zip(measured_rad, antennas_on, strict=True)
         )
+        detector.update(TouchMeasurements(perceived_at=t, measured_rad=read_rad))
         t = round(t + 0.02, 6)
     return t
 
 
 def test_a_push_is_recorded_on_the_antenna_moved_away():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, STILL_ROBOT)
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD)
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = AntennaPushDetector(facts, robot)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD)
 
-    follow(detector, t, 0.02, (NEUTRAL_RAD[0], NEUTRAL_RAD[1] + math.radians(10.0)))
+    follow(detector, robot, t, 0.02, (NEUTRAL_RAD[0], NEUTRAL_RAD[1] + math.radians(10.0)))
 
     assert facts.antenna_pushed_since("left") == t
     assert facts.antenna_pushed_since("right") is None
 
 
 def test_a_released_antenna_is_no_longer_pushed():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, STILL_ROBOT)
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD)
-    t = follow(detector, t, 0.2, (NEUTRAL_RAD[0] + math.radians(10.0), NEUTRAL_RAD[1]))
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = AntennaPushDetector(facts, robot)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD)
+    t = follow(detector, robot, t, 0.2, (NEUTRAL_RAD[0] + math.radians(10.0), NEUTRAL_RAD[1]))
 
-    follow(detector, t, 0.02, NEUTRAL_RAD)
+    follow(detector, robot, t, 0.02, NEUTRAL_RAD)
 
     assert facts.antenna_pushed_since("right") is None
 
 
 def test_nothing_is_pushed_while_the_robot_moves_itself():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, FakeRobot(moving_during=((0.5, 1.0),)))
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD)
+    facts, robot = TouchFacts(), FakeRobot(moving_during=((0.5, 1.0),))
+    detector = AntennaPushDetector(facts, robot)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD)
     far_away = (NEUTRAL_RAD[0] + math.radians(30.0), NEUTRAL_RAD[1] + math.radians(30.0))
 
-    follow(detector, t, 0.5, far_away)  # the robot moves itself
+    follow(detector, robot, t, 0.5, far_away)  # the robot moves itself
 
     assert facts.antenna_pushed_since("right") is None
     assert facts.antenna_pushed_since("left") is None
 
 
 def test_a_push_is_forgotten_once_the_robot_moves_itself():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, FakeRobot(moving_during=((0.7, 0.72),)))
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD)
+    facts, robot = TouchFacts(), FakeRobot(moving_during=((0.7, 0.72),))
+    detector = AntennaPushDetector(facts, robot)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD)
     pushed = (NEUTRAL_RAD[0], NEUTRAL_RAD[1] + math.radians(10.0))
-    t = follow(detector, t, 0.2, pushed)
+    t = follow(detector, robot, t, 0.2, pushed)
 
-    follow(detector, t, 0.02, pushed)  # the robot moves itself
+    follow(detector, robot, t, 0.02, pushed)  # the robot moves itself
 
+    assert facts.antenna_pushed_since("left") is None
+
+
+def test_nothing_is_judged_before_a_pose_was_sent():
+    facts = TouchFacts()
+    detector = AntennaPushDetector(facts, FakeRobot())  # nothing sent yet
+    far_away = (NEUTRAL_RAD[0] + math.radians(30.0), NEUTRAL_RAD[1] + math.radians(30.0))
+
+    for t in times_at_50_hz(1.0):
+        detector.update(TouchMeasurements(perceived_at=t, measured_rad=far_away))
+
+    assert facts.antenna_pushed_since("right") is None
     assert facts.antenna_pushed_since("left") is None
 
 
@@ -283,39 +300,39 @@ RIGHT_OFF = (False, True)  # (right, left)
 
 
 def test_an_antenna_switched_off_is_never_pushed_and_the_other_still_is():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, STILL_ROBOT)
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD, antennas_enabled=RIGHT_OFF)
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = AntennaPushDetector(facts, robot)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD, antennas_on=RIGHT_OFF)
     both_far = (NEUTRAL_RAD[0] + math.radians(30.0), NEUTRAL_RAD[1] + math.radians(10.0))
 
-    follow(detector, t, 0.2, both_far, antennas_enabled=RIGHT_OFF)
+    follow(detector, robot, t, 0.2, both_far, antennas_on=RIGHT_OFF)
 
     assert facts.antenna_pushed_since("right") is None
     assert facts.antenna_pushed_since("left") == t
 
 
 def test_a_push_is_forgotten_once_its_antenna_is_switched_off():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, STILL_ROBOT)
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD)
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = AntennaPushDetector(facts, robot)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD)
     right_pushed = (NEUTRAL_RAD[0] + math.radians(10.0), NEUTRAL_RAD[1])
-    t = follow(detector, t, 0.2, right_pushed)
+    t = follow(detector, robot, t, 0.2, right_pushed)
 
-    follow(detector, t, 0.02, right_pushed, antennas_enabled=RIGHT_OFF)
+    follow(detector, robot, t, 0.02, right_pushed, antennas_on=RIGHT_OFF)
 
     assert facts.antenna_pushed_since("right") is None
 
 
 def test_an_antenna_switched_back_on_is_judged_afresh():
-    facts = TouchFacts()
-    detector = AntennaPushDetector(facts, STILL_ROBOT)
+    facts, robot = TouchFacts(), FakeRobot()
+    detector = AntennaPushDetector(facts, robot)
     right_pushed = (NEUTRAL_RAD[0] + math.radians(10.0), NEUTRAL_RAD[1])
-    t = follow(detector, 0.0, 0.5, NEUTRAL_RAD)
-    t = follow(detector, t, 0.2, right_pushed)
-    t = follow(detector, t, 1.0, right_pushed, antennas_enabled=RIGHT_OFF)
+    t = follow(detector, robot, 0.0, 0.5, NEUTRAL_RAD)
+    t = follow(detector, robot, t, 0.2, right_pushed)
+    t = follow(detector, robot, t, 1.0, right_pushed, antennas_on=RIGHT_OFF)
     switched_back_on_at = t
 
-    follow(detector, t, 0.2, right_pushed)
+    follow(detector, robot, t, 0.2, right_pushed)
 
     # Still held away, so pushed again, but dated after it was switched back on.
     assert facts.antenna_pushed_since("right") > switched_back_on_at

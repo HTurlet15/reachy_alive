@@ -13,7 +13,7 @@ class MinimalSense(Sense):
     """A sense that writes only what it must: _measure."""
 
     def __init__(self, state: State, gives_nothing: bool = False) -> None:
-        super().__init__(MagicMock(), state.robot, state.settings)
+        super().__init__(MagicMock(), state.settings)
         self.gives_nothing = gives_nothing
 
     def _measure(self, perceived_at: float) -> Measurements | None:
@@ -44,4 +44,4 @@ def test_a_sense_without_perceive_cannot_be_built():
         pass
 
     with pytest.raises(TypeError):
-        ForgetfulSense(MagicMock(), State().robot, State().settings)
+        ForgetfulSense(MagicMock(), State().settings)

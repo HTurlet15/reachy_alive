@@ -12,7 +12,6 @@ from reachy_alive.perception.vision.vision_measurements import (
     Face2D,
     VisionMeasurements,
 )
-from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.settings import Settings
 
 
@@ -30,7 +29,6 @@ class VisionSense(Sense):
     def __init__(
         self,
         reachy_mini: ReachyMini,
-        robot: RobotState,
         settings: Settings,
         face_finder: ScoredFaceDetector | None = None,
     ) -> None:
@@ -38,14 +36,13 @@ class VisionSense(Sense):
 
         Args:
             reachy_mini: Connected robot instance, only read.
-            robot: Where the sense learns whether the robot is moving itself.
             settings: Where the sense learns whether the page switched it off.
             face_finder: Finds the faces in one image: the SDK's YuNet model,
                 keeping each face's score, by default; a stand-in in tests.
                 Not one of our detectors: it has no memory, no threshold of
                 ours, and records no fact.
         """
-        super().__init__(reachy_mini, robot, settings)
+        super().__init__(reachy_mini, settings)
         self._face_finder = face_finder or ScoredFaceDetector(score_threshold=self.MIN_FACE_SCORE)
 
     def is_available(self) -> bool:
