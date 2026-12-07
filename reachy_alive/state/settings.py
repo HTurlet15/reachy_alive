@@ -42,7 +42,8 @@ class Settings:
         """Return whether a sense should run: every sense does until the page switches it off.
 
         Args:
-            name: The sense's NAME, such as "touch".
+            name: A name from Sense.names(): a sense, such as "vision", or
+                one of its parts, such as "touch.right".
         """
         with self._lock:
             return name not in self._disabled_senses
@@ -51,7 +52,8 @@ class Settings:
         """Switch a sense on or off.
 
         Args:
-            name: The sense's NAME, such as "touch".
+            name: A name from Sense.names(): a sense, such as "vision", or
+                one of its parts, such as "touch.right".
             enabled: False to switch it off, True to switch it back on.
         """
         with self._lock:

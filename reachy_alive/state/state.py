@@ -13,8 +13,8 @@ class State:
 
     main.py builds it and hands each component only the parts it reads or
     writes. It holds facts, never orders: a module that wants something done
-    hands over a command instead (see reachy_alive.control.commands). Each
-    part has its own lock.
+    proposes it (a Proposal), and the ActionSelector chooses. Each part has
+    its own lock.
 
     Attributes:
         vision: What the robot sees. Written by the vision detectors.

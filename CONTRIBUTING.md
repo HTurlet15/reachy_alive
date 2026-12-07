@@ -10,8 +10,9 @@ A companion starts with a body that feels alive, so that's where we
 begin. An **idle move** is something you do without noticing: a yawn, a stretch,
 a sneeze, a hiccup. Nobody decides to hiccup. These moves come on their
 own, at random, and that's exactly what makes a creature look alive
-rather than programmed. In the code, they live in `decision/`,
-next to the reflexes: the part that runs without thinking.
+rather than programmed. In the code, they live in `moves/`; the
+`IdleManager`, which picks one now and then, lives in `decision/`, next to
+the reflexes: the part that runs without thinking.
 
 So a good idle move is:
 

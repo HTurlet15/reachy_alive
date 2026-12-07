@@ -1,4 +1,4 @@
-"""The inertial sense: what the inertial unit feels, 50 times a second."""
+"""The inertial sense: what the inertial unit feels, read 100 times a second."""
 
 import logging
 
