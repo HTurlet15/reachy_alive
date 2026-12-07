@@ -1,0 +1,167 @@
+"""A story test: someone comes, walks, is joined by a phone, and leaves.
+
+The real parts, wired as main.py wires them, minus the robot: the face
+presence detector reads images seen from where the head was sent, the
+face-following reflex proposes, the ActionSelector chooses, the
+MotionGenerator turns the head. Read top to bottom, it is the walkthrough
+"Following a face" of ARCHITECTURE.md, run.
+"""
+
+import math
+import queue
+
+import numpy as np
+import pytest
+
+from reachy_alive.control.commands import CommandedPose
+from reachy_alive.control.motion_generator import MotionGenerator
+from reachy_alive.decision.action_selector import ActionSelector
+from reachy_alive.decision.reflexes.face_following_reflex import (
+    FaceAttention,
+    FaceFollowingReflex,
+    HeadAim,
+)
+from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
+from reachy_alive.frames import T_HEAD_CAMERA
+from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
+from reachy_alive.perception.vision.vision_measurements import (
+    CameraInfo,
+    FaceDetection,
+    VisionMeasurements,
+)
+from reachy_alive.state.state import State
+
+TICK_S = 0.02
+IMAGE_EVERY_TICKS = 10  # 5 images per second, as the vision sense
+CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
+
+
+def standing_at(yaw_deg: float, distance_m: float = 1.2) -> tuple[float, float, float]:
+    """Where a person's nose is in the world: yaw_deg left of the robot's front, at head height."""
+    yaw_rad = math.radians(yaw_deg)
+    return (distance_m * math.cos(yaw_rad), distance_m * math.sin(yaw_rad), 0.0)
+
+
+def seen_from(head_pose: np.ndarray, nose_world_m) -> FaceDetection | None:
+    """How the camera sees a nose from this head pose, as the face finder reports it.
+
+    None if the nose is behind the camera.
+    """
+    T_camera_world = np.linalg.inv(head_pose @ T_HEAD_CAMERA)
+    x_m, y_m, z_m = (T_camera_world @ np.append(nose_world_m, 1.0))[:3]
+    if z_m <= 0.0:
+        return None
+    return FaceDetection(
+        nose_image_px=(
+            CAMERA.focal_px * x_m / z_m + CAMERA.width_px / 2,
+            CAMERA.focal_px * y_m / z_m + CAMERA.height_px / 2,
+        ),
+        width_image_px=CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / z_m,
+        score=0.9,
+    )
+
+
+def yaw_deg_of(head_pose: np.ndarray) -> float:
+    """Where a head pose looks, left of the robot's front, in degrees."""
+    return math.degrees(math.atan2(head_pose[1, 0], head_pose[0, 0]))
+
+
+class Robot:
+    """The app's decision and control parts, and a camera that sees what the script says."""
+
+    def __init__(self) -> None:
+        self.state = State()
+        self.detector = FacePresenceDetector(self.state.vision, self.state.robot)
+        self.generator = MotionGenerator()
+        self.selector = ActionSelector(
+            ReflexManager([]),
+            FaceFollowingReflex(self.state.vision, self.state.hearing, self.state.robot),
+            NoIdleMoves(),
+            queue.Queue(),
+            self.generator,
+        )
+        self.now = 0.0
+        self.head_pose = np.eye(4)
+        self._ticks = 0
+
+    def live(self, duration_s: float, *noses_world_m) -> None:
+        """Run the loop for duration_s, with these people in front of the robot."""
+        end = self.now + duration_s
+        while self.now < end - 1e-9:
+            if self._ticks % IMAGE_EVERY_TICKS == 0:
+                self._see(noses_world_m)
+            command = self.generator.tick(self.now, self.selector.choose(self.now))
+            self.head_pose = command.head
+            self.state.robot.record_commanded_pose(
+                CommandedPose(
+                    at=self.now,
+                    head=command.head,
+                    antennas=command.antennas,
+                    body_yaw=command.body_yaw,
+                )
+            )
+            self._ticks += 1
+            self.now = round(self.now + TICK_S, 6)
+
+    def _see(self, noses_world_m) -> None:
+        """Hand the detector one image, the head measured where it was sent."""
+        faces = [seen_from(self.head_pose, nose) for nose in noses_world_m]
+        faces = [face for face in faces if face is not None]
+        self.detector.update(
+            VisionMeasurements(
+                perceived_at=self.now,
+                camera=CAMERA,
+                measured_head_pose=self.head_pose,
+                faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
+            )
+        )
+
+    def looks_at_deg(self) -> float:
+        return yaw_deg_of(self.head_pose)
+
+
+class NoIdleMoves:
+    """No idle move in this story: only the face counts."""
+
+    def propose(self, idle_for_s):
+        return None
+
+
+def test_following_a_face_from_arrival_to_departure():
+    robot = Robot()
+
+    # Nobody: the robot breathes, looking ahead.
+    robot.live(1.0)
+    assert robot.looks_at_deg() == pytest.approx(0.0, abs=1.0)
+
+    # Someone comes, 20° to the left: seen for 0.4 s, the face appears; the head turns in 1 s.
+    person = standing_at(20.0)
+    robot.live(2.0, person)
+    assert robot.state.vision.face_appeared_at() is not None
+    assert robot.looks_at_deg() == pytest.approx(20.0, abs=2.0)
+
+    # They walk to 10° right, in 1.6 s: the head follows.
+    for yaw_deg in np.linspace(20.0, -10.0, 16):
+        robot.live(0.1, standing_at(yaw_deg))
+    robot.live(0.5, standing_at(-10.0))
+    assert robot.looks_at_deg() == pytest.approx(-10.0, abs=HeadAim.FOLLOW_THRESHOLD_DEG + 1.0)
+
+    # A phone shows a face, nearer, 30° away: it doesn't take the gaze.
+    phone = standing_at(20.0, distance_m=0.5)
+    robot.live(1.0, standing_at(-10.0), phone)
+    assert robot.looks_at_deg() == pytest.approx(-10.0, abs=HeadAim.FOLLOW_THRESHOLD_DEG + 1.0)
+
+    # They leave, well before FACE_INTEREST_MAX_S: the face is lost, held a
+    # moment, then the head comes back over the body, in TURN_DURATION_S.
+    back_within_s = (
+        FacePresenceDetector.DISAPPEAR_AFTER_S
+        + FaceAttention.FACE_HOLD_S
+        + HeadAim.TURN_DURATION_S
+        + 0.2
+    )
+    interest_ends_at = robot.state.vision.face_appeared_at() + FaceAttention.FACE_INTEREST_MAX_S
+    assert robot.now + back_within_s < interest_ends_at  # the leaving lets go, not the cap
+    robot.live(back_within_s)
+    assert robot.state.vision.face_appeared_at() is None
+    body_yaw_deg = math.degrees(robot.state.robot.last_commanded_pose().body_yaw or 0.0)
+    assert robot.looks_at_deg() == pytest.approx(body_yaw_deg, abs=1.0)
