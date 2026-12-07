@@ -90,13 +90,13 @@ def expected_range_sent_to_0_rad_from_0_to_1_s() -> ExpectedRange:
     """Return a range whose antenna was sent to 0 rad, from 0 to 1 s."""
     expected_range = ExpectedRange(min_delay_s=0.05, max_delay_s=0.25)
     for t in times_at_50_hz(1.0):
-        expected_range.remember_target(t, 0.0)
+        expected_range.remember_commanded(t, 0.0)
     return expected_range
 
 
 def test_nothing_is_outside_the_range_before_a_target_was_sent_long_enough_ago():
     expected_range = ExpectedRange(min_delay_s=0.05, max_delay_s=0.25)
-    expected_range.remember_target(0.0, 0.0)
+    expected_range.remember_commanded(0.0, 0.0)
 
     assert expected_range.gap_outside_deg(0.0, math.radians(30.0)) == 0.0
 

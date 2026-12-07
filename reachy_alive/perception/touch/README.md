@@ -22,8 +22,8 @@ Details in [`touch_measurements.py`](touch_measurements.py).
 ## Watch out for
 
 - **The antennas never stop.** They sway with the breathing, and the motor
-  runs behind its target: about 80 ms on the left, 110 ms on the right.
-  Compare the measure to the targets sent a moment ago, not to the latest
+  runs behind the position commanded: about 80 ms on the left, 110 ms on the right.
+  Compare the measure to the positions commanded a moment ago, not to the latest
   one.
 - **Antennas differ from robot to robot.** Some sway in jerks, as far as a
   push. The page can switch one off: forget an antenna while its
