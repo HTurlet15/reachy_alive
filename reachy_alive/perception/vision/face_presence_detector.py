@@ -103,7 +103,7 @@ class FacePresenceDetector(Detector):
         nose_world_m = camera_to_world(nose_camera_m, measurements.measured_head_pose)
         return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
-    def _while_robot_moves(self, measurements: VisionMeasurements) -> None:
+    def _on_disturbed(self, measurements: VisionMeasurements) -> None:
         """Count absence, and a face not yet in view, again from scratch once the move is over.
 
         The robot's own move blurs or turns the camera: no evidence either way.

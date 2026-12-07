@@ -74,7 +74,7 @@ class SuddenNoiseDetector(Detector):
             self._facts.record_sudden_noise(measurements.perceived_at)
             logger.info("Sudden noise")
 
-    def _while_robot_moves(self, measurements: HearingMeasurements) -> None:
+    def _on_disturbed(self, measurements: HearingMeasurements) -> None:
         """Track the sound through one frame, without judging it: it is the robot's.
 
         The background and the loud sound going on stay up to date for when

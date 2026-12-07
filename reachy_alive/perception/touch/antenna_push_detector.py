@@ -76,7 +76,7 @@ class AntennaPushDetector(Detector):
             if push_starts:
                 logger.info("%s antenna pushed", side.capitalize())
 
-    def _while_robot_moves(self, measurements: TouchMeasurements) -> None:
+    def _on_disturbed(self, measurements: TouchMeasurements) -> None:
         """Forget every push: an antenna pushed before the robot moved may no longer be."""
         self.forget()
 

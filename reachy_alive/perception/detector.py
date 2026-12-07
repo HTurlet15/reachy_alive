@@ -18,7 +18,7 @@ class Detector(ABC):
     hands it the measurements of every reading. To write a detector, subclass
     it in a `*_detector.py` file of its sense's folder, where SenseManager
     finds it, and write _detect: this class hands it the measurements of the
-    readings the robot didn't disturb. The others go to _while_robot_moves, which ignores them
+    readings the robot didn't disturb. The others go to _on_disturbed, which ignores them
     unless overridden. Write forget too, and call it from __init__: a new
     detector is one that just forgot. SenseManager calls it while the page
     has the sense switched off.
@@ -38,7 +38,7 @@ class Detector(ABC):
     def update(self, measurements) -> None:
         """Read the measurements of one reading of the sense."""
         if self._robot.is_moving_itself_at(measurements.perceived_at):
-            self._while_robot_moves(measurements)
+            self._on_disturbed(measurements)
         else:
             self._detect(measurements)
 
@@ -57,7 +57,7 @@ class Detector(ABC):
         as the last bump: they stay true.
         """
 
-    def _while_robot_moves(self, measurements) -> None:
+    def _on_disturbed(self, measurements) -> None:
         """Read the measurements of a reading the robot disturbed. Ignores them by default.
 
         Override it when the detector must keep tracking its sensor even

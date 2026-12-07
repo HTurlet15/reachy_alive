@@ -43,7 +43,7 @@ def test_measurements_disturbed_by_the_robot_are_ignored_by_default():
 
 def test_a_detector_can_follow_the_measurements_disturbed_by_the_robot():
     class FollowingDetector(MinimalDetector):
-        def _while_robot_moves(self, measurements: Measurements) -> None:
+        def _on_disturbed(self, measurements: Measurements) -> None:
             self.followed = measurements
 
     detector = FollowingDetector(facts="the facts", robot=ALWAYS_MOVING_ROBOT)
