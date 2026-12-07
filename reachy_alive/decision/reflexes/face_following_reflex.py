@@ -141,7 +141,7 @@ class FaceAttention:
         """
         face_in_view = self._vision.is_face_in_view()
         appeared_at = self._vision.face_appeared_at()
-        speaking_in_view = face_in_view and self._hearing.speech_started_at() is not None
+        speaking_in_view = face_in_view and self._hearing.is_speaking()
 
         # 1. A new face: attention starts, even if it was on where a lost face had been.
         if face_in_view and appeared_at != self._reacted_to_appearance_at:

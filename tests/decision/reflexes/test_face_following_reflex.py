@@ -204,7 +204,7 @@ def test_a_face_lost_late_still_lets_go_face_interest_max_s_after_it_appeared(st
 
 def test_speech_does_not_hold_a_lost_face(state):
     face_following = looking_at_a_face(state)
-    state.hearing.record_speech_started_at(1.2)
+    state.hearing.record_speech_started(1.2)
     lose_face(state, at=1.5)
 
     # it lets go
@@ -237,16 +237,16 @@ def test_a_face_that_comes_back_counts_from_its_new_appearance(state):
 
 def test_it_keeps_looking_while_someone_speaks(state):
     face_following = looking_at_a_face(state)
-    state.hearing.record_speech_started_at(2.0)
+    state.hearing.record_speech_started(2.0)
 
     assert face_following.propose(now=SILENT_FACE_DONE_AT + 5.0) is None
 
 
 def test_it_lets_go_face_interest_max_s_after_the_speech_ends(state):
     face_following = looking_at_a_face(state)
-    state.hearing.record_speech_started_at(2.0)
+    state.hearing.record_speech_started(2.0)
     face_following.propose(now=12.0)  # still speaking: renews the interest
-    state.hearing.record_speech_started_at(None)
+    state.hearing.record_speech_ended()
 
     assert face_following.propose(now=12.0 + FaceAttention.FACE_INTEREST_MAX_S - 0.1) is None
     assert face_following.propose(now=12.0 + FaceAttention.FACE_INTEREST_MAX_S) is not None
@@ -255,7 +255,7 @@ def test_it_lets_go_face_interest_max_s_after_the_speech_ends(state):
 def test_someone_speaking_brings_the_attention_back_to_the_face_in_view(state):
     face_following = looking_at_a_face(state)
     face_following.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
-    state.hearing.record_speech_started_at(SILENT_FACE_DONE_AT + 3.0)
+    state.hearing.record_speech_started(SILENT_FACE_DONE_AT + 3.0)
 
     proposal = face_following.propose(now=SILENT_FACE_DONE_AT + 3.1)
 
@@ -265,9 +265,9 @@ def test_someone_speaking_brings_the_attention_back_to_the_face_in_view(state):
 def test_after_speech_brought_it_back_it_lets_go_face_interest_max_s_later(state):
     face_following = looking_at_a_face(state)
     face_following.propose(now=SILENT_FACE_DONE_AT)  # lets go; the face stays
-    state.hearing.record_speech_started_at(20.0)
+    state.hearing.record_speech_started(20.0)
     face_following.propose(now=20.1)  # looks back
-    state.hearing.record_speech_started_at(None)
+    state.hearing.record_speech_ended()
 
     assert face_following.propose(now=20.1 + FaceAttention.FACE_INTEREST_MAX_S - 0.1) is None
     assert face_following.propose(now=20.1 + FaceAttention.FACE_INTEREST_MAX_S) is not None
@@ -277,7 +277,7 @@ def test_speech_without_a_face_in_view_brings_nothing_back(state):
     face_following = looking_at_a_face(state)
     lose_face(state, at=1.5)
     face_following.propose(now=1.5 + FaceAttention.HOLD_AFTER_FACE_LOST_S)  # lets go
-    state.hearing.record_speech_started_at(10.0)
+    state.hearing.record_speech_started(10.0)
 
     assert face_following.propose(now=10.1) is None
 
