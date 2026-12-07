@@ -290,6 +290,10 @@ When they leave, two waits follow one another, each in its layer:
 facts, each with its own time: when the face was last seen, and when the
 detector was sure it had left (CONVENTIONS, Time).
 
+If they stay in silence, the attention ends anyway `FACE_INTEREST_MAX_S`
+(10 s) after the face **appeared**, not after the head turned: the robot
+looks about 9.6 s. Speech with the face in view renews it.
+
 ### What never happens
 
 Nothing calls a move directly, and no thread but the loop's drives the
@@ -330,7 +334,8 @@ what lets reflexes and deliberation join later without touching the rest.
   the senses' facts, what the robot is doing, the settings. Orders never go there.
 - **Commanded pose** (`CommandedPose`): what the robot is doing itself,
   kept as a fact so the senses can tell its own motion and sounds from the
-  world's: the pose sent, and whether a move is playing, waking up included.
+  world's: the pose sent, and when. Whether a move is playing, waking up
+  included, is kept next to it in `RobotState`.
 - **Sense**: reads one of the robot's sensors in its own thread, and gives
   what it measured in each reading, its **measurements**, such as how loud
   a frame of sound is. It never says what they mean, and never drives the
@@ -374,7 +379,8 @@ read the robot from their own threads.
 
 **3. One component chooses.** Decision-makers only propose; the
 `ActionSelector` alone decides what runs each tick. When one proposal wins
-over another, the loser isn't consulted, only told.
+over another, the loser isn't consulted, and nothing tells it: it proposes
+again on a later tick if it still wants to.
 
 **4. Facts go in the state, orders travel as commands.** A fact stays
 readable by anyone, at any time; an order is executed once. Every part of
@@ -390,7 +396,8 @@ a move someone reviewed. What review can't catch by eye, tests do:
 `test_pose_contract.py` samples every coded move and fails on a pose that
 breaks the contract or sends the head out of reach. A detector only records
 facts, so adding one is adding its `*_detector.py` file, and its fact in
-`state/<sense>_facts.py`: nothing else to touch.
+`state/<sense>_facts.py`. If it needs something its sense doesn't measure
+yet, the sense and its measurements change too.
 
 **7. Dependencies are explicit, never global.** Anything with a side effect
 when built, such as downloading a move library, is built in `main.py` and
@@ -494,8 +501,8 @@ Reachy Mini Control's app store.
 **Done: senses.** `perception/` gives the robot four senses (inertial
 unit, touch, hearing, vision), whose detectors record timestamped facts in
 the state: a bump, an antenna pushed, a sudden noise, a face in view.
-Nothing reacts yet: the robot still just breathes, and the app's page shows
-what it perceives, with a switch for each sense. Each fact is there for a
+Nothing reacted yet at that stage: the robot still just breathed, and the
+app's page showed what it perceives, with a switch for each sense. Each fact is there for a
 reaction planned below; raw signal (images, sound) stays inside its sense.
 
 **Done: an interruptible body.** Moves run tick by tick: the

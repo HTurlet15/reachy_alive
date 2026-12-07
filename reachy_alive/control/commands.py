@@ -23,8 +23,9 @@ class RobotCommand:
     Attributes:
         T_world_head: The head's pose in the world frame (frames.py), 4x4.
         antennas_rad: Antenna angles, right then left.
-        body_yaw_world_rad: Where the body faces, left of the robot's front;
-            None leaves the body where it is.
+        body_yaw_world_rad: Where the body faces, left of the robot's front.
+            The MotionGenerator always sets it; None would leave the body
+            where it is.
         sounds: Local paths of the sounds to start this tick.
         from_move: Whether the pose belongs to a move, its way back to
             neutral included, rather than to breathing.
@@ -51,7 +52,7 @@ class CommandedPose:
         T_world_head: The head's pose in the world frame (frames.py), 4x4.
         antennas_rad: Antenna angles, right then left.
         body_yaw_world_rad: Where the body faces, left of the robot's front;
-            None when the body was left where it was.
+            None if the command left the body where it was.
     """
 
     at: float

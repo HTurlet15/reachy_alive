@@ -116,5 +116,7 @@ restarted. The recorded moves `waiting`, `mini-deep-sleep` and
 `toc-toc-toc` do this; don't use them
 ([pollen-robotics/reachy_mini#1417](https://github.com/pollen-robotics/reachy_mini/issues/1417)).
 
-**Use `time.monotonic()`, never `time.time()`.** Wall-clock time can jump
-backwards on a clock sync, mid-move.
+**Read no clock in a move.** `evaluate(t)` gets its time from the
+`MotionGenerator`, which reads `time.monotonic()` once per tick. A move
+that reads a clock itself falls out of step with the tick, and wall-clock
+time (`time.time()`) can even jump backwards on a clock sync, mid-move.

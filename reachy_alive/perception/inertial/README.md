@@ -5,7 +5,8 @@ every detector follows, see [`../README.md`](../README.md).
 
 ## What it gives
 
-One `InertialMeasurements` 50 times a second:
+One `InertialMeasurements` 100 times a second, so each of the SDK's 50
+samples a second is read about twice:
 
 - `acceleration_m_s2`: the (x, y, z) acceleration, in m/s², gravity included.
 - Like every sense: `perceived_at`, when the sense asked its sensor.
