@@ -32,7 +32,7 @@ class Proposal:
     Every decision-maker returns one, in the same shape: the ActionSelector
     compares them by priority, and hands the one it chooses to the
     MotionGenerator, unchanged. An order, not a fact: it is used once, on the
-    tick it is chosen, and never stored in SharedState.
+    tick it is chosen, and never stored in the state.
 
     Attributes:
         source: Who proposes it: "page", "idle", "gaze", or "try-move" today.

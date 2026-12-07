@@ -73,7 +73,7 @@ of the features are described in the sense's `*_features.py`.
 
 A detector says what happened; it never makes the robot do anything. What
 it finds goes into `SharedState`, where decision reads it.
-Each sense has its facts there: `shared_state.hearing` holds `HearingFacts`,
+Each sense has its facts there: `state.hearing` holds `HearingFacts`,
 written in `state/hearing_facts.py`.
 
 Add your fact to its sense's facts: a `record_…` method your detector

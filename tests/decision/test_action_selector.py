@@ -16,7 +16,7 @@ from reachy_alive.decision.proposal import LookAt, Proposal
 from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import Face3D, TrackedFace
 from tests.conftest import SoundsAtOnce, StillMove
 
@@ -62,7 +62,7 @@ class Loop:
         reflexes=None,
         gaze=None,
     ) -> None:
-        self.state = state or SharedState()
+        self.state = state or State()
         self.requests = requests or queue.Queue()
         self.generator = MotionGenerator()
         self.selector = ActionSelector(
@@ -79,7 +79,7 @@ class Loop:
     def tick(self, now):
         proposal = self.selector.choose(now)
         command = self.generator.tick(now, proposal)
-        self.controller._execute(command, self.fake_reachy_mini, self.state)
+        self.controller._execute(command, self.fake_reachy_mini, self.state.robot)
         return command
 
     def ticks(self, start_s, end_s, step_s=0.02):
@@ -206,8 +206,8 @@ def test_the_end_of_a_move_restarts_the_idle_timer(fake_reachy_mini):
 
     loop.ticks(1.02, 2.0)
 
-    assert loop.state.last_move_ended_at() is not None
-    assert not loop.state.is_move_playing()
+    assert loop.state.robot.last_move_ended_at() is not None
+    assert not loop.state.robot.is_move_playing()
 
 
 # time.monotonic() starts anywhere: the robot's timing must not depend on it.
@@ -216,9 +216,10 @@ def test_the_robot_rests_for_the_whole_delay_between_two_idle_moves(
     fake_reachy_mini, clock_at_start
 ):
     # The real IdleManager: with a mock, the idle moves once ran back to back.
-    state = SharedState()
-    state.set_idle_move_interval_range_s(5.0, 5.0)
-    loop = Loop(IdleManager([StillMove(duration=2.0)], state), fake_reachy_mini, state=state)
+    state = State()
+    state.settings.set_idle_move_interval_range_s(5.0, 5.0)
+    idle_manager = IdleManager([StillMove(duration=2.0)], state.settings)
+    loop = Loop(idle_manager, fake_reachy_mini, state=state)
 
     times = np.round(clock_at_start + np.arange(0.0, 20.0, 0.02), 2)
     commands = [loop.tick(now) for now in times]
@@ -289,10 +290,11 @@ def test_the_idle_move_comes_once_attention_is_released(fake_reachy_mini):
 
 def test_the_idle_move_waits_its_delay_after_attention_too(fake_reachy_mini):
     # Breathing for long, but someone held its attention until 2 s ago.
-    state = SharedState()
-    state.set_idle_move_interval_range_s(5.0, 5.0)
+    state = State()
+    state.settings.set_idle_move_interval_range_s(5.0, 5.0)
     gaze = Gaze(unattended_for_s=2.0)
-    loop = Loop(IdleManager([StillMove()], state), fake_reachy_mini, state=state, gaze=gaze)
+    idle_manager = IdleManager([StillMove()], state.settings)
+    loop = Loop(idle_manager, fake_reachy_mini, state=state, gaze=gaze)
     loop.ticks(0.0, 10.0)  # 10 s of breathing, no idle move: only 2 s unattended
 
     gaze.unattended_s = 5.0
@@ -302,14 +304,14 @@ def test_the_idle_move_waits_its_delay_after_attention_too(fake_reachy_mini):
 
 def test_no_idle_move_right_after_the_gaze_lets_go(fake_reachy_mini):
     # Seen on the robot: an idle move started 20 ms after each let-go, head still turning.
-    state = SharedState()
-    state.set_idle_move_interval_range_s(5.0, 5.0)
+    state = State()
+    state.settings.set_idle_move_interval_range_s(5.0, 5.0)
     face = TrackedFace(
         at=20.0, position=Face3D(x_m=1.0, y_m=0.3, z_m=0.0), velocity_m_s=(0.0, 0.0, 0.0)
     )
-    loop = Loop(
-        IdleManager([StillMove()], state), fake_reachy_mini, state=state, gaze=GazeManager(state)
-    )
+    gaze = GazeManager(state.vision, state.hearing, state.robot)
+    idle_manager = IdleManager([StillMove()], state.settings)
+    loop = Loop(idle_manager, fake_reachy_mini, state=state, gaze=gaze)
     loop.ticks(0.0, 20.0)  # 20 s of breathing: an idle move plays at 5 s, then the robot rests
     state.vision.record_face_appeared(20.0, face)
     let_go_at = 20.0 + GazeManager.FACE_INTEREST_MAX_S

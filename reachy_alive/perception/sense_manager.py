@@ -22,7 +22,7 @@ from reachy_alive.perception.inertial.inertial_sense import InertialSense
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.touch.touch_sense import TouchSense
 from reachy_alive.perception.vision.vision_sense import VisionSense
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 
 logger = logging.getLogger(__name__)
 
@@ -35,27 +35,26 @@ class SenseManager:
     # How often a sense switched off checks whether the page switched it back on.
     OFF_CHECK_S = 0.2
 
-    def __init__(self, reachy_mini: ReachyMini, shared_state: SharedState) -> None:
+    def __init__(self, reachy_mini: ReachyMini, state: State) -> None:
         """Build every sense, and find the detectors of each.
 
         Args:
             reachy_mini: Connected robot instance, only read.
-            shared_state: Where the senses and their detectors record facts.
+            state: Each sense reads the robot's state and the settings; each
+                detector writes its sense's facts.
         """
+        robot, settings = state.robot, state.settings
         # Each sense with its detectors, found in the sense's folder.
         self._senses = [
+            (VisionSense(reachy_mini, robot, settings), self.find_detectors(vision, state.vision)),
             (
-                VisionSense(reachy_mini, shared_state),
-                self.find_detectors(vision, shared_state.vision),
+                InertialSense(reachy_mini, robot, settings),
+                self.find_detectors(inertial, state.inertial),
             ),
+            (TouchSense(reachy_mini, robot, settings), self.find_detectors(touch, state.touch)),
             (
-                InertialSense(reachy_mini, shared_state),
-                self.find_detectors(inertial, shared_state.inertial),
-            ),
-            (TouchSense(reachy_mini, shared_state), self.find_detectors(touch, shared_state.touch)),
-            (
-                HearingSense(reachy_mini, shared_state),
-                self.find_detectors(hearing, shared_state.hearing),
+                HearingSense(reachy_mini, robot, settings),
+                self.find_detectors(hearing, state.hearing),
             ),
         ]
         self._threads: list[threading.Thread] = []

@@ -4,7 +4,8 @@ from abc import ABC, abstractmethod
 
 from reachy_mini import ReachyMini
 
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.settings import Settings
 
 
 class Sense(ABC):
@@ -30,15 +31,17 @@ class Sense(ABC):
     # still rings, the antennas still settle.
     SETTLE_AFTER_MOVE_S = 0.5
 
-    def __init__(self, reachy_mini: ReachyMini, shared_state: SharedState) -> None:
+    def __init__(self, reachy_mini: ReachyMini, robot: RobotState, settings: Settings) -> None:
         """Keep what the sense reads from.
 
         Args:
             reachy_mini: Connected robot instance, only read.
-            shared_state: Where the sense learns whether the robot is moving itself.
+            robot: Where the sense learns whether the robot is moving itself.
+            settings: Where the sense learns whether the page switched it off.
         """
         self._reachy_mini = reachy_mini
-        self._shared_state = shared_state
+        self._robot = robot
+        self._settings = settings
 
     def is_available(self) -> bool:
         """Return whether the sensor can be read at all. By default, it can."""
@@ -55,7 +58,7 @@ class Sense(ABC):
 
     def is_enabled(self) -> bool:
         """Return whether the sense should run: until the page switches it off, or all its parts."""
-        return any(self._shared_state.is_sense_enabled(name) for name in self.names())
+        return any(self._settings.is_sense_enabled(name) for name in self.names())
 
     def perceive(self, now: float):
         """Return the features of one reading, or None if the sensor gave nothing new.
@@ -88,7 +91,7 @@ class Sense(ABC):
 
     def _robot_moving_itself(self, now: float) -> bool:
         """Whether a move plays, or ended less than SETTLE_AFTER_MOVE_S before `now`."""
-        if self._shared_state.is_move_playing():
+        if self._robot.is_move_playing():
             return True
-        ended_at = self._shared_state.last_move_ended_at()
+        ended_at = self._robot.last_move_ended_at()
         return ended_at is not None and now - ended_at < self.SETTLE_AFTER_MOVE_S

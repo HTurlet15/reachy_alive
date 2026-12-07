@@ -17,7 +17,8 @@ from reachy_mini import ReachyMini
 from reachy_alive.perception.hearing.hearing_features import HearingFeatures
 from reachy_alive.perception.hearing.voice_model import VoiceModel
 from reachy_alive.perception.sense import Sense
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.settings import Settings
 
 # Given to silence: a level in decibels has no value at zero.
 SILENCE_DBFS = -100.0
@@ -47,18 +48,20 @@ class HearingSense(Sense):
     def __init__(
         self,
         reachy_mini: ReachyMini,
-        shared_state: SharedState,
+        robot: RobotState,
+        settings: Settings,
         voice_model: VoiceModel | None = None,
     ) -> None:
         """Size the frames from the microphones' sample rate, and load the voice model.
 
         Args:
             reachy_mini: Connected robot instance, only listened to.
-            shared_state: Where the sense learns whether the robot is moving itself.
+            robot: Where the sense learns whether the robot is moving itself.
+            settings: Where the sense learns whether the page switched it off.
             voice_model: Says how much the sound sounds like a voice; Silero's,
                 by default. Tests pass a fake one.
         """
-        super().__init__(reachy_mini, shared_state)
+        super().__init__(reachy_mini, robot, settings)
         self._voice_model = voice_model or VoiceModel()
         self._sample_rate_hz = reachy_mini.media.get_input_audio_samplerate()
         self._samples_per_frame = round(self._sample_rate_hz * self.FRAME_S)

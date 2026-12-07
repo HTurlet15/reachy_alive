@@ -4,7 +4,7 @@ import threading
 
 
 class HearingFacts:
-    """What the robot hears, as facts. Read it as `shared_state.hearing`."""
+    """What the robot hears, as facts. Read it as `state.hearing`."""
 
     def __init__(self) -> None:
         """Start with no sudden noise heard, and nobody speaking."""

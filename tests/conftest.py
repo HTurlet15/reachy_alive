@@ -14,7 +14,7 @@ from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import Move
 from reachy_alive.moves.robot_sounds import upload_sounds
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 
 
 @pytest.fixture
@@ -105,19 +105,18 @@ def play(fake_reachy_mini):
     """
 
     def play_move(move, tick_s=0.02):
-        state = SharedState()
+        state = State()
         requests = queue.Queue()
         requests.put(Proposal(source="page", move_to_start=move))
         generator = MotionGenerator()
-        selector = ActionSelector(
-            ReflexManager([]), GazeManager(state), NoIdleMoves(), requests, generator
-        )
+        gaze = GazeManager(state.vision, state.hearing, state.robot)
+        selector = ActionSelector(ReflexManager([]), gaze, NoIdleMoves(), requests, generator)
         sounds = SoundsAtOnce(fake_reachy_mini, upload_sounds([move], fake_reachy_mini))
         controller = RobotController(selector, generator, sounds)
         commands = []
         now = 0.0
         while (command := generator.tick(now, selector.choose(now))).from_move:  # until breathing
-            controller._execute(command, fake_reachy_mini, state)
+            controller._execute(command, fake_reachy_mini, state.robot)
             commands.append(command)
             now += tick_s
         return commands

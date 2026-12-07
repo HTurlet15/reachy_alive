@@ -11,7 +11,7 @@ from reachy_alive.perception import sense_manager, vision
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.sense_manager import SenseManager
 from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
-from reachy_alive.state.state import SharedState
+from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import VisionFacts
 
 # Finding the detectors
@@ -95,7 +95,7 @@ class ScriptedSense(Sense):
     NAME = "scripted"
 
     def __init__(self, features: list, stop_event: threading.Event) -> None:
-        super().__init__(MagicMock(), SharedState())
+        super().__init__(MagicMock(), State().robot, State().settings)
         self._features = list(features)
         self._stop_event = stop_event
         self.readings = 0
@@ -187,7 +187,7 @@ class StandInSense(Sense):
     """A sense with or without its sensor, as the test says. Never read."""
 
     def __init__(self, name: str, available: bool, parts: tuple[str, ...] = ()) -> None:
-        super().__init__(MagicMock(), SharedState())
+        super().__init__(MagicMock(), State().robot, State().settings)
         self.NAME = name
         self.PARTS = parts
         self._available = available
@@ -209,7 +209,7 @@ def manager_without(monkeypatch, missing: set[str]) -> SenseManager:
     ]:
         stand_in = StandInSense(name, available=name not in missing, parts=parts)
         monkeypatch.setattr(sense_manager, class_name, lambda *_, sense=stand_in: sense)
-    return SenseManager(MagicMock(), SharedState())
+    return SenseManager(MagicMock(), State())
 
 
 def test_the_page_can_switch_off_every_available_sense_and_part(monkeypatch):
@@ -242,8 +242,8 @@ class EndlessSense(Sense):
     NAME = "endless"
     PERIOD_S = 0.01
 
-    def __init__(self, shared_state: SharedState) -> None:
-        super().__init__(MagicMock(), shared_state)
+    def __init__(self, state: State) -> None:
+        super().__init__(MagicMock(), state.robot, state.settings)
 
     def _extract_features(self, perceived_at: float, robot_moving_itself: bool):
         return "features"
@@ -272,8 +272,8 @@ class RunningSense:
     """An EndlessSense and its detector, run in a thread as SenseManager.start does."""
 
     def __init__(self) -> None:
-        self.shared_state = SharedState()
-        self.sense = EndlessSense(self.shared_state)
+        self.state = State()
+        self.sense = EndlessSense(self.state)
         self.detector = ForgetfulDetector()
         self._stop_event = threading.Event()
         self._thread = threading.Thread(
@@ -289,7 +289,7 @@ class RunningSense:
 
     def switch(self, enabled: bool) -> None:
         """Switch the sense on or off, as the page does."""
-        self.shared_state.set_sense_enabled(EndlessSense.NAME, enabled)
+        self.state.settings.set_sense_enabled(EndlessSense.NAME, enabled)
 
 
 @pytest.fixture
