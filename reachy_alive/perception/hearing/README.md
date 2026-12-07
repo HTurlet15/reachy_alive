@@ -5,7 +5,7 @@ detector follows, see [`../README.md`](../README.md).
 
 ## What it gives
 
-One `HearingFeatures` every 20 ms, a frame of sound:
+One `HearingMeasurements` every 20 ms, a frame of sound:
 
 - `level_dbfs`: how loud the frame is, in dBFS. 0 is the loudest the
   microphones report; every -6 dB halves the sound.
@@ -13,9 +13,9 @@ One `HearingFeatures` every 20 ms, a frame of sound:
   frame: the sound's own clock.
 - `voice_probability`: how much the sound sounds like a voice, from 0 to 1,
   by [Silero VAD](../../../assets/models/README.md), a small neural network.
-- Like every sense: `perceived_at` and `robot_moving_itself`.
+- Like every sense: `perceived_at`, when the sense asked its sensor.
 
-Details in [`hearing_features.py`](hearing_features.py).
+Details in [`hearing_measurements.py`](hearing_measurements.py).
 
 ## Watch out for
 

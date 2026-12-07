@@ -6,16 +6,18 @@ they were sent. For the steps every detector follows, see
 
 ## What it gives
 
-One `TouchFeatures` 50 times a second, each value for both antennas, in
+One `TouchMeasurements` 50 times a second, each value for both antennas, in
 `ANTENNA_SIDES` order (right, then left):
 
-- `targets_rad`: where each antenna was last sent, in radians.
-- `measured_rad`: where each antenna is, measured.
-- `antennas_enabled`: whether each antenna is felt. The page switches them
-  off one by one, such as a faulty one.
-- Like every sense: `perceived_at` and `robot_moving_itself`.
+- `measured_rad`: where each antenna is, in radians. `None` for an antenna
+  the page switched off (they are switched off one by one, such as a faulty
+  one): it isn't read.
+- Like every sense: `perceived_at`, when the sense asked its sensor.
 
-Details in [`touch_features.py`](touch_features.py).
+Where the antennas were sent isn't measured: a detector reads it from the
+robot's state, `robot.last_commanded_pose()`, with when it was sent (`.at`).
+
+Details in [`touch_measurements.py`](touch_measurements.py).
 
 ## Watch out for
 
@@ -24,8 +26,8 @@ Details in [`touch_features.py`](touch_features.py).
   Compare the measure to the targets sent a moment ago, not to the latest
   one.
 - **Antennas differ from robot to robot.** Some sway in jerks, as far as a
-  push. The page can switch one off: forget an antenna while
-  `antennas_enabled` says it isn't felt.
+  push. The page can switch one off: forget an antenna while its
+  `measured_rad` is `None`.
 - **Simulation swaps the order**: the left antenna comes first there.
 
 ## Detectors

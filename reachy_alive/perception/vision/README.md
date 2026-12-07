@@ -5,7 +5,7 @@ detector follows, see [`../README.md`](../README.md).
 
 ## What it gives
 
-One `VisionFeatures` 5 times a second. It describes the image, never the room:
+One `VisionMeasurements` 5 times a second. It describes the image, never the room:
 
 - `faces`: every face in view, widest (nearest) first. Each `Face2D` is in
   pixels: its box's center, its nose, its box's width; and its `score`, how
@@ -15,10 +15,10 @@ One `VisionFeatures` 5 times a second. It describes the image, never the room:
 - `camera`: a `CameraInfo`, a pinhole camera. It turns a width into a
   distance, and a pixel at a distance into a point in the camera frame.
 - `measured_head_pose`: `T_world_head`, measured as the image was grabbed.
-- Like every sense: `perceived_at` and `robot_moving_itself`.
+- Like every sense: `perceived_at`, when the sense asked its sensor.
 
 No image: the sense finds the faces, detectors read them. Details in
-[`vision_features.py`](vision_features.py).
+[`vision_measurements.py`](vision_measurements.py).
 
 The detectors place what the image shows in the world frame, with
 [`frames.py`](../../frames.py): `FacePresenceDetector` turns the nearest

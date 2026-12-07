@@ -9,8 +9,8 @@ this page shows how it works; the second, how to add a detector.
 ```mermaid
 flowchart LR
     sensor(["sensor<br/>(microphones)"]) --> sense["Sense<br/>(HearingSense)"]
-    sense -->|"every reading"| features[/"Features<br/>(HearingFeatures:<br/>how loud, 20 ms)"/]
-    features --> detector["Detector<br/>(SuddenNoiseDetector)"]
+    sense -->|"every reading"| measurements[/"Measurements<br/>(HearingMeasurements:<br/>how loud, 20 ms)"/]
+    measurements --> detector["Detector<br/>(SuddenNoiseDetector)"]
     detector -->|"records"| facts[("state.hearing<br/>(HearingFacts)")]
     facts -->|"reads"| page["the app's page<br/>(Senses tab)"]
     facts -.->|"reads, later"| reflexes["reflexes"]
@@ -21,10 +21,10 @@ Four words, from the sensor to the facts:
 
 - A **sense** reads one sensor: the microphones, the camera, the inertial
   unit, the antennas. It only describes what it reads, never what it means.
-- Its **features** are that description, for one reading: how loud a 20 ms
+- Its **measurements** are that description, for one reading: how loud a 20 ms
   frame of sound is, where the faces are. They go from hand to hand and
   are never stored.
-- A **detector** reads the features of one sense and decides what they
+- A **detector** reads the measurements of one sense and decides what they
   mean: a sudden noise, a bump. A sense can have several detectors; a
   detector reads one sense.
 - A **fact** is what a detector records in the state: when the last
@@ -32,7 +32,7 @@ Four words, from the sensor to the facts:
   the app's page today, the reflexes later.
 
 The senses are fixed by the robot's hardware: there are four. Detectors
-are open: anything you can tell from the features can become one.
+are open: anything you can tell from the measurements can become one.
 
 # Making a detector
 
@@ -44,13 +44,15 @@ build on.
 ## What the robot does with your detector
 
 Each sense reads its sensor in its own thread and describes every reading
-by its **features**: how loud a 20 ms frame of sound is, where the faces
+by its **measurements**: how loud a 20 ms frame of sound is, where the faces
 are. The robot finds every `*_detector.py` file in a sense's folder, builds
-the detector it holds, and hands it the features of every reading:
+the detector it holds, and hands it the measurements of every reading:
 
 1. to `_detect`, the method you write, while the robot is still;
 2. to `_while_robot_moves` while it plays a move, or has just ended one: the
-   robot then perceives itself. By default, those readings are ignored;
+   robot then perceives itself. The detector asks the robot's state
+   (`state.robot`, given at construction), by the reading's `perceived_at`.
+   By default, those readings are ignored;
 3. while the page has the sense switched off, it calls your `forget`
    instead.
 
@@ -59,15 +61,15 @@ file in the right folder.
 
 ## Step 1 — Pick the sense
 
-| Sense | Its page | Its features | A detector to copy |
+| Sense | Its page | Its measurements | A detector to copy |
 |---|---|---|---|
-| Inertial unit | [`inertial/README.md`](inertial/README.md) | `InertialFeatures` | `bump_detector.py` (the simplest) |
-| Touch | [`touch/README.md`](touch/README.md) | `TouchFeatures` | `antenna_push_detector.py` |
-| Hearing | [`hearing/README.md`](hearing/README.md) | `HearingFeatures` | `sudden_noise_detector.py` |
-| Vision | [`vision/README.md`](vision/README.md) | `VisionFeatures` | `face_presence_detector.py` |
+| Inertial unit | [`inertial/README.md`](inertial/README.md) | `InertialMeasurements` | `bump_detector.py` (the simplest) |
+| Touch | [`touch/README.md`](touch/README.md) | `TouchMeasurements` | `antenna_push_detector.py` |
+| Hearing | [`hearing/README.md`](hearing/README.md) | `HearingMeasurements` | `sudden_noise_detector.py` |
+| Vision | [`vision/README.md`](vision/README.md) | `VisionMeasurements` | `face_presence_detector.py` |
 
 Each page says what the sense gives and what to watch out for. The fields
-of the features are described in the sense's `*_features.py`.
+of the measurements are described in the sense's `*_measurements.py`.
 
 ## Step 2 — Name the fact
 
@@ -86,8 +88,9 @@ writer: say so in a comment above the methods, as the others do.
 
 ```python
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
+from reachy_alive.state.robot_state import RobotState
 
 
 class YourDetector(Detector):
@@ -95,19 +98,19 @@ class YourDetector(Detector):
 
     THRESHOLD = 2.5  # your settings, as class constants
 
-    def __init__(self, facts: InertialFacts) -> None:
-        super().__init__(facts)
+    def __init__(self, facts: InertialFacts, robot: RobotState) -> None:
+        super().__init__(facts, robot)
         self.forget()
 
     def forget(self) -> None:
         """Forget what is going on. Past events stay: they still happened."""
         ...
 
-    def _detect(self, features: InertialFeatures) -> None:
+    def _detect(self, measurements: InertialMeasurements) -> None:
         """Record your fact if this reading shows it."""
         ...
 
-    def _while_robot_moves(self, features: InertialFeatures) -> None:
+    def _while_robot_moves(self, measurements: InertialMeasurements) -> None:
         """Optional. The robot perceives itself now: ignored by default.
 
         Override it only to keep something up to date, such as a background
@@ -126,7 +129,7 @@ uv run python reachy_alive/main.py   # the whole app, on a robot
 ```
 
 Trying a detector on the robot means making it happen, again and again:
-clap after clap, bump after bump. A test is faster: build the features by
+clap after clap, bump after bump. A test is faster: build the measurements by
 hand, feed them to `update()`, and check what your fact received. It runs
 in a second, without the robot, and gives the same answer every time.
 
@@ -134,16 +137,15 @@ in a second, without the robot, and gives the same answer every time.
 from unittest.mock import MagicMock
 
 from reachy_alive.perception.inertial.bump_detector import BumpDetector
-from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
+from reachy_alive.state.robot_state import RobotState
 
 
 def test_a_knock_is_a_bump():
     facts = MagicMock(spec=InertialFacts)
-    detector = BumpDetector(facts)
-    knock = InertialFeatures(
-        perceived_at=1.0, accelerometer=(0.0, 0.0, 14.0), robot_moving_itself=False
-    )
+    detector = BumpDetector(facts, RobotState())  # a robot that never moved
+    knock = InertialMeasurements(perceived_at=1.0, accelerometer=(0.0, 0.0, 14.0))
     detector.update(knock)
     facts.record_bump.assert_called_once_with(1.0)
 ```
@@ -157,7 +159,7 @@ yours is there.
 
 ## Things that will bite you
 
-**Date facts with `features.perceived_at`, never `time.monotonic()`.** A
+**Date facts with `measurements.perceived_at`, never `time.monotonic()`.** A
 reading can reach your detector late; the time it was perceived is the
 truth.
 
