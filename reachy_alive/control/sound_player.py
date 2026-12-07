@@ -24,16 +24,16 @@ class SoundPlayer:
     pipeline the previous one built.
     """
 
-    def __init__(self, reachy_mini: ReachyMini, robot_sounds: dict[Path, str]) -> None:
+    def __init__(self, reachy_mini: ReachyMini, uploaded_names: dict[Path, str]) -> None:
         """Keep the robot, and where it finds each sound.
 
         Args:
             reachy_mini: Connected robot instance.
-            robot_sounds: What the robot's play_sound() takes for each sound,
+            uploaded_names: What the robot's play_sound() takes for each sound,
                 as upload_sounds() made it.
         """
         self._reachy_mini = reachy_mini
-        self._robot_sounds = robot_sounds
+        self._uploaded_names = uploaded_names
         # The sounds to start, in order; None tells the thread to stop.
         self._sounds_to_start: queue.Queue[Path | None] = queue.Queue()
         self._thread = threading.Thread(target=self._run, name="SoundPlayer", daemon=True)
@@ -64,6 +64,6 @@ class SoundPlayer:
         """
         while (sound := self._sounds_to_start.get()) is not None:
             try:
-                self._reachy_mini.media.play_sound(self._robot_sounds[sound])
+                self._reachy_mini.media.play_sound(self._uploaded_names[sound])
             except Exception:
                 logger.exception("Could not play %s", sound.name)

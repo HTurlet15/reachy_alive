@@ -1,7 +1,7 @@
 """Turns the proposals chosen into trajectories, and one command per tick."""
 
 from reachy_alive.control.body_trajectory import BodyTrajectory
-from reachy_alive.control.breathing import get_breathing_pose
+from reachy_alive.control.breathing import breathing_pose
 from reachy_alive.control.commands import RobotCommand
 from reachy_alive.control.head_trajectory import HeadTrajectory
 from reachy_alive.control.move_trajectory import MoveTrajectory
@@ -105,7 +105,7 @@ class MotionGenerator:
 
     def _breathing_command_at(self, now: float) -> RobotCommand:
         """Return breathing at now, where the head points."""
-        head, antennas = get_breathing_pose(now - self._breathing_started_at)
+        head, antennas = breathing_pose(now - self._breathing_started_at)
         return RobotCommand(
             T_world_head=self._head_trajectory.head_pose_at(head, now),
             antennas_rad=antennas,

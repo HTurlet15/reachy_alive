@@ -12,7 +12,7 @@ ANTENNA_AMPLITUDE_DEG = 15.0
 ANTENNA_FREQUENCY_HZ = 0.25
 
 
-def get_breathing_pose(breathing_for_s: float) -> tuple[np.ndarray, np.ndarray]:
+def breathing_pose(breathing_for_s: float) -> tuple[np.ndarray, np.ndarray]:
     """Return the head and antenna pose for continuous breathing.
 
     At 0 s this is the neutral pose, where every move ends, so

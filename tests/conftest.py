@@ -74,15 +74,15 @@ class SoundsAtOnce:
     to wait for. The real SoundPlayer's thread has tests of its own.
     """
 
-    def __init__(self, reachy_mini, robot_sounds) -> None:
+    def __init__(self, reachy_mini, uploaded_names) -> None:
         self._reachy_mini = reachy_mini
-        self._robot_sounds = robot_sounds
+        self._uploaded_names = uploaded_names
 
     def start(self) -> None:
         pass
 
     def play(self, sound) -> None:
-        self._reachy_mini.media.play_sound(self._robot_sounds[sound])
+        self._reachy_mini.media.play_sound(self._uploaded_names[sound])
 
     def stop(self) -> None:
         pass
