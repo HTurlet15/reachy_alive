@@ -11,10 +11,10 @@ from reachy_alive.perception.vision.face_presence_detector import (
     FaceFilter,
     FacePresenceDetector,
 )
-from reachy_alive.perception.vision.vision_features import (
+from reachy_alive.perception.vision.vision_measurements import (
     CameraInfo,
     Face2D,
-    VisionFeatures,
+    VisionMeasurements,
 )
 from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
 
@@ -48,9 +48,9 @@ def make_detector() -> tuple[FacePresenceDetector, VisionFacts]:
     return FacePresenceDetector(facts), facts
 
 
-def seen(t, *faces, head_pose=STRAIGHT_AHEAD, robot_moving_itself=False) -> VisionFeatures:
-    """The features of one image taken at t, the head measured at head_pose."""
-    return VisionFeatures(
+def seen(t, *faces, head_pose=STRAIGHT_AHEAD, robot_moving_itself=False) -> VisionMeasurements:
+    """The measurements of one image taken at t, the head measured at head_pose."""
+    return VisionMeasurements(
         perceived_at=t,
         camera=CAMERA,
         measured_head_pose=head_pose,
@@ -66,7 +66,7 @@ def in_world(face: Face2D):
 
 def show(detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: Face2D,
          robot_moving_itself: bool = False) -> float:
-    """Feed one image's features every FRAME_PERIOD_S for `duration_s`; return when it stopped."""
+    """Feed one image's measurements every FRAME_PERIOD_S for `duration_s`; return the end."""
     t = start_s
     while t < start_s + duration_s - 1e-9:
         detector.update(seen(t, *faces, robot_moving_itself=robot_moving_itself))

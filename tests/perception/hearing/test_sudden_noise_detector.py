@@ -1,7 +1,7 @@
 """Unit tests for SuddenNoiseDetector.
 
 The detector is tested on made-up levels and on a recording from the robot.
-It reads the features of each 20 ms frame of sound, as the sense hands them.
+It reads the measurements of each 20 ms frame of sound, as the sense hands them.
 """
 
 import csv
@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import numpy as np
 
-from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.perception.hearing.sudden_noise_detector import (
     Habituation,
     SuddenNoiseDetector,
@@ -21,15 +21,15 @@ DATA = Path(__file__).parent.parent / "data"
 FRAME_S = 0.02  # one frame every 20 ms
 
 
-def recorded_noises(frames: list[HearingFeatures]) -> list[float]:
-    """Feed the features of each frame to a fresh detector; return when it recorded noises.
+def recorded_noises(frames: list[HearingMeasurements]) -> list[float]:
+    """Feed the measurements of each frame to a fresh detector; return when it recorded noises.
 
     The facts only keep the last noise: fake facts keep every call instead.
     """
     facts = MagicMock(spec=HearingFacts)
     detector = SuddenNoiseDetector(facts)
-    for features in frames:
-        detector.update(features)
+    for measurements in frames:
+        detector.update(measurements)
     return [call.args[0] for call in facts.record_sudden_noise.call_args_list]
 
 
@@ -40,7 +40,7 @@ def noise_starts(levels_dbfs: list[float], robot_moving_itself: bool = False) ->
     """
     return recorded_noises(
         [
-            HearingFeatures(
+            HearingMeasurements(
                 perceived_at=round(i * FRAME_S, 2),
                 time_listened_s=i * FRAME_S,
                 level_dbfs=level_dbfs,
@@ -87,14 +87,14 @@ def test_a_clap_in_a_quiet_room_is_a_sudden_noise():
 def test_a_sudden_noise_is_dated_when_its_frame_was_perceived():
     facts = HearingFacts()
     detector = SuddenNoiseDetector(facts)
-    quiet = HearingFeatures(
+    quiet = HearingMeasurements(
         perceived_at=10.0,
         time_listened_s=0.02,
         level_dbfs=QUIET_ROOM_DBFS,
         robot_moving_itself=False,
         voice_probability=0.0,
     )
-    clap = HearingFeatures(
+    clap = HearingMeasurements(
         perceived_at=10.02,
         time_listened_s=0.04,
         level_dbfs=CLAP_DBFS,
@@ -135,7 +135,7 @@ def test_a_sound_rising_over_seconds_is_not_sudden_even_in_bunches():
     rising_over_5_s = list(np.linspace(-60.0, -20.0, 250))
     levels = steady(QUIET_ROOM_DBFS, 5.0) + rising_over_5_s + steady(-20.0, 5.0)
     frames = [
-        HearingFeatures(
+        HearingMeasurements(
             perceived_at=(i // 250 + 1) * 5.0,
             time_listened_s=i * FRAME_S,
             level_dbfs=level_dbfs,
@@ -173,7 +173,7 @@ def test_the_background_keeps_following_the_room_while_the_robot_moves():
     # -15 dBFS is only 15 dB above the background, if it kept following.
     levels = steady(QUIET_ROOM_DBFS, 2.0) + steady(-30.0, 10.0) + [-15.0]
     frames = [
-        HearingFeatures(
+        HearingMeasurements(
             perceived_at=round(i * FRAME_S, 2),
             time_listened_s=i * FRAME_S,
             level_dbfs=level_dbfs,
@@ -196,7 +196,7 @@ def test_the_robots_own_sound_does_not_make_a_clap_after_the_move_expected():
     # A move from 2 to 4 s makes a sound at 3 s; a clap as loud comes at 6 s.
     levels = quiet_room_with(8.0, {3.0: -20.0, 6.0: -20.0})
     frames = [
-        HearingFeatures(
+        HearingMeasurements(
             perceived_at=round(i * FRAME_S, 2),
             time_listened_s=i * FRAME_S,
             level_dbfs=level_dbfs,
@@ -271,7 +271,7 @@ def listen(detector: SuddenNoiseDetector, levels_dbfs: list[float], start_s: flo
     t = start_s
     for level_dbfs in levels_dbfs:
         detector.update(
-            HearingFeatures(
+            HearingMeasurements(
                 perceived_at=t,
                 time_listened_s=t,
                 level_dbfs=level_dbfs,
@@ -321,7 +321,7 @@ def recorded_noise_starts(name: str) -> list[float]:
     """
     with open(DATA / name) as f:
         frames = [
-            HearingFeatures(
+            HearingMeasurements(
                 perceived_at=float(row["clock_s"]),
                 time_listened_s=float(row["time_listened_s"]),
                 level_dbfs=float(row["level_dbfs"]),

@@ -17,7 +17,7 @@ from reachy_alive.perception.vision.scored_face_detector import (
     ScoredFace,
     ScoredFaceDetector,
 )
-from reachy_alive.perception.vision.vision_features import CameraInfo, Face2D
+from reachy_alive.perception.vision.vision_measurements import CameraInfo, Face2D
 from reachy_alive.perception.vision.vision_sense import VisionSense
 from reachy_alive.state.state import State
 
@@ -121,12 +121,12 @@ def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
     return VisionSense(reachy_mini, state.robot, state.settings, face_finder), state, face_finder
 
 
-def test_the_features_are_timed_by_the_reading():
+def test_the_measurements_are_timed_by_the_reading():
     sense, _, _ = make_sense()
 
-    features = sense.perceive(now=12.0)
+    measurements = sense.perceive(now=12.0)
 
-    assert features.perceived_at == 12.0
+    assert measurements.perceived_at == 12.0
 
 
 def test_faces_are_found_in_a_shrunk_image():
@@ -140,9 +140,9 @@ def test_faces_are_found_in_a_shrunk_image():
 def test_the_camera_is_described_for_the_shrunk_image():
     sense, _, _ = make_sense()
 
-    features = sense.perceive(now=0.0)
+    measurements = sense.perceive(now=0.0)
 
-    assert features.camera == CAMERA  # the focal length shrinks with the image
+    assert measurements.camera == CAMERA  # the focal length shrinks with the image
 
 
 def test_faces_come_widest_first_so_nearest_first():
@@ -150,19 +150,19 @@ def test_faces_come_widest_first_so_nearest_first():
     wide = face_box(0, 0, width_px=40)
     sense, _, _ = make_sense(faces=[narrow, wide])
 
-    features = sense.perceive(now=0.0)
+    measurements = sense.perceive(now=0.0)
 
-    assert [face.width_px for face in features.faces] == [40, 10]
+    assert [face.width_px for face in measurements.faces] == [40, 10]
 
 
-def test_the_features_carry_the_head_pose_measured_as_the_image_was_grabbed():
+def test_the_measurements_carry_the_head_pose_measured_as_the_image_was_grabbed():
     measured = np.diag([1.0, 1.0, 1.0, 1.0])
     measured[0, 3] = 0.01
     sense, _, _ = make_sense(head_pose=measured)
 
-    features = sense.perceive(now=0.0)
+    measurements = sense.perceive(now=0.0)
 
-    assert features.measured_head_pose is measured
+    assert measurements.measured_head_pose is measured
 
 
 def test_the_pose_sent_does_not_count_only_the_measured_one():
@@ -172,21 +172,21 @@ def test_the_pose_sent_does_not_count_only_the_measured_one():
     sent_head[0, 3] = 0.05
     state.robot.record_commanded_pose(CommandedPose(at=0.0, head=sent_head, antennas=np.zeros(2)))
 
-    features = sense.perceive(now=0.0)
+    measurements = sense.perceive(now=0.0)
 
-    assert np.array_equal(features.measured_head_pose, np.eye(4))
+    assert np.array_equal(measurements.measured_head_pose, np.eye(4))
 
 
-def test_the_features_say_when_the_robot_moves_itself():
+def test_the_measurements_say_when_the_robot_moves_itself():
     sense, state, _ = make_sense()
     state.robot.set_move_playing(True)
 
-    features = sense.perceive(now=0.0)
+    measurements = sense.perceive(now=0.0)
 
-    assert features.robot_moving_itself is True
+    assert measurements.robot_moving_itself is True
 
 
-def test_no_image_yet_gives_no_features():
+def test_no_image_yet_gives_no_measurements():
     sense, _, _ = make_sense(image=None)
 
     assert sense.perceive(now=0.0) is None

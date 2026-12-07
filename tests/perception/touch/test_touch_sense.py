@@ -22,31 +22,31 @@ def make_sense(pose_sent: bool = True) -> tuple[TouchSense, State]:
     return TouchSense(reachy_mini, state.robot, state.settings), state
 
 
-def test_the_features_hold_where_the_antennas_were_sent_and_where_they_are():
+def test_the_measurements_hold_where_the_antennas_were_sent_and_where_they_are():
     sense, _ = make_sense()
 
-    features = sense.perceive(12.0)
+    measurements = sense.perceive(12.0)
 
-    assert features.perceived_at == 12.0
-    assert features.targets_rad == (-0.17, 0.17)
-    assert features.measured_rad == (-0.15, 0.20)
-    assert features.robot_moving_itself is False
+    assert measurements.perceived_at == 12.0
+    assert measurements.targets_rad == (-0.17, 0.17)
+    assert measurements.measured_rad == (-0.15, 0.20)
+    assert measurements.robot_moving_itself is False
 
 
-def test_no_features_until_a_pose_was_sent():
+def test_no_measurements_until_a_pose_was_sent():
     sense, _ = make_sense(pose_sent=False)
 
     assert sense.perceive(0.0) is None
 
 
-def test_the_features_say_when_a_move_plays():
+def test_the_measurements_say_when_a_move_plays():
     sense, state = make_sense()
     state.robot.set_move_playing(True)
 
     assert sense.perceive(0.0).robot_moving_itself is True
 
 
-def test_the_features_say_when_the_robot_just_moved_itself():
+def test_the_measurements_say_when_the_robot_just_moved_itself():
     sense, state = make_sense()
     state.robot.set_move_playing(True)
     state.robot.set_move_playing(False)

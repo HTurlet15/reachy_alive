@@ -3,7 +3,7 @@
 import logging
 
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.state.hearing_facts import HearingFacts
 
 logger = logging.getLogger(__name__)
@@ -38,28 +38,28 @@ class SpeechDetector(Detector):
         """Forget the speech going on: the sense can no longer tell whether someone speaks."""
         self._speaking = False
         # While speaking: the frame where the voice went, until it comes back.
-        self._frame_voice_gone: HearingFeatures | None = None
+        self._frame_voice_gone: HearingMeasurements | None = None
         self._facts.record_speaking_since(None)
 
-    def _detect(self, features: HearingFeatures) -> None:
+    def _detect(self, measurements: HearingMeasurements) -> None:
         """Follow the voice probability through one frame, and record speech that starts or ends."""
         if self._speaking:
-            self._follow_speech(features)
+            self._follow_speech(measurements)
         else:
-            self._wait_for_speech(features)
+            self._wait_for_speech(measurements)
 
-    def _wait_for_speech(self, features: HearingFeatures) -> None:
+    def _wait_for_speech(self, measurements: HearingMeasurements) -> None:
         """Start speech on the first frame where the voice is clear."""
-        voice_clear = features.voice_probability >= self.START_PROBABILITY
+        voice_clear = measurements.voice_probability >= self.START_PROBABILITY
         if voice_clear:
             self._speaking = True
-            self._facts.record_speaking_since(features.perceived_at)
+            self._facts.record_speaking_since(measurements.perceived_at)
             logger.info("Someone is speaking")
 
-    def _follow_speech(self, features: HearingFeatures) -> None:
+    def _follow_speech(self, measurements: HearingMeasurements) -> None:
         """End speech once the voice has been gone for END_AFTER_S."""
-        voice_clear = features.voice_probability >= self.START_PROBABILITY
-        voice_gone = features.voice_probability < self.END_PROBABILITY
+        voice_clear = measurements.voice_probability >= self.START_PROBABILITY
+        voice_gone = measurements.voice_probability < self.END_PROBABILITY
 
         # 1. The voice is clear: speech goes on, even after a short dip.
         if voice_clear:
@@ -68,12 +68,12 @@ class SpeechDetector(Detector):
 
         # 2. The voice just went: remember the frame, and wait.
         if voice_gone and self._frame_voice_gone is None:
-            self._frame_voice_gone = features
+            self._frame_voice_gone = measurements
 
         # 3. The voice has been gone long enough: speech ended.
         if self._frame_voice_gone is None:
             return  # neither clear nor gone, and it never went: still speaking
-        gone_for_s = features.time_listened_s - self._frame_voice_gone.time_listened_s
+        gone_for_s = measurements.time_listened_s - self._frame_voice_gone.time_listened_s
         if gone_for_s >= self.END_AFTER_S:
             self._facts.record_speaking_since(None)
             self._speaking = False

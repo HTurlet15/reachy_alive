@@ -16,7 +16,7 @@ from reachy_alive.perception.touch.antenna_push_detector import (
     AntennaPushDetector,
     ExpectedRange,
 )
-from reachy_alive.perception.touch.touch_features import TouchFeatures
+from reachy_alive.perception.touch.touch_measurements import TouchMeasurements
 from reachy_alive.state.touch_facts import TouchFacts
 
 DATA = Path(__file__).parent.parent / "data"
@@ -38,7 +38,7 @@ def hand_to_left_antenna(detector: AntennaPushDetector, sample) -> None:
     """Hand one sample to the detector, on the left antenna; the right one stays on its target."""
     t, target_rad, present_rad = sample
     detector.update(
-        TouchFeatures(
+        TouchMeasurements(
             perceived_at=t,
             targets_rad=(0.0, target_rad),
             measured_rad=(0.0, present_rad),
@@ -203,18 +203,18 @@ def test_the_left_antenna_is_not_pushed_in_the_app_despite_frozen_measurements()
         assert push_starts(stretch) == []
 
 
-# Both antennas at once, from features to facts.
+# Both antennas at once, from measurements to facts.
 
 NEUTRAL_RAD = (-0.17, 0.17)  # (right, left)
 
 
 def follow(detector: AntennaPushDetector, start_s: float, duration_s: float, measured_rad,
            robot_moving_itself: bool = False, antennas_enabled=(True, True)) -> float:
-    """Hand features every 20 ms, antennas sent to NEUTRAL_RAD; return the time after."""
+    """Hand measurements every 20 ms, antennas sent to NEUTRAL_RAD; return the time after."""
     t = start_s
     while t < start_s + duration_s - 1e-9:
         detector.update(
-            TouchFeatures(t, NEUTRAL_RAD, measured_rad, robot_moving_itself, antennas_enabled)
+            TouchMeasurements(t, NEUTRAL_RAD, measured_rad, robot_moving_itself, antennas_enabled)
         )
         t = round(t + 0.02, 6)
     return t

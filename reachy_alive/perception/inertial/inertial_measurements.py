@@ -1,10 +1,10 @@
-"""The inertial features: what the inertial sense felt in one reading."""
+"""The inertial measurements: what the inertial sense felt in one reading."""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class InertialFeatures:
+class InertialMeasurements:
     """What the inertial unit felt in one reading: what every inertial detector reads.
 
     Attributes:

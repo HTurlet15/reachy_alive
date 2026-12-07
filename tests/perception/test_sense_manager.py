@@ -35,7 +35,7 @@ def made_up_sense(tmp_path, monkeypatch):
     (package / "clap_detector.py").write_text(
         detector_import
         + "class ClapDetector(Detector):\n"
-        "    def _detect(self, features):\n"
+        "    def _detect(self, measurements):\n"
         "        pass\n"
         "    def forget(self):\n"
         "        pass\n"
@@ -44,7 +44,7 @@ def made_up_sense(tmp_path, monkeypatch):
         detector_import
         + "from made_up_sense.clap_detector import ClapDetector  # imported: not found twice\n"
         "class SnapDetector(Detector):\n"
-        "    def _detect(self, features):\n"
+        "    def _detect(self, measurements):\n"
         "        pass\n"
         "    def forget(self):\n"
         "        pass\n"
@@ -57,7 +57,7 @@ def made_up_sense(tmp_path, monkeypatch):
     (package / "helpers.py").write_text(
         detector_import
         + "class HelperDetector(Detector):  # not in a *_detector.py file: ignored\n"
-        "    def _detect(self, features):\n"
+        "    def _detect(self, measurements):\n"
         "        pass\n"
     )
     monkeypatch.syspath_prepend(str(tmp_path))
@@ -86,61 +86,62 @@ def test_every_detector_is_given_the_sense_facts(made_up_sense):
     assert all(detector._facts == "the facts" for detector in detectors)
 
 
-# Handing features on
+# Handing measurements on
 
 
 class ScriptedSense(Sense):
-    """Gives the features it is told to, then stops the run. Counts its readings."""
+    """Gives the measurements it is told to, then stops the run. Counts its readings."""
 
     NAME = "scripted"
 
-    def __init__(self, features: list, stop_event: threading.Event) -> None:
+    def __init__(self, measurements: list, stop_event: threading.Event) -> None:
         super().__init__(MagicMock(), State().robot, State().settings)
-        self._features = list(features)
+        self._measurements = list(measurements)
         self._stop_event = stop_event
         self.readings = 0
 
-    def _extract_features(self, perceived_at: float, robot_moving_itself: bool):
+    def _measure(self, perceived_at: float, robot_moving_itself: bool):
         self.readings += 1
-        features = self._features.pop(0)
-        if not self._features:
+        measurements = self._measurements.pop(0)
+        if not self._measurements:
             self._stop_event.set()
-        return features
+        return measurements
 
 
 class RecordingDetector:
-    """Keeps all the features it is handed."""
+    """Keeps all the measurements it is handed."""
 
     def __init__(self) -> None:
-        self.features: list = []
+        self.measurements: list = []
 
-    def update(self, features) -> None:
-        self.features.append(features)
+    def update(self, measurements) -> None:
+        self.measurements.append(measurements)
 
 
-def test_every_detector_gets_all_the_features_in_order():
+def test_every_detector_gets_all_the_measurements_in_order():
     stop_event = threading.Event()
-    sense = ScriptedSense(["features 1", "features 2"], stop_event)
+    sense = ScriptedSense(["measurements 1", "measurements 2"], stop_event)
     detectors = [RecordingDetector(), RecordingDetector()]
 
     SenseManager.run_sense(sense, detectors, stop_event)
 
-    assert detectors[0].features == detectors[1].features == ["features 1", "features 2"]
+    expected = ["measurements 1", "measurements 2"]
+    assert detectors[0].measurements == detectors[1].measurements == expected
 
 
-def test_a_reading_without_features_is_skipped():
+def test_a_reading_without_measurements_is_skipped():
     stop_event = threading.Event()
-    sense = ScriptedSense([None, "features"], stop_event)
+    sense = ScriptedSense([None, "measurements"], stop_event)
     detector = RecordingDetector()
 
     SenseManager.run_sense(sense, [detector], stop_event)
 
-    assert detector.features == ["features"]
+    assert detector.measurements == ["measurements"]
 
 
 def test_a_sense_that_fails_is_logged_and_stopped(caplog):
     stop_event = threading.Event()
-    sense = ScriptedSense([], stop_event)  # no features to give: perceive fails
+    sense = ScriptedSense([], stop_event)  # no measurements to give: perceive fails
 
     SenseManager.run_sense(sense, [], stop_event)
 
@@ -149,30 +150,30 @@ def test_a_sense_that_fails_is_logged_and_stopped(caplog):
 
 
 class FailingDetector:
-    """Fails on any features, like a detector with a bug."""
+    """Fails on any measurements, like a detector with a bug."""
 
     def __init__(self) -> None:
         self.calls = 0
 
-    def update(self, features) -> None:
+    def update(self, measurements) -> None:
         self.calls += 1
         raise ValueError("a bug")
 
 
 def test_a_failing_detector_does_not_stop_the_others(caplog):
     stop_event = threading.Event()
-    sense = ScriptedSense(["features 1", "features 2"], stop_event)
+    sense = ScriptedSense(["measurements 1", "measurements 2"], stop_event)
     failing, working = FailingDetector(), RecordingDetector()
 
     SenseManager.run_sense(sense, [failing, working], stop_event)
 
-    assert working.features == ["features 1", "features 2"]
+    assert working.measurements == ["measurements 1", "measurements 2"]
     assert "FailingDetector failed: switched off" in caplog.text
 
 
 def test_a_failing_detector_is_switched_off_after_its_first_failure():
     stop_event = threading.Event()
-    sense = ScriptedSense(["features 1", "features 2", "features 3"], stop_event)
+    sense = ScriptedSense(["measurements 1", "measurements 2", "measurements 3"], stop_event)
     failing = FailingDetector()
 
     SenseManager.run_sense(sense, [failing], stop_event)
@@ -195,7 +196,7 @@ class StandInSense(Sense):
     def is_available(self) -> bool:
         return self._available
 
-    def _extract_features(self, perceived_at: float, robot_moving_itself: bool):
+    def _measure(self, perceived_at: float, robot_moving_itself: bool):
         return None
 
 
@@ -237,7 +238,7 @@ def test_a_sense_without_parts_is_named_after_itself():
 
 
 class EndlessSense(Sense):
-    """Gives features at every reading, until the run stops."""
+    """Gives measurements at every reading, until the run stops."""
 
     NAME = "endless"
     PERIOD_S = 0.01
@@ -245,12 +246,12 @@ class EndlessSense(Sense):
     def __init__(self, state: State) -> None:
         super().__init__(MagicMock(), state.robot, state.settings)
 
-    def _extract_features(self, perceived_at: float, robot_moving_itself: bool):
-        return "features"
+    def _measure(self, perceived_at: float, robot_moving_itself: bool):
+        return "measurements"
 
 
 class ForgetfulDetector(RecordingDetector):
-    """Keeps all the features it is handed, and counts how often it forgot."""
+    """Keeps all the measurements it is handed, and counts how often it forgot."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -303,7 +304,7 @@ def running(monkeypatch):
 
 def test_the_detectors_of_a_sense_switched_off_forget(running):
     running.start()
-    wait_until(lambda: running.detector.features)
+    wait_until(lambda: running.detector.measurements)
 
     running.switch(False)
 
@@ -314,22 +315,22 @@ def test_a_sense_switched_off_is_not_read(running):
     running.start()
     running.switch(False)
     wait_until(lambda: running.detector.forgotten >= 1)
-    read_before = len(running.detector.features)
+    read_before = len(running.detector.measurements)
 
     time.sleep(0.05)  # five readings, were it still read
 
-    assert len(running.detector.features) == read_before
+    assert len(running.detector.measurements) == read_before
 
 
 def test_a_sense_switched_back_on_is_read_again(running):
     running.start()
     running.switch(False)
     wait_until(lambda: running.detector.forgotten >= 1)
-    read_while_off = len(running.detector.features)
+    read_while_off = len(running.detector.measurements)
 
     running.switch(True)
 
-    wait_until(lambda: len(running.detector.features) > read_while_off)
+    wait_until(lambda: len(running.detector.measurements) > read_while_off)
 
 
 def test_a_sense_switched_off_from_the_start_is_never_read(running):
@@ -338,4 +339,4 @@ def test_a_sense_switched_off_from_the_start_is_never_read(running):
 
     time.sleep(0.05)
 
-    assert running.detector.features == []
+    assert running.detector.measurements == []

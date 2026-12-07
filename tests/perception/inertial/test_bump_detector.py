@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 
 from reachy_alive.perception.inertial.bump_detector import BumpDetector
-from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
 
 DATA = Path(__file__).parent.parent / "data"
@@ -27,7 +27,7 @@ def bump_times(readings, robot_moving_itself: bool = False) -> list[float]:
     detector = BumpDetector(facts)
     times = []
     for t, accelerometer in readings:
-        detector.update(InertialFeatures(t, accelerometer, robot_moving_itself))
+        detector.update(InertialMeasurements(t, accelerometer, robot_moving_itself))
         if facts.last_bump_at() == t:
             times.append(t)
     return times

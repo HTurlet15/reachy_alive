@@ -5,7 +5,7 @@ import math
 from collections import deque
 
 from reachy_alive.perception.detector import Detector, SchmittTrigger
-from reachy_alive.perception.touch.touch_features import ANTENNA_SIDES, TouchFeatures
+from reachy_alive.perception.touch.touch_measurements import ANTENNA_SIDES, TouchMeasurements
 from reachy_alive.state.touch_facts import TouchFacts
 
 logger = logging.getLogger(__name__)
@@ -50,13 +50,13 @@ class AntennaPushDetector(Detector):
         )
         self._facts.record_antenna_pushed_since(side, None)
 
-    def _detect(self, features: TouchFeatures) -> None:
+    def _detect(self, measurements: TouchMeasurements) -> None:
         """Follow both antennas through one reading, and record whether each is pushed."""
         for side, enabled, target_rad, measured_rad in zip(
             ANTENNA_SIDES,
-            features.antennas_enabled,
-            features.targets_rad,
-            features.measured_rad,
+            measurements.antennas_enabled,
+            measurements.targets_rad,
+            measurements.measured_rad,
             strict=True,
         ):
             if not enabled:
@@ -65,16 +65,16 @@ class AntennaPushDetector(Detector):
             expected_range = self._expected_ranges[side]
             push_trigger = self._push_triggers[side]
 
-            expected_range.remember_target(features.perceived_at, target_rad)
-            gap_deg = expected_range.gap_outside_deg(features.perceived_at, measured_rad)
+            expected_range.remember_target(measurements.perceived_at, target_rad)
+            gap_deg = expected_range.gap_outside_deg(measurements.perceived_at, measured_rad)
             push_starts = push_trigger.would_turn_on(gap_deg)
-            push_trigger.update(features.perceived_at, gap_deg)
+            push_trigger.update(measurements.perceived_at, gap_deg)
 
             self._facts.record_antenna_pushed_since(side, push_trigger.on_since)
             if push_starts:
                 logger.info("%s antenna pushed", side.capitalize())
 
-    def _while_robot_moves(self, features: TouchFeatures) -> None:
+    def _while_robot_moves(self, measurements: TouchMeasurements) -> None:
         """Forget every push: an antenna pushed before the robot moved may no longer be."""
         self.forget()
 

@@ -7,17 +7,17 @@ from reachy_alive.perception.vision.scored_face_detector import (
     ScoredFace,
     ScoredFaceDetector,
 )
-from reachy_alive.perception.vision.vision_features import (
+from reachy_alive.perception.vision.vision_measurements import (
     CameraInfo,
     Face2D,
-    VisionFeatures,
+    VisionMeasurements,
 )
 from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.settings import Settings
 
 
 class VisionSense(Sense):
-    """Looks through the camera and describes each image by its VisionFeatures."""
+    """Looks through the camera and describes each image by its VisionMeasurements."""
 
     NAME = "vision"
     PERIOD_S = 0.2
@@ -52,9 +52,9 @@ class VisionSense(Sense):
         """Return whether the robot has a camera to look through."""
         return self._reachy_mini.media.camera is not None
 
-    def _extract_features(
+    def _measure(
         self, perceived_at: float, robot_moving_itself: bool
-    ) -> VisionFeatures | None:
+    ) -> VisionMeasurements | None:
         """Describe the faces in the latest image, or return None if the camera isn't ready yet."""
         image = self._reachy_mini.media.get_frame()
         measured_head_pose = self._reachy_mini.get_current_head_pose()
@@ -72,7 +72,7 @@ class VisionSense(Sense):
             focal_px=float(camera_matrix[0, 0]) * width_px / full_width_px,
         )
         faces = [VisionSense.face_2d(face) for face in self._face_finder.detect(small_image)]
-        return VisionFeatures(
+        return VisionMeasurements(
             perceived_at=perceived_at,
             camera=camera,
             measured_head_pose=measured_head_pose,

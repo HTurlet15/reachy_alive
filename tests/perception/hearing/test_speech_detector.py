@@ -1,6 +1,6 @@
 """Unit tests for SpeechDetector: the voice probability becomes speech that starts and ends."""
 
-from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.perception.hearing.speech_detector import SpeechDetector
 from reachy_alive.state.hearing_facts import HearingFacts
 
@@ -21,7 +21,7 @@ def heard(probabilities):
     detector = SpeechDetector(facts)
     for i, probability in enumerate(probabilities):
         detector.update(
-            HearingFeatures(
+            HearingMeasurements(
                 perceived_at=START + i * FRAME_S,
                 time_listened_s=i * FRAME_S,
                 level_dbfs=-40.0,
@@ -95,7 +95,7 @@ def test_forgetting_clears_the_speech_going_on():
     facts = HearingFacts()
     detector = SpeechDetector(facts)
     detector.update(
-        HearingFeatures(
+        HearingMeasurements(
             perceived_at=START,
             time_listened_s=0.02,
             level_dbfs=-40.0,

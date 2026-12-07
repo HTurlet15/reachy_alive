@@ -1,4 +1,4 @@
-"""The touch features: what the touch sense felt in one reading."""
+"""The touch measurements: what the touch sense felt in one reading."""
 
 from dataclasses import dataclass
 
@@ -7,7 +7,7 @@ ANTENNA_SIDES = ("right", "left")
 
 
 @dataclass(frozen=True)
-class TouchFeatures:
+class TouchMeasurements:
     """Where the antennas were sent, and where they are: what every touch detector reads.
 
     Attributes:

@@ -1,10 +1,10 @@
-"""The hearing features: what the hearing sense heard in one 20 ms frame of sound."""
+"""The hearing measurements: what the hearing sense heard in one 20 ms frame of sound."""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class HearingFeatures:
+class HearingMeasurements:
     """How loud one 20 ms frame of sound is, and how much it sounds like a voice.
 
     Attributes:

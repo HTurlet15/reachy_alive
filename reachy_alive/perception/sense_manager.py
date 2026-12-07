@@ -1,7 +1,7 @@
-"""SenseManager: runs the robot's senses, and carries their features to the detectors.
+"""SenseManager: runs the robot's senses, and carries their measurements to the detectors.
 
-A sense describes each reading of its sensor by its features. A detector reads
-them and records facts. Neither knows the other: SenseManager carries the features.
+A sense describes each reading of its sensor by its measurements. A detector reads
+them and records facts. Neither knows the other: SenseManager carries the measurements.
 Any `*_detector.py` file in a sense's folder is one of its detectors.
 """
 
@@ -119,10 +119,10 @@ class SenseManager:
 
     @staticmethod
     def run_sense(sense: Sense, detectors: list, stop_event: threading.Event) -> None:
-        """Run a sense until stop_event is set, handing the features it perceives to its detectors.
+        """Run a sense until stop_event is set, handing its measurements to its detectors.
 
         Each turn, while the page has the sense switched on: perceive, hand the
-        features to every detector, then wait for the rest of PERIOD_S. Switched
+        measurements to every detector, then wait for the rest of PERIOD_S. Switched
         off, the sense isn't read, so it costs nothing, and its detectors forget
         what they knew: forgetting again changes nothing. A sense that fails is
         logged and stopped. A detector that fails is switched off, so the sense
@@ -130,7 +130,7 @@ class SenseManager:
 
         Args:
             sense: The sense to run.
-            detectors: Each has update(features) and forget().
+            detectors: Each has update(measurements) and forget().
             stop_event: Set externally to stop the sense.
         """
         try:
@@ -141,20 +141,20 @@ class SenseManager:
                     continue
 
                 started_at = time.monotonic()
-                features = sense.perceive(started_at)
-                if features is not None:
-                    SenseManager._update_detectors(features, detectors)
+                measurements = sense.perceive(started_at)
+                if measurements is not None:
+                    SenseManager._update_detectors(measurements, detectors)
                 elapsed_s = time.monotonic() - started_at
                 stop_event.wait(max(0.0, sense.PERIOD_S - elapsed_s))  # wakes at once on stop
         except Exception:
             logger.exception("%s failed: stopped", type(sense).__name__)
 
     @staticmethod
-    def _update_detectors(features, detectors: list) -> None:
-        """Hand the features of one reading to every detector, and switch off any that fails."""
+    def _update_detectors(measurements, detectors: list) -> None:
+        """Hand the measurements of one reading to every detector, and switch off any that fails."""
         for detector in list(detectors):  # a copy: failing ones leave the list
             try:
-                detector.update(features)
+                detector.update(measurements)
             except Exception:
                 logger.exception("%s failed: switched off", type(detector).__name__)
                 detectors.remove(detector)

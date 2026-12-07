@@ -9,13 +9,13 @@ from reachy_alive.state.settings import Settings
 
 
 class Sense(ABC):
-    """Reads one sensor and describes each reading by its features.
+    """Reads one sensor and describes each reading by its measurements.
 
     SenseManager calls perceive every PERIOD_S until the app stops, and hands
-    the features to the sense's detectors. While the page has the sense
+    the measurements to the sense's detectors. While the page has the sense
     switched off, perceive isn't called. To write a sense, give it a NAME and
-    write _extract_features: read the sensor, and describe what it gives as
-    features. A sense never drives the robot, and knows nothing of its
+    write _measure: read the sensor, and describe what it gives as
+    measurements. A sense never drives the robot, and knows nothing of its
     detectors.
     """
 
@@ -61,31 +61,31 @@ class Sense(ABC):
         return any(self._settings.is_sense_enabled(name) for name in self.names())
 
     def perceive(self, now: float):
-        """Return the features of one reading, or None if the sensor gave nothing new.
+        """Return the measurements of one reading, or None if the sensor gave nothing new.
 
         Works out here, the same way for every sense, whether the robot is
-        moving itself, then lets the sense extract its features.
+        moving itself, then lets the sense extract its measurements.
 
         Args:
             now: Time of the reading, in seconds, on time.monotonic()'s clock.
         """
-        return self._extract_features(
+        return self._measure(
             perceived_at=now, robot_moving_itself=self._robot_moving_itself(now)
         )
 
     @abstractmethod
-    def _extract_features(self, perceived_at: float, robot_moving_itself: bool):
-        """Read the sensor, and describe what it gives as features, or return None if nothing new.
+    def _measure(self, perceived_at: float, robot_moving_itself: bool):
+        """Read the sensor, and return what it gives as measurements, or None if nothing new.
 
-        Every sense writes it, and defines its features in its own folder:
-        VisionFeatures for the vision sense, for example. Only describes what
+        Every sense writes it, and defines its measurements in its own folder:
+        VisionMeasurements for the vision sense, for example. Only describes what
         the sensor gives: what it means is for the detectors to decide.
 
         Args:
-            perceived_at: Time of the reading, to give the features: every fact a
+            perceived_at: Time of the reading, to give the measurements: every fact a
                 detector records from them is dated with it.
             robot_moving_itself: Whether a move plays, or ended too recently for
-                the robot to be still, to give the features: the sense may
+                the robot to be still, to give the measurements: the sense may
                 perceive the robot itself.
         """
 

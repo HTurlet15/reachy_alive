@@ -10,26 +10,28 @@ from reachy_alive.state.state import State
 
 
 @dataclass(frozen=True)
-class MadeUpFeatures:
-    """The least features a sense can give."""
+class MadeUpMeasurements:
+    """The least measurements a sense can give."""
 
     perceived_at: float
     robot_moving_itself: bool
 
 
 class MinimalSense(Sense):
-    """A sense that writes only what it must: _extract_features."""
+    """A sense that writes only what it must: _measure."""
 
     def __init__(self, state: State, gives_nothing: bool = False) -> None:
         super().__init__(MagicMock(), state.robot, state.settings)
         self.gives_nothing = gives_nothing
 
-    def _extract_features(
+    def _measure(
         self, perceived_at: float, robot_moving_itself: bool
-    ) -> MadeUpFeatures | None:
+    ) -> MadeUpMeasurements | None:
         if self.gives_nothing:
             return None
-        return MadeUpFeatures(perceived_at=perceived_at, robot_moving_itself=robot_moving_itself)
+        return MadeUpMeasurements(
+            perceived_at=perceived_at, robot_moving_itself=robot_moving_itself
+        )
 
 
 def test_a_sense_is_available_and_reads_as_fast_as_it_can_by_default():
@@ -39,17 +41,17 @@ def test_a_sense_is_available_and_reads_as_fast_as_it_can_by_default():
     assert sense.PERIOD_S == 0.0
 
 
-def test_a_reading_gives_the_features_dated_by_the_reading():
-    features = MinimalSense(State()).perceive(12.0)
+def test_a_reading_gives_the_measurements_dated_by_the_reading():
+    measurements = MinimalSense(State()).perceive(12.0)
 
-    assert features == MadeUpFeatures(perceived_at=12.0, robot_moving_itself=False)
+    assert measurements == MadeUpMeasurements(perceived_at=12.0, robot_moving_itself=False)
 
 
-def test_no_features_when_the_sensor_gave_nothing():
+def test_no_measurements_when_the_sensor_gave_nothing():
     assert MinimalSense(State(), gives_nothing=True).perceive(0.0) is None
 
 
-def test_the_features_say_when_a_move_plays():
+def test_the_measurements_say_when_a_move_plays():
     state = State()
     state.robot.set_move_playing(True)
 

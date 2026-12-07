@@ -1,4 +1,4 @@
-"""The vision features: what the vision sense saw in one image.
+"""The vision measurements: what the vision sense saw in one image.
 
 The catalogue for whoever writes a vision detector: everything it can read.
 """
@@ -57,7 +57,7 @@ class Face2D:
 
 
 @dataclass(frozen=True)
-class VisionFeatures:
+class VisionMeasurements:
     """What the camera saw in one image: what every vision detector reads.
 
     Attributes:

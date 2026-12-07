@@ -14,7 +14,7 @@ import time
 import numpy as np
 from reachy_mini import ReachyMini
 
-from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.perception.hearing.voice_model import VoiceModel
 from reachy_alive.perception.sense import Sense
 from reachy_alive.state.robot_state import RobotState
@@ -25,7 +25,7 @@ SILENCE_DBFS = -100.0
 
 
 class HearingSense(Sense):
-    """Listens to the microphones and describes each frame of sound by its HearingFeatures.
+    """Listens to the microphones and describes each frame of sound by its HearingMeasurements.
 
     Sound arrives in SDK chunks of any length: the sense cuts it into frames,
     and times them by how long it has listened.
@@ -74,9 +74,9 @@ class HearingSense(Sense):
         """Return whether the robot has microphones: without any, the sample rate isn't positive."""
         return self._sample_rate_hz > 0
 
-    def _extract_features(
+    def _measure(
         self, perceived_at: float, robot_moving_itself: bool
-    ) -> HearingFeatures | None:
+    ) -> HearingMeasurements | None:
         """Describe the next frame of sound, or return None if no full frame came yet.
 
         The first reading starts the recording. After a long gap, hearing was
@@ -96,7 +96,7 @@ class HearingSense(Sense):
 
         frame = self._take_frame()
         self._time_listened_s += self.FRAME_S
-        return HearingFeatures(
+        return HearingMeasurements(
             perceived_at=perceived_at,
             time_listened_s=self._time_listened_s,
             level_dbfs=self.loudness_dbfs(frame),

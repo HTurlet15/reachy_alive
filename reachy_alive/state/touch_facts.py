@@ -2,7 +2,7 @@
 
 import threading
 
-from reachy_alive.perception.touch.touch_features import ANTENNA_SIDES
+from reachy_alive.perception.touch.touch_measurements import ANTENNA_SIDES
 
 
 class TouchFacts:
