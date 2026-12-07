@@ -56,7 +56,7 @@ class VisionReport(BaseModel):
 
     face_seen_for_s: float | None
     face_distance_m: float | None
-    last_face_lost_s_ago: float | None
+    last_face_seen_s_ago: float | None
 
 
 class SensesReport(BaseModel):
@@ -170,7 +170,7 @@ def _vision_report(state: State, now: float) -> VisionReport:
     return VisionReport(
         face_seen_for_s=_seconds_since(vision.face_appeared_at(), now),
         face_distance_m=None if face is None else face.distance_m,
-        last_face_lost_s_ago=_seconds_since(vision.last_face_seen_at(), now),
+        last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
     )
 
 

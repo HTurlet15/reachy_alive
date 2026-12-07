@@ -16,7 +16,7 @@ One `VisionMeasurements` 5 times a second. It describes the image, never the roo
 - `camera`: a `CameraInfo`, a pinhole camera (the ROS name). It turns a
   width into a distance; `frames.image_to_camera` turns a pixel at a
   distance into a point in the camera frame.
-- `measured_head_pose`: `T_world_head`, measured as the image was grabbed.
+- `T_world_head_measured`: the head pose in the world frame, measured as the image was grabbed.
 - Like every sense: `perceived_at`, when the sense asked its sensor.
 
 No image: the sense finds the faces, detectors read them. Details in
@@ -26,7 +26,7 @@ The detectors place what the image shows in the world frame, with
 [`frames.py`](../../frames.py): `FacePresenceDetector` turns each face
 found into where its nose is in the world (`nose_world_m`).
 
-## Following a face
+## Tracking a face
 
 A face's position jitters from image to image, and now and then an image
 is wild. The `FacePresenceDetector` passes the face's nose to a `FaceFilter`,
@@ -59,4 +59,4 @@ where the face is (`position_world_m`), how fast it moves
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, when it appeared (`face_appeared_at`), and where it is tracked (`FaceTrack`); once it left, when it was last seen (`last_face_seen_at`) and when the detector was sure (`face_loss_confirmed_at`) | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |
+| `FacePresenceDetector` | a face in view, when it appeared (`face_appeared_at`), and where it is tracked (`FaceTrack`); once it left, when it was last seen (`last_face_seen_at`) and when the detector was sure (`face_loss_confirmed_at`) | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `START_SCORE`, and once in view from `END_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |

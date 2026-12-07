@@ -13,8 +13,8 @@ class HearingMeasurements(Measurements):
         time_listened_s: How long the sense has listened, by the end of the
             frame, in seconds: the sound's own clock. It starts at 0 and
             only goes up, 20 ms per frame, even when chunks of sound arrive
-            late or bunched up. Detectors that follow the sound over time
-            follow this clock.
+            late or bunched up. Detectors that track the sound over time
+            use this clock.
         level_dbfs: How loud the frame is. 0 dBFS is the loudest sound the
             microphones can report.
         voice_probability: How much the sound sounds like a voice, from 0

@@ -39,13 +39,13 @@ class SpeechDetector(Detector):
         """Forget the speech going on: the sense can no longer tell whether someone speaks."""
         self._speaking = False
         # While speaking: the frame where the voice went, until it comes back.
-        self._frame_voice_gone: HearingMeasurements | None = None
+        self._voice_gone_frame: HearingMeasurements | None = None
         self._facts.record_speech_started_at(None)
 
     def _detect(self, measurements: HearingMeasurements) -> None:
-        """Follow the voice probability through one frame, and record speech that starts or ends."""
+        """Track the voice probability through one frame, and record speech that starts or ends."""
         if self._speaking:
-            self._follow_speech(measurements)
+            self._wait_for_silence(measurements)
         else:
             self._wait_for_speech(measurements)
 
@@ -57,26 +57,26 @@ class SpeechDetector(Detector):
             self._facts.record_speech_started_at(measurements.perceived_at)
             logger.info("Someone is speaking")
 
-    def _follow_speech(self, measurements: HearingMeasurements) -> None:
+    def _wait_for_silence(self, measurements: HearingMeasurements) -> None:
         """End speech once the voice has been gone for END_AFTER_S."""
         voice_clear = measurements.voice_probability >= self.START_PROBABILITY
         voice_gone = measurements.voice_probability < self.END_PROBABILITY
 
         # 1. The voice is clear: speech goes on, even after a short dip.
         if voice_clear:
-            self._frame_voice_gone = None
+            self._voice_gone_frame = None
             return
 
         # 2. The voice just went: remember the frame, and wait.
-        if voice_gone and self._frame_voice_gone is None:
-            self._frame_voice_gone = measurements
+        if voice_gone and self._voice_gone_frame is None:
+            self._voice_gone_frame = measurements
 
         # 3. The voice has been gone long enough: speech ended.
-        if self._frame_voice_gone is None:
+        if self._voice_gone_frame is None:
             return  # neither clear nor gone, and it never went: still speaking
-        gone_for_s = measurements.time_listened_s - self._frame_voice_gone.time_listened_s
+        gone_for_s = measurements.time_listened_s - self._voice_gone_frame.time_listened_s
         if gone_for_s >= self.END_AFTER_S:
             self._facts.record_speech_started_at(None)
             self._speaking = False
-            self._frame_voice_gone = None
+            self._voice_gone_frame = None
             logger.info("Speech ended")

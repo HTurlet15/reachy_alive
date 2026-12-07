@@ -7,7 +7,7 @@ every detector follows, see [`../README.md`](../README.md).
 
 One `InertialMeasurements` 50 times a second:
 
-- `accelerometer`: the (x, y, z) acceleration, in m/s², gravity included.
+- `acceleration_m_s2`: the (x, y, z) acceleration, in m/s², gravity included.
 - Like every sense: `perceived_at`, when the sense asked its sensor.
 
 Details in [`inertial_measurements.py`](inertial_measurements.py).

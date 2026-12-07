@@ -54,7 +54,7 @@ class VisionSense(Sense):
     ) -> VisionMeasurements | None:
         """Describe the faces in the latest image, or return None if the camera isn't ready yet."""
         image = self._reachy_mini.media.get_frame()
-        measured_head_pose = self._reachy_mini.get_current_head_pose()
+        T_world_head_measured = self._reachy_mini.get_current_head_pose()
         camera_matrix = self._reachy_mini.media.camera.K
         if image is None or camera_matrix is None:
             return None
@@ -68,16 +68,17 @@ class VisionSense(Sense):
             height_px=height_px,
             focal_px=float(camera_matrix[0, 0]) * width_px / full_width_px,
         )
-        faces = [VisionSense.face_detection(face) for face in self._face_finder.detect(small_image)]
+        found = self._face_finder.detect(small_image)
+        faces = [VisionSense.to_face_detection(face) for face in found]
         return VisionMeasurements(
             perceived_at=perceived_at,
             camera=camera,
-            measured_head_pose=measured_head_pose,
+            T_world_head_measured=T_world_head_measured,
             faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
         )
 
     @staticmethod
-    def face_detection(face: ScoredFace) -> FaceDetection:
+    def to_face_detection(face: ScoredFace) -> FaceDetection:
         """Describe a face found by the face finder."""
         _, _, width_px, _ = face.bbox
         nose_x_px, nose_y_px = face.nose

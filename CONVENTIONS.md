@@ -66,7 +66,7 @@ A new sense picks its types from this list; a new reflex adds none.
 | Sensor settings | `<Sensor>Info`, as in ROS | fixed facts about the sensor | `CameraInfo` |
 | What a sense gave | `<Sense>Measurements` | everything from one reading, stamped with `perceived_at` | `VisionMeasurements` |
 | One thing, one reading | `<Thing>Detection` | found once, in one reading | `FaceDetection` |
-| One thing, over time | `<Thing>Track` | followed over several readings: position and speed | `FaceTrack` |
+| One thing, over time | `<Thing>Track` | tracked over several readings: position and speed | `FaceTrack` |
 | What decision reads | `<Sense>Facts` | the store of one sense | `VisionFacts` |
 | An order | `Proposal`, `LookAt`, a `Move` | shared, never redefined | |
 | What was sent | `RobotCommand`, `CommandedPose` | shared, never redefined | |
@@ -136,8 +136,9 @@ the only face position in play.
 
 ## Units
 
-Every number with a unit says it at the end of its name: `_m`, `_rad`,
-`_deg`, `_s`, `_px`, `_hz`, `_db`.
+Every number with a unit says it at the end of its name: `_m`, `_mm`,
+`_rad`, `_deg`, `_s`, `_px`, `_hz`, `_db`, `_dbfs`, and rates with an
+underscore for "per": `_m_s`, `_rad_s`, `_m_s2`.
 
 ## Code
 
@@ -149,6 +150,13 @@ Every number with a unit says it at the end of its name: `_m`, `_rad`,
   real cases to justify it.
 - Names that come from the SDK stay as the SDK writes them: `set_target`,
   `goto_target`, a move's `evaluate(t)`.
+- Judge a name where it is called, not where it is defined:
+  `if self._face_following.is_on_face(now):` reads as a sentence.
+- One word per idea. A pair of thresholds that starts and ends something is
+  `START_<quantity>` and `END_<quantity>` (`START_GAP_DEG`, `END_GAP_DEG`);
+  a hook the base class calls on an event is `_on_<event>` (`_on_disturbed`).
+- When the field has a word, use it: `ALPHA`, `BETA`, `GATE_M` and
+  `residual_m` in the alpha-beta filter, Silero's `CONTEXT_SAMPLES`.
 - Name what a condition checks: `head_still_rings = ...`, then
   `if strays_from_gravity and not head_still_rings:`. Keep methods that
   answer (`would_turn_on`, `is_expected`) apart from methods that change
@@ -162,8 +170,6 @@ Every number with a unit says it at the end of its name: `_m`, `_rad`,
 Today's names that break the rules above. Each pull request deletes its rows;
 an empty table means the code follows its conventions.
 
-Nothing today (6 Dec 2026): the code follows its conventions. A new
-exception gets a row here, with the pull request that will fix it:
-
 | Today | Convention | Fixed by |
 |---|---|---|
+| `offset_pose` in `HeadTrajectory.head_pose_at` and `frames.head_pose_world` | a transform says its frames (`T_<to>_<from>`) | a later pull request, once the offset's frame is decided |

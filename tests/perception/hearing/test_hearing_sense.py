@@ -36,7 +36,7 @@ class FakeVoiceModel:
         self.heard = []
         self.forgotten = 0
 
-    def hear(self, samples):
+    def voice_probability(self, samples):
         self.heard.append(samples)
         return len(self.heard) / 10
 

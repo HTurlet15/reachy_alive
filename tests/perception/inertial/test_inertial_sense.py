@@ -23,7 +23,7 @@ def test_the_measurements_hold_the_reading_and_its_time():
     measurements = sense.perceive(12.0)
 
     assert measurements.perceived_at == 12.0
-    assert measurements.accelerometer == (0.0, 0.0, 15.0)
+    assert measurements.acceleration_m_s2 == (0.0, 0.0, 15.0)
 
 
 def test_without_data_there_are_no_measurements_and_it_says_so_once(caplog):

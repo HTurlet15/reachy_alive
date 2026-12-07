@@ -19,8 +19,8 @@ class FacePresenceDetector(Detector):
     A face appears once seen without a break for APPEAR_AFTER_S, and leaves once
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
     last seen: the delays only make the detector sure. A face counts as seen
-    from FIND_SCORE; once in view, from KEEP_SCORE. Until a face is in view,
-    it follows the nearest; then only that same face, the one within
+    from START_SCORE; once in view, from END_SCORE. Until a face is in view,
+    it tracks the nearest; then only that same face, the one within
     SAME_FACE_DEG of where it is tracked: another face is not it.
     """
 
@@ -29,12 +29,12 @@ class FacePresenceDetector(Detector):
     # Long enough to bridge the images where a far face is missed.
     DISAPPEAR_AFTER_S = 1.0
     # How sure the face finder must be to count a face as seen. A face in
-    # view is kept down to KEEP_SCORE: half hidden or at the image's edge, its
+    # view is kept down to END_SCORE: half hidden or at the image's edge, its
     # score drops. Tuned on the robot.
-    FIND_SCORE = 0.6
-    KEEP_SCORE = 0.35
+    START_SCORE = 0.6
+    END_SCORE = 0.35
     # How far from where the face in view is tracked a face can be and still
-    # be it. Tested on the robot: a phone held nearer no longer steals the gaze.
+    # be it. Tested on the robot: a phone held nearer no longer steals the attention.
     SAME_FACE_DEG = 20.0
     # Farther faces are ignored. Measured on the robot: beyond 2 m, the distance
     # read from the face's width is no longer reliable.
@@ -59,9 +59,9 @@ class FacePresenceDetector(Detector):
         self._facts.forget_face()
 
     def _detect(self, measurements: VisionMeasurements) -> None:
-        """Follow the face through one image, and record what changed."""
+        """Track the face through one image, and record what changed."""
         perceived_at = measurements.perceived_at
-        min_score = self.KEEP_SCORE if self._in_view else self.FIND_SCORE
+        min_score = self.END_SCORE if self._in_view else self.START_SCORE
         # Where each face's nose is in the world, nearest first: the sense sorts them.
         noses_world_m = [
             self.nose_world_m(face, measurements)
@@ -71,7 +71,9 @@ class FacePresenceDetector(Detector):
         noses_world_m = [
             nose for nose in noses_world_m if np.linalg.norm(nose) <= self.MAX_FACE_DISTANCE_M
         ]
-        predicted_world_m = self._filter.predicted_at(perceived_at) if self._in_view else None
+        predicted_world_m = (
+            self._filter.predicted_position_world_m_at(perceived_at) if self._in_view else None
+        )
         if predicted_world_m is not None:
             noses_world_m = [
                 nose
@@ -80,9 +82,9 @@ class FacePresenceDetector(Detector):
             ]
             noses_world_m.sort(key=lambda nose: self._angle_deg(nose, predicted_world_m))
         if not noses_world_m:
-            self._follow_absence(perceived_at)
+            self._on_no_face(perceived_at)
             return
-        self._follow_face(perceived_at, noses_world_m[0])
+        self._on_face_seen(perceived_at, noses_world_m[0])
 
     @staticmethod
     def _angle_deg(nose_world_m, other_world_m) -> float:
@@ -100,10 +102,10 @@ class FacePresenceDetector(Detector):
         nose_camera_m = image_to_camera(
             nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px
         )
-        nose_world_m = camera_to_world(nose_camera_m, measurements.measured_head_pose)
+        nose_world_m = camera_to_world(nose_camera_m, measurements.T_world_head_measured)
         return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
-    def _while_robot_moves(self, measurements: VisionMeasurements) -> None:
+    def _on_disturbed(self, measurements: VisionMeasurements) -> None:
         """Count absence, and a face not yet in view, again from scratch once the move is over.
 
         The robot's own move blurs or turns the camera: no evidence either way.
@@ -115,8 +117,8 @@ class FacePresenceDetector(Detector):
         if not self._in_view:
             self._first_seen_at = None
 
-    def _follow_face(self, perceived_at: float, nose_world_m: tuple[float, float, float]) -> None:
-        """Note a face seen at perceived_at: it appears once seen long enough, then is followed."""
+    def _on_face_seen(self, perceived_at: float, nose_world_m: tuple[float, float, float]) -> None:
+        """Note a face seen at perceived_at: it appears once seen long enough, then is tracked."""
         if self._first_seen_at is None:
             self._first_seen_at = perceived_at
         self._last_seen_at = perceived_at
@@ -130,7 +132,7 @@ class FacePresenceDetector(Detector):
             self._facts.record_face_appeared(self._first_seen_at, tracked)
             logger.info("Face appeared, %.1f m away", np.linalg.norm(nose_world_m))
 
-    def _follow_absence(self, perceived_at: float) -> None:
+    def _on_no_face(self, perceived_at: float) -> None:
         """Note that no face is seen at perceived_at.
 
         A face seen too briefly to count yet is forgotten: it must be seen anew,
@@ -171,12 +173,12 @@ class FaceFilter:
         self.forget()
 
     def forget(self) -> None:
-        """Forget the face followed: the next one starts over."""
+        """Forget the face tracked: the next one starts over."""
         self._track: FaceTrack | None = None
-        self._skipped_last = False
+        self._skipped_previous = False
 
-    def predicted_at(self, at: float) -> tuple[float, float, float] | None:
-        """Return where the face followed should be at `at`, in the world frame, or None."""
+    def predicted_position_world_m_at(self, at: float) -> tuple[float, float, float] | None:
+        """Return where the face tracked should be at `at`, in the world frame, or None."""
         return None if self._track is None else self._track.position_world_m_at(at)
 
     def update(self, nose_world_m: tuple[float, float, float], perceived_at: float) -> FaceTrack:
@@ -184,10 +186,10 @@ class FaceFilter:
         if self._track is None:
             return self._start(nose_world_m, perceived_at)
         predicted_world_m = np.array(self._track.position_world_m_at(perceived_at))
-        gap_m = np.array(nose_world_m) - predicted_world_m
-        if np.linalg.norm(gap_m) > self.GATE_M:
-            return self._take_far_face(nose_world_m, perceived_at)
-        return self._correct(predicted_world_m, gap_m, perceived_at)
+        residual_m = np.array(nose_world_m) - predicted_world_m
+        if np.linalg.norm(residual_m) > self.GATE_M:
+            return self._skip_or_restart(nose_world_m, perceived_at)
+        return self._correct(predicted_world_m, residual_m, perceived_at)
 
     def _start(self, nose_world_m: tuple[float, float, float], perceived_at: float) -> FaceTrack:
         """Start tracking from the face seen, still."""
@@ -196,29 +198,31 @@ class FaceFilter:
             position_world_m=tuple(nose_world_m),
             velocity_world_m_s=(0.0, 0.0, 0.0),
         )
-        self._skipped_last = False
+        self._skipped_previous = False
         return self._track
 
-    def _take_far_face(
+    def _skip_or_restart(
         self, nose_world_m: tuple[float, float, float], perceived_at: float
     ) -> FaceTrack:
         """Skip a face far from the prediction once; start over from it the second time."""
-        if self._skipped_last:
+        if self._skipped_previous:
             return self._start(nose_world_m, perceived_at)
-        self._skipped_last = True
+        self._skipped_previous = True
         return self._track
 
     def _correct(
-        self, predicted_world_m: np.ndarray, gap_m: np.ndarray, perceived_at: float
+        self, predicted_world_m: np.ndarray, residual_m: np.ndarray, perceived_at: float
     ) -> FaceTrack:
         """Move the prediction and the speed toward the face seen, by ALPHA and BETA."""
         dt_s = perceived_at - self._track.perceived_at
-        position_world_m = predicted_world_m + self.ALPHA * gap_m
-        velocity_world_m_s = np.array(self._track.velocity_world_m_s) + self.BETA / dt_s * gap_m
+        position_world_m = predicted_world_m + self.ALPHA * residual_m
+        velocity_world_m_s = (
+            np.array(self._track.velocity_world_m_s) + self.BETA / dt_s * residual_m
+        )
         self._track = FaceTrack(
             perceived_at=perceived_at,
             position_world_m=tuple(float(m) for m in position_world_m),
             velocity_world_m_s=tuple(float(m_s) for m_s in velocity_world_m_s),
         )
-        self._skipped_last = False
+        self._skipped_previous = False
         return self._track

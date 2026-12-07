@@ -23,7 +23,7 @@ Details in [`hearing_measurements.py`](hearing_measurements.py).
   their own: it rises in a quiet room and drops when someone talks. Compare
   a level to the recent background (`Background`, in `detector.py`), not to
   a fixed number.
-- **Follow the sound with `time_listened_s`.** Sound arrives late or
+- **Track the sound with `time_listened_s`.** Sound arrives late or
   bunched up: `perceived_at` says when a frame was read, `time_listened_s`
   where it sits in the sound.
 - **`voice_probability` changes every 32 ms, not every frame.** The model

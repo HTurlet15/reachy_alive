@@ -49,7 +49,7 @@ are. The robot finds every `*_detector.py` file in a sense's folder, builds
 the detector it holds, and hands it the measurements of every reading:
 
 1. to `_detect`, the method you write, while the robot is still;
-2. to `_while_robot_moves` while it plays a move, or has just ended one: the
+2. to `_on_disturbed` while it plays a move, or has just ended one: the
    robot then perceives itself. The detector asks the robot's state
    (`state.robot`, given at construction), by the reading's `perceived_at`.
    By default, those readings are ignored;
@@ -110,7 +110,7 @@ class YourDetector(Detector):
         """Record your fact if this reading shows it."""
         ...
 
-    def _while_robot_moves(self, measurements: InertialMeasurements) -> None:
+    def _on_disturbed(self, measurements: InertialMeasurements) -> None:
         """Optional. The robot perceives itself now: ignored by default.
 
         Override it only to keep something up to date, such as a background
@@ -145,7 +145,7 @@ from reachy_alive.state.robot_state import RobotState
 def test_a_knock_is_a_bump():
     facts = MagicMock(spec=InertialFacts)
     detector = BumpDetector(facts, RobotState())  # a robot that never moved
-    knock = InertialMeasurements(perceived_at=1.0, accelerometer=(0.0, 0.0, 14.0))
+    knock = InertialMeasurements(perceived_at=1.0, acceleration_m_s2=(0.0, 0.0, 14.0))
     detector.update(knock)
     facts.record_bump.assert_called_once_with(1.0)
 ```
@@ -169,4 +169,4 @@ happened.
 
 **The robot perceives itself.** Its moves shake the inertial unit, move
 the antennas and the camera, and it hears its own motors: that is why
-those readings go to `_while_robot_moves`, not `_detect`.
+those readings go to `_on_disturbed`, not `_detect`.

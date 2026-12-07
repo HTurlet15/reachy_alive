@@ -54,7 +54,7 @@ class ReachyAlive(ReachyMiniApp):
 
         # Every sound is made playable now, once: no move uploads anything
         # while it plays, whether idle picks it or the page asks for it.
-        robot_sounds = upload_sounds(idle_moves, reachy_mini)
+        uploaded_names = upload_sounds(idle_moves, reachy_mini)
 
         # The senses, each in its own thread: they read the robot and write
         # facts to state, never driving it. Built before the routes,
@@ -85,7 +85,7 @@ class ReachyAlive(ReachyMiniApp):
             reflex_manager, face_following, idle_manager, move_requests, motion_generator
         )
         robot_controller = RobotController(
-            action_selector, motion_generator, SoundPlayer(reachy_mini, robot_sounds)
+            action_selector, motion_generator, SoundPlayer(reachy_mini, uploaded_names)
         )
 
         # The control loop, in this thread, until the app stops. The senses

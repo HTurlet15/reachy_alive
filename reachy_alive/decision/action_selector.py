@@ -89,13 +89,13 @@ class ActionSelector:
         if proposal is not None:
             return proposal
 
-        # 5. Nobody holds the robot's attention, and it has been idle long enough
-        # (breathing, and unattended): an idle move, otherwise None to breathe.
-        if self._face_following.holds_attention(now):
+        # 5. Its attention is off any face, and it has been idle long enough
+        # (breathing, and off any face): an idle move, otherwise None to breathe.
+        if self._face_following.is_on_face(now):
             return None
         idle_for_s = min(
             self._motion_generator.breathing_for_s(now),
-            self._face_following.unattended_for_s(now),
+            self._face_following.off_face_for_s(now),
         )
         return self._idle_manager.propose(idle_for_s)
 

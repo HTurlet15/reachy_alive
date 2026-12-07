@@ -27,8 +27,8 @@ def bump_times(readings, robot=STILL_ROBOT) -> list[float]:
     facts = InertialFacts()
     detector = BumpDetector(facts, robot)
     times = []
-    for t, accelerometer in readings:
-        detector.update(InertialMeasurements(t, accelerometer))
+    for t, acceleration_m_s2 in readings:
+        detector.update(InertialMeasurements(t, acceleration_m_s2))
         if facts.last_bump_at() == t:
             times.append(t)
     return times

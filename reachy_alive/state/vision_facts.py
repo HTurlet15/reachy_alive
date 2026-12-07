@@ -8,7 +8,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class FaceTrack:
-    """A face followed over several images: where it is, and how fast it moves.
+    """A face tracked over several images: where it is, and how fast it moves.
 
     Positions are where its nose is, in the world frame (frames.py), in meters.
 
@@ -108,9 +108,9 @@ class VisionFacts:
             return self._face_loss_confirmed_at
 
     def main_face(self) -> FaceTrack | None:
-        """Return the face followed, or None if none is in view.
+        """Return the face tracked, or None if none is in view.
 
-        Once a face is in view, it stays the one followed, even if a nearer
+        Once a face is in view, it stays the one tracked, even if a nearer
         face appears.
         """
         with self._lock:

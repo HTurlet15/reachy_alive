@@ -68,7 +68,7 @@ def face_box(left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9) -> ScoredFac
 
 
 def test_a_face_is_described_by_its_nose_and_its_width():
-    face = VisionSense.face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
+    face = VisionSense.to_face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
 
     assert face == FaceDetection(nose_image_px=(108, 62), width_image_px=20, score=0.7)
 
@@ -142,7 +142,7 @@ def test_the_measurements_carry_the_head_pose_measured_as_the_image_was_grabbed(
 
     measurements = sense.perceive(now=0.0)
 
-    assert measurements.measured_head_pose is measured
+    assert measurements.T_world_head_measured is measured
 
 
 def test_the_pose_sent_does_not_count_only_the_measured_one():
@@ -150,11 +150,13 @@ def test_the_pose_sent_does_not_count_only_the_measured_one():
     sense, state, _ = make_sense()
     sent_head = np.eye(4)
     sent_head[0, 3] = 0.05
-    state.robot.record_commanded_pose(CommandedPose(at=0.0, head=sent_head, antennas=np.zeros(2)))
+    state.robot.record_commanded_pose(
+        CommandedPose(at=0.0, T_world_head=sent_head, antennas_rad=np.zeros(2))
+    )
 
     measurements = sense.perceive(now=0.0)
 
-    assert np.array_equal(measurements.measured_head_pose, np.eye(4))
+    assert np.array_equal(measurements.T_world_head_measured, np.eye(4))
 
 
 def test_no_image_yet_gives_no_measurements():

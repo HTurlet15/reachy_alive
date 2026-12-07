@@ -1,7 +1,7 @@
 """Turns the proposals chosen into trajectories, and one command per tick."""
 
 from reachy_alive.control.body_trajectory import BodyTrajectory
-from reachy_alive.control.breathing import get_breathing_pose
+from reachy_alive.control.breathing import breathing_pose
 from reachy_alive.control.commands import RobotCommand
 from reachy_alive.control.head_trajectory import HeadTrajectory
 from reachy_alive.control.move_trajectory import MoveTrajectory
@@ -105,20 +105,20 @@ class MotionGenerator:
 
     def _breathing_command_at(self, now: float) -> RobotCommand:
         """Return breathing at now, where the head points."""
-        head, antennas = get_breathing_pose(now - self._breathing_started_at)
+        head, antennas = breathing_pose(now - self._breathing_started_at)
         return RobotCommand(
-            head=self._head_trajectory.head_pose_at(head, now),
-            antennas=antennas,
-            body_yaw=self._body_trajectory.yaw_world_rad_at(now),
+            T_world_head=self._head_trajectory.head_pose_at(head, now),
+            antennas_rad=antennas,
+            body_yaw_world_rad=self._body_trajectory.yaw_world_rad_at(now),
         )
 
     def _move_command_at(self, now: float) -> RobotCommand:
         """Return the move playing at now, where the head points, and the sounds due."""
         head, antennas, body_yaw = self._move_trajectory.pose_at(now)
         return RobotCommand(
-            head=self._head_trajectory.head_pose_at(head, now),
-            antennas=antennas,
-            body_yaw=self._body_trajectory.yaw_world_rad_at(now) + body_yaw,
+            T_world_head=self._head_trajectory.head_pose_at(head, now),
+            antennas_rad=antennas,
+            body_yaw_world_rad=self._body_trajectory.yaw_world_rad_at(now) + body_yaw,
             sounds=self._move_trajectory.sounds_due(),
             from_move=True,
         )

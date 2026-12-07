@@ -51,8 +51,8 @@ def test_looking_at_the_front_changes_nothing():
         0.0, Proposal(source="test", move_to_start=StillMove(duration=1.0))
     )
 
-    np.testing.assert_allclose(command.head, StillMove.HEAD)
-    assert command.body_yaw == pytest.approx(StillMove.BODY_YAW_RAD)
+    np.testing.assert_allclose(command.T_world_head, StillMove.HEAD)
+    assert command.body_yaw_world_rad == pytest.approx(StillMove.BODY_YAW_RAD)
 
 
 def test_breathing_is_played_where_the_head_points():
@@ -60,9 +60,9 @@ def test_breathing_is_played_where_the_head_points():
     looking_left = play(Proposal(source="test", look_at=LOOK_LEFT), until_s=1.0)
 
     for front, left in zip(in_front, looking_left, strict=True):
-        np.testing.assert_allclose(left.head, turned_by(LEFT) @ front.head)
-        np.testing.assert_allclose(left.antennas, front.antennas)
-        assert left.body_yaw == pytest.approx(0.0)
+        np.testing.assert_allclose(left.T_world_head, turned_by(LEFT) @ front.T_world_head)
+        np.testing.assert_allclose(left.antennas_rad, front.antennas_rad)
+        assert left.body_yaw_world_rad == pytest.approx(0.0)
 
 
 def test_a_move_is_played_where_the_head_points():
@@ -72,8 +72,8 @@ def test_a_move_is_played_where_the_head_points():
     move_ticks = commands[:50]
     assert all(command.from_move for command in move_ticks)
     for command in move_ticks:
-        np.testing.assert_allclose(command.head, turned_by(LEFT) @ StillMove.HEAD)
-        assert command.body_yaw == pytest.approx(StillMove.BODY_YAW_RAD)
+        np.testing.assert_allclose(command.T_world_head, turned_by(LEFT) @ StillMove.HEAD)
+        assert command.body_yaw_world_rad == pytest.approx(StillMove.BODY_YAW_RAD)
 
 
 def test_the_way_back_starts_where_the_move_ended_without_a_jump():
@@ -81,8 +81,12 @@ def test_the_way_back_starts_where_the_move_ended_without_a_jump():
     commands = play(Proposal(source="test", move_to_start=move, look_at=LOOK_LEFT))
 
     last_of_the_move, first_of_the_way_back = commands[49], commands[50]
-    np.testing.assert_allclose(first_of_the_way_back.head, last_of_the_move.head, atol=1e-9)
-    assert first_of_the_way_back.body_yaw == pytest.approx(last_of_the_move.body_yaw)
+    np.testing.assert_allclose(
+        first_of_the_way_back.T_world_head, last_of_the_move.T_world_head, atol=1e-9
+    )
+    assert first_of_the_way_back.body_yaw_world_rad == pytest.approx(
+        last_of_the_move.body_yaw_world_rad
+    )
 
 
 def test_after_the_way_back_the_head_still_points_in_the_direction():
@@ -91,21 +95,21 @@ def test_after_the_way_back_the_head_still_points_in_the_direction():
 
     breathing_again = commands[50 + round(ReturningToNeutral.DURATION_S / TICK_S)]
     assert not breathing_again.from_move
-    assert yaw_of(breathing_again.head) == pytest.approx(LEFT)
-    assert breathing_again.body_yaw == pytest.approx(0.0)
+    assert yaw_of(breathing_again.T_world_head) == pytest.approx(LEFT)
+    assert breathing_again.body_yaw_world_rad == pytest.approx(0.0)
 
 
 def test_the_head_eases_toward_the_direction():
     look_left_in_1_s = LookAt(yaw_world_rad=LEFT, pitch_world_rad=0.0, duration_s=1.0)
     commands = play(Proposal(source="test", look_at=look_left_in_1_s), until_s=1.5)
 
-    yaws = [yaw_of(command.head) for command in commands]
+    yaws = [yaw_of(command.T_world_head) for command in commands]
     assert yaws[0] == pytest.approx(0.0)
     assert yaws[5] < 0.1 * LEFT  # slow at first: 0.1 s in, under a tenth of the way
     assert yaws[25] == pytest.approx(LEFT / 2)  # halfway at half the time
     assert yaws[50] == pytest.approx(LEFT)
     assert yaws[-1] == pytest.approx(LEFT)  # and stays there
-    assert all(command.body_yaw == pytest.approx(0.0) for command in commands)
+    assert all(command.body_yaw_world_rad == pytest.approx(0.0) for command in commands)
 
 
 def test_a_new_direction_mid_turn_starts_from_where_the_head_points():
@@ -119,10 +123,10 @@ def test_a_new_direction_mid_turn_starts_from_where_the_head_points():
 
     only_left = play(Proposal(source="test", look_at=look_left_in_1_s), until_s=2.0)
 
-    yaws = [yaw_of(command.head) for command in commands]
+    yaws = [yaw_of(command.T_world_head) for command in commands]
     assert 0.0 < yaws[19] < LEFT
     # On the tick of the new direction, the head is where the first turn had it.
-    assert yaws[20] == pytest.approx(yaw_of(only_left[20].head))
+    assert yaws[20] == pytest.approx(yaw_of(only_left[20].T_world_head))
     assert yaws[70] == pytest.approx(-LEFT)
 
 
@@ -132,13 +136,13 @@ def test_the_same_direction_again_does_not_restart_the_turn():
     )
     commands = play(look_left, until_s=1.5, later_proposals=dict.fromkeys(range(1, 75), look_left))
 
-    assert yaw_of(commands[50].head) == pytest.approx(LEFT)
+    assert yaw_of(commands[50].T_world_head) == pytest.approx(LEFT)
 
 
 def test_a_glance_does_not_turn_the_body():
     commands = play(Proposal(source="test", look_at=LOOK_LEFT), until_s=3.0)
 
-    assert all(command.body_yaw == pytest.approx(0.0) for command in commands)
+    assert all(command.body_yaw_world_rad == pytest.approx(0.0) for command in commands)
 
 
 def test_a_look_beyond_the_dead_zone_brings_the_body_more_slowly():
@@ -146,11 +150,13 @@ def test_a_look_beyond_the_dead_zone_brings_the_body_more_slowly():
     commands = play(Proposal(source="test", look_at=look_far_left_in_1_s), until_s=2.0)
 
     halfway = commands[25]
-    assert halfway.body_yaw > 0.0  # it starts at once
-    assert yaw_of(halfway.head) - halfway.body_yaw > math.radians(5)  # the head leads
-    assert yaw_of(commands[50].head) == pytest.approx(FAR_LEFT)
-    assert commands[75].body_yaw == pytest.approx(FAR_LEFT)  # 1.5 times the head's 1 s
-    assert yaw_of(commands[75].head) == pytest.approx(FAR_LEFT)  # the head stays
+    assert halfway.body_yaw_world_rad > 0.0  # it starts at once
+    assert yaw_of(halfway.T_world_head) - halfway.body_yaw_world_rad > math.radians(
+        5
+    )  # the head leads
+    assert yaw_of(commands[50].T_world_head) == pytest.approx(FAR_LEFT)
+    assert commands[75].body_yaw_world_rad == pytest.approx(FAR_LEFT)  # 1.5 times the head's 1 s
+    assert yaw_of(commands[75].T_world_head) == pytest.approx(FAR_LEFT)  # the head stays
 
 
 # Up and down
@@ -161,7 +167,9 @@ def test_breathing_is_tilted_and_turned_where_the_head_points():
     left_and_down = play(Proposal(source="test", look_at=LOOK_LEFT_AND_DOWN), until_s=1.0)
 
     for ahead, pointed in zip(straight_ahead, left_and_down, strict=True):
-        np.testing.assert_allclose(pointed.head, turned_by(LEFT) @ tilted_by(DOWN) @ ahead.head)
+        np.testing.assert_allclose(
+            pointed.T_world_head, turned_by(LEFT) @ tilted_by(DOWN) @ ahead.T_world_head
+        )
 
 
 def test_a_move_is_tilted_too():
@@ -169,7 +177,9 @@ def test_a_move_is_tilted_too():
     commands = play(Proposal(source="test", move_to_start=move, look_at=LOOK_LEFT_AND_DOWN))
 
     for command in commands[:50]:
-        np.testing.assert_allclose(command.head, turned_by(LEFT) @ tilted_by(DOWN) @ StillMove.HEAD)
+        np.testing.assert_allclose(
+            command.T_world_head, turned_by(LEFT) @ tilted_by(DOWN) @ StillMove.HEAD
+        )
 
 
 def test_the_way_back_starts_without_a_jump_when_the_head_is_tilted():
@@ -177,10 +187,12 @@ def test_the_way_back_starts_without_a_jump_when_the_head_is_tilted():
     commands = play(Proposal(source="test", move_to_start=move, look_at=LOOK_LEFT_AND_DOWN))
 
     last_of_the_move, first_of_the_way_back = commands[49], commands[50]
-    np.testing.assert_allclose(first_of_the_way_back.head, last_of_the_move.head, atol=1e-9)
+    np.testing.assert_allclose(
+        first_of_the_way_back.T_world_head, last_of_the_move.T_world_head, atol=1e-9
+    )
 
 
 def test_the_body_never_tilts():
     commands = play(Proposal(source="test", look_at=LOOK_LEFT_AND_DOWN), until_s=0.5)
 
-    assert all(command.body_yaw == pytest.approx(0.0) for command in commands)
+    assert all(command.body_yaw_world_rad == pytest.approx(0.0) for command in commands)

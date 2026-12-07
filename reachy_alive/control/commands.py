@@ -21,17 +21,18 @@ class RobotCommand:
     it receives at once. What was sent is kept as a CommandedPose.
 
     Attributes:
-        head: 4x4 head pose matrix.
-        antennas: Antenna angles, in radians.
-        body_yaw: Body yaw, in radians; None leaves the body where it is.
+        T_world_head: The head's pose in the world frame (frames.py), 4x4.
+        antennas_rad: Antenna angles, right then left.
+        body_yaw_world_rad: Where the body faces, left of the robot's front;
+            None leaves the body where it is.
         sounds: Local paths of the sounds to start this tick.
         from_move: Whether the pose belongs to a move, its way back to
             neutral included, rather than to breathing.
     """
 
-    head: np.ndarray
-    antennas: np.ndarray
-    body_yaw: float | None = None
+    T_world_head: np.ndarray
+    antennas_rad: np.ndarray
+    body_yaw_world_rad: float | None = None
     sounds: tuple[Path, ...] = ()
     from_move: bool = False
 
@@ -41,18 +42,19 @@ class CommandedPose:
     """A pose RobotController sent to the robot.
 
     A fact, kept for anyone to read at any time: the antenna push detector
-    compares it with where the antennas really are, and the gaze reads from
-    it where the body faces. Unlike the RobotCommand it comes from, it says
-    when it was sent, and holds no sound.
+    compares it with where the antennas really are, and face following
+    reads from it where the body faces. Unlike the RobotCommand it comes
+    from, it says when it was sent, and holds no sound.
 
     Attributes:
         at: Monotonic clock reading (time.monotonic()) of when it was sent.
-        head: 4x4 head pose matrix.
-        antennas: Antenna angles, in radians.
-        body_yaw: Body yaw, in radians; None when the body was left where it was.
+        T_world_head: The head's pose in the world frame (frames.py), 4x4.
+        antennas_rad: Antenna angles, right then left.
+        body_yaw_world_rad: Where the body faces, left of the robot's front;
+            None when the body was left where it was.
     """
 
     at: float
-    head: np.ndarray
-    antennas: np.ndarray
-    body_yaw: float | None = None
+    T_world_head: np.ndarray
+    antennas_rad: np.ndarray
+    body_yaw_world_rad: float | None = None

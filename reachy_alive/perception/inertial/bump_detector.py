@@ -32,15 +32,14 @@ class BumpDetector(Detector):
 
     def forget(self) -> None:
         """Forget the bump being waited out. The last bump stays: it still happened."""
-        self._ignore_until = -math.inf
+        self._refractory_ends_at = -math.inf
 
     def _detect(self, measurements: InertialMeasurements) -> None:
         """Record a bump if one starts on this reading."""
-        head_still_rings = measurements.perceived_at < self._ignore_until
-        strays_from_gravity = (
-            abs(math.hypot(*measurements.accelerometer) - self.GRAVITY_M_S2) >= self.THRESHOLD_M_S2
-        )
+        head_still_rings = measurements.perceived_at < self._refractory_ends_at
+        acceleration_norm_m_s2 = math.hypot(*measurements.acceleration_m_s2)
+        strays_from_gravity = abs(acceleration_norm_m_s2 - self.GRAVITY_M_S2) >= self.THRESHOLD_M_S2
         if strays_from_gravity and not head_still_rings:
-            self._ignore_until = measurements.perceived_at + self.REFRACTORY_S
+            self._refractory_ends_at = measurements.perceived_at + self.REFRACTORY_S
             self._facts.record_bump(measurements.perceived_at)
             logger.info("Bump")

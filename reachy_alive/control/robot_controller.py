@@ -101,14 +101,16 @@ class RobotController:
         for sound in command.sounds:
             self.sound_player.play(sound)
         reachy_mini.set_target(
-            head=command.head, antennas=command.antennas, body_yaw=command.body_yaw
+            head=command.T_world_head,
+            antennas=command.antennas_rad,
+            body_yaw=command.body_yaw_world_rad,
         )
         robot.record_commanded_pose(
             CommandedPose(
                 at=time.monotonic(),
-                head=command.head,
-                antennas=command.antennas,
-                body_yaw=command.body_yaw,
+                T_world_head=command.T_world_head,
+                antennas_rad=command.antennas_rad,
+                body_yaw_world_rad=command.body_yaw_world_rad,
             )
         )
         self._record_whether_a_move_plays(command.from_move, robot)

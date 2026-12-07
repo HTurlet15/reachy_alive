@@ -40,5 +40,5 @@ class InertialSense(Sense):
             return None
         return InertialMeasurements(
             perceived_at=perceived_at,
-            accelerometer=tuple(reading["accelerometer"]),
+            acceleration_m_s2=tuple(reading["accelerometer"]),
         )
