@@ -160,7 +160,9 @@ class GazeManager:
         )
         return Proposal(
             source="gaze",
-            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.TURN_DURATION_S),
+            look_at=LookAt(
+                yaw_world_rad=yaw_rad, pitch_world_rad=pitch_rad, duration_s=self.TURN_DURATION_S
+            ),
         )
 
     def _follow_face(self) -> Proposal | None:
@@ -176,7 +178,9 @@ class GazeManager:
         yaw_rad, pitch_rad = aim_rad
         return Proposal(
             source="gaze",
-            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S),
+            look_at=LookAt(
+                yaw_world_rad=yaw_rad, pitch_world_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S
+            ),
         )
 
     def _aim_at(self, face: FaceTrack) -> tuple[float, float]:
@@ -192,8 +196,8 @@ class GazeManager:
         return Proposal(
             source="gaze",
             look_at=LookAt(
-                yaw_rad=self._body_yaw_rad(),
-                pitch_rad=0.0,
+                yaw_world_rad=self._body_yaw_rad(),
+                pitch_world_rad=0.0,
                 duration_s=self.TURN_DURATION_S,
             ),
         )

@@ -236,7 +236,9 @@ def test_the_robot_rests_for_the_whole_delay_between_two_idle_moves(
 class AlwaysLooking:
     """A reflex that proposes looking left on every tick."""
 
-    PROPOSAL = Proposal(source="reflex", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0))
+    PROPOSAL = Proposal(
+        source="reflex", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
+    )
 
     def propose(self, now):
         return self.PROPOSAL
@@ -251,7 +253,9 @@ def test_a_reflex_wins_over_a_move_requested_from_the_page(fake_reachy_mini):
 
 # The gaze
 
-LOOK_LEFT = Proposal(source="gaze", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0))
+LOOK_LEFT = Proposal(
+    source="gaze", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
+)
 
 
 def test_where_the_gaze_looks_wins_over_an_idle_move(fake_reachy_mini):

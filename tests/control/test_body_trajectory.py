@@ -15,7 +15,9 @@ FAR = math.radians(45)  # beyond it
 def head_going_to(yaw_rad, duration_s=1.0):
     """A head trajectory that set off at 0 s toward yaw_rad."""
     head = HeadTrajectory()
-    head.set_target(LookAt(yaw_rad=yaw_rad, pitch_rad=0.0, duration_s=duration_s), now=0.0)
+    head.set_target(
+        LookAt(yaw_world_rad=yaw_rad, pitch_world_rad=0.0, duration_s=duration_s), now=0.0
+    )
     return head
 
 
@@ -60,7 +62,7 @@ def test_a_new_far_target_mid_turn_keeps_the_body_s_speed():
     at = body.yaw_at(now=0.75)
 
     farther = HeadTrajectory()
-    farther.set_target(LookAt(yaw_rad=2 * FAR, pitch_rad=0.0, duration_s=1.0), now=0.75)
+    farther.set_target(LookAt(yaw_world_rad=2 * FAR, pitch_world_rad=0.0, duration_s=1.0), now=0.75)
     body.follow_head(farther, now=0.75)
 
     assert body.yaw_at(now=0.75 + step_s) - at == pytest.approx(at - before, rel=0.1)

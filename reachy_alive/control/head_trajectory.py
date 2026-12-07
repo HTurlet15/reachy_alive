@@ -26,28 +26,28 @@ class HeadTrajectory:
 
     def is_new_target(self, look_at: LookAt) -> bool:
         """Return whether look_at points elsewhere than where the head is going."""
-        new_yaw = look_at.yaw_rad != self._yaw_turn.to_rad
-        new_pitch = look_at.pitch_rad != self._pitch_turn.to_rad
+        new_yaw = look_at.yaw_world_rad != self._yaw_turn.to_rad
+        new_pitch = look_at.pitch_world_rad != self._pitch_turn.to_rad
         return new_yaw or new_pitch
 
     def set_target(self, look_at: LookAt, now: float) -> None:
         """Head for look_at, from where the head points at now, and as fast as it turns then."""
         self._yaw_turn = Turn(
             from_rad=self._yaw_turn.angle_at(now),
-            to_rad=look_at.yaw_rad,
+            to_rad=look_at.yaw_world_rad,
             started_at=now,
             duration_s=look_at.duration_s,
             from_speed_rad_s=self._yaw_turn.speed_at(now),
         )
         self._pitch_turn = Turn(
             from_rad=self._pitch_turn.angle_at(now),
-            to_rad=look_at.pitch_rad,
+            to_rad=look_at.pitch_world_rad,
             started_at=now,
             duration_s=look_at.duration_s,
             from_speed_rad_s=self._pitch_turn.speed_at(now),
         )
 
-    def target_yaw_rad(self) -> float:
+    def target_yaw_world_rad(self) -> float:
         """Return where the head is going, left of the robot's front."""
         return self._yaw_turn.to_rad
 

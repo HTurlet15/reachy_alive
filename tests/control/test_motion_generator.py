@@ -11,9 +11,9 @@ from reachy_alive.moves.base import ReturningToNeutral
 from tests.conftest import StillMove
 
 LEFT = math.radians(15)  # inside the dead zone: the body stays
-LOOK_LEFT = LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=0.0)
+LOOK_LEFT = LookAt(yaw_world_rad=LEFT, pitch_world_rad=0.0, duration_s=0.0)
 DOWN = math.radians(10)
-LOOK_LEFT_AND_DOWN = LookAt(yaw_rad=LEFT, pitch_rad=DOWN, duration_s=0.0)
+LOOK_LEFT_AND_DOWN = LookAt(yaw_world_rad=LEFT, pitch_world_rad=DOWN, duration_s=0.0)
 FAR_LEFT = math.radians(45)  # beyond it: the body follows
 TICK_S = 0.02
 
@@ -43,9 +43,7 @@ def play(first_proposal, until_s=3.0, later_proposals=None):
     """
     proposals = {0: first_proposal, **(later_proposals or {})}
     generator = MotionGenerator()
-    return [
-        generator.tick(i * TICK_S, proposals.get(i)) for i in range(round(until_s / TICK_S))
-    ]
+    return [generator.tick(i * TICK_S, proposals.get(i)) for i in range(round(until_s / TICK_S))]
 
 
 def test_looking_at_the_front_changes_nothing():
@@ -98,7 +96,7 @@ def test_after_the_way_back_the_head_still_points_in_the_direction():
 
 
 def test_the_head_eases_toward_the_direction():
-    look_left_in_1_s = LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=1.0)
+    look_left_in_1_s = LookAt(yaw_world_rad=LEFT, pitch_world_rad=0.0, duration_s=1.0)
     commands = play(Proposal(source="test", look_at=look_left_in_1_s), until_s=1.5)
 
     yaws = [yaw_of(command.head) for command in commands]
@@ -111,8 +109,8 @@ def test_the_head_eases_toward_the_direction():
 
 
 def test_a_new_direction_mid_turn_starts_from_where_the_head_points():
-    look_left_in_1_s = LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=1.0)
-    look_right_in_1_s = LookAt(yaw_rad=-LEFT, pitch_rad=0.0, duration_s=1.0)
+    look_left_in_1_s = LookAt(yaw_world_rad=LEFT, pitch_world_rad=0.0, duration_s=1.0)
+    look_right_in_1_s = LookAt(yaw_world_rad=-LEFT, pitch_world_rad=0.0, duration_s=1.0)
     commands = play(
         Proposal(source="test", look_at=look_left_in_1_s),
         until_s=2.0,
@@ -129,7 +127,9 @@ def test_a_new_direction_mid_turn_starts_from_where_the_head_points():
 
 
 def test_the_same_direction_again_does_not_restart_the_turn():
-    look_left = Proposal(source="test", look_at=LookAt(yaw_rad=LEFT, pitch_rad=0.0, duration_s=1.0))
+    look_left = Proposal(
+        source="test", look_at=LookAt(yaw_world_rad=LEFT, pitch_world_rad=0.0, duration_s=1.0)
+    )
     commands = play(look_left, until_s=1.5, later_proposals=dict.fromkeys(range(1, 75), look_left))
 
     assert yaw_of(commands[50].head) == pytest.approx(LEFT)
@@ -142,7 +142,7 @@ def test_a_glance_does_not_turn_the_body():
 
 
 def test_a_look_beyond_the_dead_zone_brings_the_body_more_slowly():
-    look_far_left_in_1_s = LookAt(yaw_rad=FAR_LEFT, pitch_rad=0.0, duration_s=1.0)
+    look_far_left_in_1_s = LookAt(yaw_world_rad=FAR_LEFT, pitch_world_rad=0.0, duration_s=1.0)
     commands = play(Proposal(source="test", look_at=look_far_left_in_1_s), until_s=2.0)
 
     halfway = commands[25]
@@ -169,9 +169,7 @@ def test_a_move_is_tilted_too():
     commands = play(Proposal(source="test", move_to_start=move, look_at=LOOK_LEFT_AND_DOWN))
 
     for command in commands[:50]:
-        np.testing.assert_allclose(
-            command.head, turned_by(LEFT) @ tilted_by(DOWN) @ StillMove.HEAD
-        )
+        np.testing.assert_allclose(command.head, turned_by(LEFT) @ tilted_by(DOWN) @ StillMove.HEAD)
 
 
 def test_the_way_back_starts_without_a_jump_when_the_head_is_tilted():
