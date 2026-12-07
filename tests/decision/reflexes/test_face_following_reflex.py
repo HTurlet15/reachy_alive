@@ -288,13 +288,22 @@ def test_speech_without_a_face_in_view_brings_nothing_back(state):
 def face_seen(state, at, yaw_deg):
     """Record the face in view in an image grabbed at `at`, 1 m away, level."""
     seen = face_at(yaw_deg)
-    state.vision.record_main_face(
+    state.vision.record_face_seen(
         FaceTrack(
             perceived_at=at,
             position_world_m=seen.position_world_m,
             velocity_world_m_s=(0.0, 0.0, 0.0),
         )
     )
+
+
+def test_it_does_not_follow_the_last_track_of_a_lost_face(state, monkeypatch):
+    monkeypatch.setattr(FaceAttention, "HOLD_AFTER_FACE_LOST_S", 1.0)
+    face_following = looking_at_a_face(state)
+    face_seen(state, at=1.2, yaw_deg=40)  # moved, but lost before the next tick
+    lose_face(state, at=1.3)
+
+    assert face_following.propose(now=1.4) is None  # holding: no re-aim at where it was
 
 
 def test_it_does_not_re_aim_at_a_face_that_stays_put(state):

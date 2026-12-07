@@ -174,7 +174,7 @@ def _hearing_report(state: State, now: float) -> HearingReport:
 def _vision_report(state: State, now: float) -> VisionReport:
     """Read the vision facts, as ages, and the distance of the face in view."""
     vision = state.vision
-    face = vision.main_face()
+    face = vision.last_face_track() if vision.is_face_in_view() else None
     return VisionReport(
         face_seen_for_s=(
             _seconds_since(vision.face_appeared_at(), now) if vision.is_face_in_view() else None

@@ -61,7 +61,7 @@ def test_no_face_at_first():
     assert vision.face_appeared_at() is None
     assert not vision.is_face_in_view()
     assert vision.last_face_seen_at() is None
-    assert vision.main_face() is None
+    assert vision.last_face_track() is None
 
 
 def test_a_face_appears_with_its_position():
@@ -69,42 +69,42 @@ def test_a_face_appears_with_its_position():
     vision.record_face_appeared(at=10.0, face=FACE)
     assert vision.face_appeared_at() == 10.0
     assert vision.is_face_in_view()
-    assert vision.main_face() == FACE
+    assert vision.last_face_track() == FACE
 
 
 def test_the_face_moves_but_stays_seen_since_it_appeared():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
 
-    vision.record_main_face(FACE_MOVED)
+    vision.record_face_seen(FACE_MOVED)
 
     assert vision.face_appeared_at() == 10.0
-    assert vision.main_face() == FACE_MOVED
+    assert vision.last_face_track() == FACE_MOVED
     assert vision.last_face_seen_at() == FACE_MOVED.perceived_at  # each sighting counts
 
 
-def test_a_lost_face_leaves_no_position_behind():
+def test_a_lost_face_keeps_its_last_track():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
 
     vision.record_face_lost(at=16.0, last_seen_at=15.0)
 
-    assert vision.face_appeared_at() == 10.0  # times stay: when it last appeared
+    assert vision.face_appeared_at() == 10.0  # nothing is cleared: what last happened
     assert not vision.is_face_in_view()
-    assert vision.main_face() is None
+    assert vision.last_face_track() == FACE
     assert vision.last_face_seen_at() == 15.0
     assert vision.face_loss_confirmed_at() == 16.0
 
 
-def test_a_forgotten_face_leaves_no_departure_behind():
+def test_a_face_out_of_view_leaves_no_departure_behind():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
 
-    vision.forget_face()
+    vision.record_face_out_of_view()
 
     assert vision.face_appeared_at() == 10.0
     assert not vision.is_face_in_view()
-    assert vision.main_face() is None
+    assert vision.last_face_track() == FACE
     assert vision.face_loss_confirmed_at() is None
 
 

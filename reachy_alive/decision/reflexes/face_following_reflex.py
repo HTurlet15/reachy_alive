@@ -50,7 +50,7 @@ class FaceFollowingReflex:
         """
         change = self._attention.update(now)
         if change is AttentionChange.STARTED:
-            look_at = self._aim.start(self._vision.main_face())
+            look_at = self._aim.start(self._vision.last_face_track())
             logger.info(
                 "Face in view: looking %.0f° %s, %.0f° %s",
                 abs(np.degrees(look_at.yaw_world_rad)),
@@ -63,10 +63,9 @@ class FaceFollowingReflex:
             logger.info("Letting go of the face")
             look_at = self._aim.back_over_body(self._body_yaw_world_rad())
             return Proposal(source="face_following", look_at=look_at)
-        face = self._vision.main_face()
-        if not self._attention.is_on_face(now) or face is None:
+        if not self._attention.is_on_face(now) or not self._vision.is_face_in_view():
             return None
-        look_at = self._aim.follow(face)
+        look_at = self._aim.follow(self._vision.last_face_track())
         return None if look_at is None else Proposal(source="face_following", look_at=look_at)
 
     def is_on_face(self, now: float) -> bool:
@@ -186,7 +185,7 @@ class FaceAttention:
 
     def _start(self, appeared_at: float) -> AttentionChange | None:
         """Put the attention on the face in view; nothing if no face is there to look at yet."""
-        if self._vision.main_face() is None:
+        if not self._vision.is_face_in_view():
             return None
         self._reacted_to_appearance_at = appeared_at
         self._attention_held = True

@@ -56,7 +56,7 @@ class FacePresenceDetector(Detector):
         self._last_seen_at: float | None = None
         self._unseen_started_at: float | None = None
         self._filter.forget()
-        self._facts.forget_face()
+        self._facts.record_face_out_of_view()
 
     def _detect(self, measurements: VisionMeasurements) -> None:
         """Track the face through one image, and record what changed."""
@@ -126,7 +126,7 @@ class FacePresenceDetector(Detector):
         tracked = self._filter.update(nose_world_m, perceived_at)
         seen_long_enough = perceived_at - self._first_seen_at >= self.APPEAR_AFTER_S
         if self._in_view:
-            self._facts.record_main_face(tracked)
+            self._facts.record_face_seen(tracked)
         elif seen_long_enough:
             self._in_view = True
             self._facts.record_face_appeared(self._first_seen_at, tracked)

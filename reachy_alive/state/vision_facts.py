@@ -43,9 +43,9 @@ class VisionFacts:
     """What the robot sees, as facts. Read it as `state.vision`.
 
     Each change is one event, written whole under the lock: a reader never
-    sees a face that appeared without its position. Times are never cleared:
-    each says when that last happened. Whether a face is in view now is
-    is_face_in_view().
+    sees a face that appeared without its track. Nothing is cleared: each
+    time and the face's track say what last happened. Whether a face is in
+    view now is is_face_in_view().
     """
 
     def __init__(self) -> None:
@@ -55,23 +55,23 @@ class VisionFacts:
         self._face_appeared_at: float | None = None
         self._last_face_seen_at: float | None = None
         self._face_loss_confirmed_at: float | None = None
-        self._main_face: FaceTrack | None = None
+        self._last_face_track: FaceTrack | None = None
 
     # Face presence. Written by FacePresenceDetector.
 
     def record_face_appeared(self, at: float, face: FaceTrack) -> None:
-        """Record that a face appeared at `at` (time.monotonic()), and where it is."""
+        """Record that a face appeared at `at` (time.monotonic()), and its track."""
         with self._lock:
             self._face_in_view = True
             self._face_appeared_at = at
             self._last_face_seen_at = face.perceived_at
-            self._main_face = face
+            self._last_face_track = face
 
-    def record_main_face(self, face: FaceTrack) -> None:
-        """Record where the face in view is now, and that it was seen then."""
+    def record_face_seen(self, face: FaceTrack) -> None:
+        """Record that the face in view was seen again, in the image taken at face.perceived_at."""
         with self._lock:
             self._last_face_seen_at = face.perceived_at
-            self._main_face = face
+            self._last_face_track = face
 
     def record_face_lost(self, at: float, last_seen_at: float) -> None:
         """Record that the face left the view: sure of it at `at`, last seen at last_seen_at.
@@ -82,13 +82,11 @@ class VisionFacts:
             self._face_in_view = False
             self._last_face_seen_at = last_seen_at
             self._face_loss_confirmed_at = at
-            self._main_face = None
 
-    def forget_face(self) -> None:
-        """Forget the face in view without recording that it left: the robot stopped looking."""
+    def record_face_out_of_view(self) -> None:
+        """Record that no face is in view, none seen leaving: the sense stopped looking."""
         with self._lock:
             self._face_in_view = False
-            self._main_face = None
 
     def is_face_in_view(self) -> bool:
         """Return whether a face is in view now: between its appearance and its loss."""
@@ -112,19 +110,20 @@ class VisionFacts:
             return self._last_face_seen_at
 
     def face_loss_confirmed_at(self) -> float | None:
-        """Return when the detector was sure the last face to leave had left (time.monotonic()).
+        """Return when the detector was last sure a face had left (time.monotonic()), or None.
 
-        None until a face has left. At least DISAPPEAR_AFTER_S after
-        last_face_seen_at().
+        None until a face has left. At least DISAPPEAR_AFTER_S after the
+        face was last seen.
         """
         with self._lock:
             return self._face_loss_confirmed_at
 
-    def main_face(self) -> FaceTrack | None:
-        """Return the face tracked, or None if none is in view.
+    def last_face_track(self) -> FaceTrack | None:
+        """Return the track of the face last seen, or None if none yet.
 
-        Once a face is in view, it stays the one tracked, even if a nearer
-        face appears.
+        It stays once the face leaves, with its last position and speed:
+        is_face_in_view() says whether it is still there. Once a face is in
+        view, it stays the one tracked, even if a nearer face appears.
         """
         with self._lock:
-            return self._main_face
+            return self._last_face_track
