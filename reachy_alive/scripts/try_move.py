@@ -25,7 +25,7 @@ from reachy_alive.control.robot_controller import RobotController
 from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.decision.proposal import Proposal
-from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import LibraryMove
 from reachy_alive.moves.robot_sounds import upload_sounds
@@ -107,10 +107,10 @@ def main() -> None:
         requests.put(Proposal(source="try-move", move_to_start=move))
         stop_event = threading.Event()
         motion_generator = _StopAfterTheMove(stop_event)
-        # Nothing is perceived here: the gaze never looks anywhere.
+        # Nothing is perceived here: no face is ever followed.
         selector = ActionSelector(
             ReflexManager([]),
-            GazeManager(state.vision, state.hearing, state.robot),
+            FaceFollowingReflex(state.vision, state.hearing, state.robot),
             _NoIdleMoves(),
             requests,
             motion_generator,

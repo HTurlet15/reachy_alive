@@ -84,7 +84,7 @@ them. Perception and decision never talk directly: they meet in `state/`.
 |---|---|---|
 | `perception/` | Turns sensor readings into facts | The senses (inertial unit, touch, hearing, vision) and their detectors. **Implemented.** |
 | `state/` | What the robot knows now | The senses' facts, what the robot is doing (`RobotState`), the settings (`Settings`). **Implemented.** |
-| `decision/` | Proposes what to do, and chooses one | The reflexes (`reflexes/`), the gaze among them: looking at a face and following it while it holds the robot's interest. Idle moves now and then. The `ActionSelector`, by priority. **Implemented.** Deliberation (`deliberation/`, an async cloud LLM call with timeout and fallback) and a mood that changes how the reflexes react: *planned.* |
+| `decision/` | Proposes what to do, and chooses one | The reflexes (`reflexes/`), face following among them: looking at a face and following it while it holds the robot's attention. Idle moves now and then. The `ActionSelector`, by priority. **Implemented.** Deliberation (`deliberation/`, an async cloud LLM call with timeout and fallback) and a mood that changes how the reflexes react: *planned.* |
 | `control/` | Carries out the choice | The `MotionGenerator` and its trajectories (the move playing, breathing in between, where the head points and the body faces), and the `RobotController`, which sends each tick's pose and sounds to the robot. **Implemented.** |
 
 Memory (what happened, how often, how long ago) will sit next to the facts,

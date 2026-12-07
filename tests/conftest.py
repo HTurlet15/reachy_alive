@@ -10,7 +10,7 @@ from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.control.robot_controller import RobotController
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.decision.proposal import Proposal
-from reachy_alive.decision.reflexes.gaze_manager import GazeManager
+from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import Move
 from reachy_alive.moves.robot_sounds import upload_sounds
@@ -109,8 +109,10 @@ def play(fake_reachy_mini):
         requests = queue.Queue()
         requests.put(Proposal(source="page", move_to_start=move))
         generator = MotionGenerator()
-        gaze = GazeManager(state.vision, state.hearing, state.robot)
-        selector = ActionSelector(ReflexManager([]), gaze, NoIdleMoves(), requests, generator)
+        face_following = FaceFollowingReflex(state.vision, state.hearing, state.robot)
+        selector = ActionSelector(
+            ReflexManager([]), face_following, NoIdleMoves(), requests, generator
+        )
         sounds = SoundsAtOnce(fake_reachy_mini, upload_sounds([move], fake_reachy_mini))
         controller = RobotController(selector, generator, sounds)
         commands = []

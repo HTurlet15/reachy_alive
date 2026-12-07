@@ -14,7 +14,7 @@ A creature doesn't run one program. It breathes without thinking, flinches
 before it understands, and sometimes stops to consider. Reachy Alive is
 built the same way, as layers that share one body:
 
-- **automatic**: breathing, idle moves and the gaze, always running;
+- **automatic**: breathing, idle moves and following a face, always running;
 - **reflexes**: fast, local reactions that fire in milliseconds;
 - **deliberation**: slow, considered responses that can take seconds.
 
@@ -49,7 +49,7 @@ flowchart LR
         direction LR
         page["the app's page"]
         idle["IdleManager<br/>decision"]
-        gaze["GazeManager<br/>decision/reflexes"]
+        gaze["FaceFollowingReflex<br/>decision/reflexes"]
         reflexes["reflexes<br/>decision/reflexes"]
         deliberation["deliberation<br/>decision/deliberation"]:::later
     end
@@ -87,20 +87,22 @@ robot.
 Each one builds a **`Proposal`**: a move to start, where to look
 (`LookAt`), or both. A proposal is an order for one tick: it is passed on, never stored.
 
-There are four sources of proposals today (the reflexes, the gaze, idle
-moves, the page), of two natures. **Continuous** behaviours (the gaze,
+There are four sources of proposals today (the reflexes, face following,
+idle moves, the page), of two natures. **Continuous** behaviours (face following,
 breathing) last as long as their cause and propose only when it changes;
 **brief** ones (a reflex, a move) react once, then end.
 
 - **The reflexes** (`decision/reflexes/`): the `ReflexManager` asks
   each brief reflex, most urgent first, whether it reacts to a fact. None
   yet: the first is the grumble when an antenna is pushed.
-- **The gaze** (`decision/reflexes/gaze_manager.py`): the `GazeManager` looks at a face
-  that appears, and follows it for as long as it shows interest: the face
-  holds it, and each sign of interest (speech while the face is in view)
-  renews it. It proposes only
-  when where to look moves enough, and tells whether someone **holds the
-  robot's attention**.
+- **Face following** (`decision/reflexes/face_following_reflex.py`): the
+  `FaceFollowingReflex` looks at a face that appears, and follows it for as
+  long as it holds the robot's attention. Two parts, one job each:
+  `FaceAttention` decides **when** (the face holds the attention while in
+  view, and each sign of interest, speech while the face is in view, renews
+  it); `HeadAim` decides **where** (a little below the face, re-aimed only
+  once it moved enough). It tells whether someone **holds the robot's
+  attention**.
 - **`IdleManager`** (`decision/`): once the robot has been idle for a
   while (breathing, with nobody holding its attention), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in the settings.
@@ -117,13 +119,14 @@ The **`ActionSelector`** (`decision/`) picks one proposal per
 tick, or none:
 
 - while a move or its way back to neutral is playing, it picks nothing;
-- otherwise, it picks by priority: a reflex first, then the page, then the
-  gaze, then `IdleManager`, which it doesn't ask while someone holds the
-  robot's attention.
+- otherwise, it picks by priority: a reflex first, then the page, then
+  face following, then `IdleManager`, which it doesn't ask while someone
+  holds the robot's attention. Face following is a continuous reflex: it
+  gets its own slot, below the page.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
 two questions: is a move playing, and how long has the robot been breathing. With
-how long nobody has held the gaze's attention, that tells how long the robot
+how long nobody has held the robot's attention, that tells how long the robot
 has been idle, which `IdleManager` needs.
 
 ## 3 · Generate
@@ -180,7 +183,7 @@ shake the head and make noise. Each detector asks the robot's state
 (`state.robot`) whether the robot was moving itself when a reading was
 taken, and records nothing then.
 
-The app's page shows the facts, and can switch a sense off. The gaze reacts
+The app's page shows the facts, and can switch a sense off. Face following reacts
 to faces and speech; the reflexes come next. How a sense, its measurements and its detectors fit together:
 [perception/README.md](./reachy_alive/perception/README.md).
 
@@ -247,13 +250,14 @@ what lets reflexes and deliberation join later without touching the rest.
 - **Breathing**: the continuous motion between moves. It is not a move: it
   never ends.
 - **Decision-maker**: a module that proposes what the robot should do.
-  Today, `IdleManager` and the `GazeManager`; later, reflexes and
+  Today, `IdleManager` and the `FaceFollowingReflex`; later, more reflexes and
   deliberation. The app's page proposes too, through its routes.
-- **Continuous and brief behaviours**: a continuous behaviour (tonic, in
-  biology) lasts as long as its cause, like breathing or looking at someone;
-  a brief one (phasic) reacts once and ends, like a reflex or a move.
-- **Attention**: someone holds the robot's attention while the gaze looks
-  at them and they still show interest. A decision of the gaze, not a fact.
+- **Continuous and brief behaviours**: a continuous behaviour lasts as long
+  as its cause, like breathing or following a face; a brief one reacts once
+  and ends, like a startle or a move.
+- **Attention**: someone holds the robot's attention while the robot
+  follows their face and they still show interest. Decided by
+  `FaceAttention`, not a fact.
 - **Proposal**: what a decision-maker wants the robot to do, for one tick:
   a move to start, where to look, or both. Never stored.
 - **LookAt**: an order in a proposal: where to look, left or right and up
@@ -290,7 +294,7 @@ reachy_alive/
 ├── frames.py             Frame conversions (camera to world, and back), numbers only; every layer may use it.
 ├── perception/           The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
 ├── state/                What the robot knows now: the senses' facts (one *_facts.py each), RobotState, Settings, and State, the box that holds them.
-├── decision/             Proposing and choosing: the reflexes (reflexes/, the gaze among them), IdleManager, the ActionSelector.
+├── decision/             Proposing and choosing: the reflexes (reflexes/, face following among them), IdleManager, the ActionSelector.
 ├── control/              Carrying it out: the MotionGenerator and its trajectories, commands, the RobotController and its SoundPlayer.
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
 ├── static/               The app's page: HTML, JavaScript, CSS.
@@ -375,7 +379,7 @@ reflexes first. Innate triggers only, two of them to start. The milestone
 the project is built for: the robot perceives and reacts, without waiting
 on anything slow. It starts with a direction to face: every move, and
 breathing, played toward it; the head gets there first, the body after,
-slower. The gaze decides where to look; the `MotionGenerator` turns the
+slower. Face following decides where to look; the `MotionGenerator` turns the
 robot there smoothly.
 
 **Then: deliberation.** `decision/deliberation/`: an asynchronous cloud LLM
