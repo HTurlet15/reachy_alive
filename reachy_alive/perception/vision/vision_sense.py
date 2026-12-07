@@ -3,9 +3,9 @@
 from reachy_mini import ReachyMini
 
 from reachy_alive.perception.sense import Sense
-from reachy_alive.perception.vision.scored_face_detector import (
+from reachy_alive.perception.vision.face_finder import (
+    FaceFinder,
     ScoredFace,
-    ScoredFaceDetector,
 )
 from reachy_alive.perception.vision.vision_measurements import (
     CameraInfo,
@@ -30,7 +30,7 @@ class VisionSense(Sense):
         self,
         reachy_mini: ReachyMini,
         settings: Settings,
-        face_finder: ScoredFaceDetector | None = None,
+        face_finder: FaceFinder | None = None,
     ) -> None:
         """Set up the face finder.
 
@@ -43,7 +43,7 @@ class VisionSense(Sense):
                 ours, and records no fact.
         """
         super().__init__(reachy_mini, settings)
-        self._face_finder = face_finder or ScoredFaceDetector(score_threshold=self.MIN_FACE_SCORE)
+        self._face_finder = face_finder or FaceFinder(score_threshold=self.MIN_FACE_SCORE)
 
     def is_available(self) -> bool:
         """Return whether the robot has a camera to look through."""

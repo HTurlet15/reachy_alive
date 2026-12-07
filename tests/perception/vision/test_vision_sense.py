@@ -13,9 +13,9 @@ import pytest
 from reachy_mini.vision.face_detector import Face, FaceDetector
 
 from reachy_alive.control.commands import CommandedPose
-from reachy_alive.perception.vision.scored_face_detector import (
+from reachy_alive.perception.vision.face_finder import (
+    FaceFinder,
     ScoredFace,
-    ScoredFaceDetector,
 )
 from reachy_alive.perception.vision.vision_measurements import CameraInfo, Face2D
 from reachy_alive.perception.vision.vision_sense import VisionSense
@@ -212,7 +212,7 @@ def test_the_face_finder_finds_the_same_faces_as_the_sdk_with_their_score():
     # Two far apart faces, so none hides the other; cls = obj, so score = cls.
     outputs = yunet_outputs({0: 0.9, 15: 0.7})
     sdk_finder = FaceDetector.__new__(FaceDetector)
-    finder = ScoredFaceDetector.__new__(ScoredFaceDetector)
+    finder = FaceFinder.__new__(FaceFinder)
     for each in (sdk_finder, finder):
         each._score_threshold, each._nms_threshold = 0.6, 0.3
 
