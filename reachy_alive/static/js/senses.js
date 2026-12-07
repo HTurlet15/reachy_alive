@@ -173,9 +173,9 @@ function visionTile(vision) {
         }
         return { lines, active: true };
     }
-    if (vision.last_face_lost_s_ago !== null) {
+    if (vision.last_face_seen_s_ago !== null) {
         return {
-            lines: ["No face", `Left ${duration(vision.last_face_lost_s_ago)} ago`],
+            lines: ["No face", `Left ${duration(vision.last_face_seen_s_ago)} ago`],
             active: false,
         };
     }

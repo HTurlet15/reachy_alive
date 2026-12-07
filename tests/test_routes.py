@@ -174,7 +174,7 @@ def test_senses_are_all_null_before_anything_happens(client):
         "vision": {
             "face_seen_for_s": None,
             "face_distance_m": None,
-            "last_face_lost_s_ago": None,
+            "last_face_seen_s_ago": None,
         },
     }
 
@@ -208,4 +208,4 @@ def test_a_lost_face_has_no_distance_and_a_time_since_it_left(client, state):
 
     assert vision["face_seen_for_s"] is None
     assert vision["face_distance_m"] is None
-    assert vision["last_face_lost_s_ago"] == pytest.approx(2.0, abs=0.5)
+    assert vision["last_face_seen_s_ago"] == pytest.approx(2.0, abs=0.5)
