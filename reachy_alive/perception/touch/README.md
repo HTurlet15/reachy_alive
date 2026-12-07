@@ -34,4 +34,4 @@ Details in [`touch_measurements.py`](touch_measurements.py).
 
 | Detector | Records | How |
 |---|---|---|
-| `AntennaPushDetector` | an antenna pushed, and since when | The measure stands outside where the motor's lag allows it to be |
+| `AntennaPushDetector` | an antenna pushed, and when the push started (`antenna_push_started_at`) | The measure stands outside where the motor's lag allows it to be |

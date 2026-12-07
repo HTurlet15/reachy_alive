@@ -59,4 +59,4 @@ where the face is (`position_world_m`), how fast it moves
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`FaceTrack`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |
+| `FacePresenceDetector` | a face in view, when it appeared (`face_appeared_at`), and where it is tracked (`FaceTrack`); once it left, when it was last seen (`last_face_seen_at`) | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |

@@ -10,7 +10,7 @@ class HearingFacts:
         """Start with no sudden noise heard, and nobody speaking."""
         self._lock = threading.Lock()
         self._last_sudden_noise_at: float | None = None
-        self._speaking_since: float | None = None
+        self._speech_started_at: float | None = None
 
     # Sudden noises. Written by SuddenNoiseDetector.
 
@@ -26,12 +26,12 @@ class HearingFacts:
 
     # Speech. Written by SpeechDetector.
 
-    def record_speaking_since(self, since: float | None) -> None:
-        """Record since when someone is speaking (time.monotonic()), or None once nobody is."""
+    def record_speech_started_at(self, started_at: float | None) -> None:
+        """Record when the speech going on started (time.monotonic()), or None once it ends."""
         with self._lock:
-            self._speaking_since = since
+            self._speech_started_at = started_at
 
-    def speaking_since(self) -> float | None:
-        """Return since when someone is speaking (time.monotonic()), or None if nobody is."""
+    def speech_started_at(self) -> float | None:
+        """Return when the speech going on started (time.monotonic()), or None if nobody speaks."""
         with self._lock:
-            return self._speaking_since
+            return self._speech_started_at

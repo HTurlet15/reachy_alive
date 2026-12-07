@@ -159,6 +159,4 @@ an empty table means the code follows its conventions.
 
 | Today | Convention | Fixed by |
 |---|---|---|
-| `face_seen_since()`, `speaking_since()`, `antenna_pushed_since()` | `face_appeared_at()`, `speech_started_at()`, `antenna_push_started_at()` | PR 4 |
-| `last_face_lost_at()` (stores when the face was last seen) | `last_face_seen_at()` | PR 4 |
 | `GazeManager` (`decision/reflexes/gaze_manager.py`) | `FaceFollowingReflex`, `FaceAttention`, `HeadAim` (`face_following_reflex.py`) | PR 5 |

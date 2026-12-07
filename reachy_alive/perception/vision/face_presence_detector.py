@@ -53,7 +53,7 @@ class FacePresenceDetector(Detector):
         self._in_view = False
         self._first_seen_at: float | None = None
         self._last_seen_at: float | None = None
-        self._unseen_since: float | None = None
+        self._unseen_started_at: float | None = None
         self._filter.forget()
         self._facts.forget_face()
 
@@ -109,7 +109,7 @@ class FacePresenceDetector(Detector):
         A face seen too briefly to count yet must then be seen anew, without a
         break, and the filter starts over.
         """
-        self._unseen_since = None
+        self._unseen_started_at = None
         self._filter.forget()
         if not self._in_view:
             self._first_seen_at = None
@@ -119,7 +119,7 @@ class FacePresenceDetector(Detector):
         if self._first_seen_at is None:
             self._first_seen_at = perceived_at
         self._last_seen_at = perceived_at
-        self._unseen_since = None
+        self._unseen_started_at = None
         tracked = self._filter.update(nose_world_m, perceived_at)
         seen_long_enough = perceived_at - self._first_seen_at >= self.APPEAR_AFTER_S
         if self._in_view:
@@ -139,13 +139,13 @@ class FacePresenceDetector(Detector):
             self._first_seen_at = None  # a break: the face must be seen anew
             self._filter.forget()
             return
-        if self._unseen_since is None:
-            self._unseen_since = perceived_at
-        unseen_long_enough = perceived_at - self._unseen_since >= self.DISAPPEAR_AFTER_S
+        if self._unseen_started_at is None:
+            self._unseen_started_at = perceived_at
+        unseen_long_enough = perceived_at - self._unseen_started_at >= self.DISAPPEAR_AFTER_S
         if unseen_long_enough:
             self._in_view = False
             self._first_seen_at = None
-            self._unseen_since = None
+            self._unseen_started_at = None
             self._filter.forget()
             self._facts.record_face_lost(self._last_seen_at)
             logger.info("Face lost")

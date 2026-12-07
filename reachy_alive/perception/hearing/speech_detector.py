@@ -40,7 +40,7 @@ class SpeechDetector(Detector):
         self._speaking = False
         # While speaking: the frame where the voice went, until it comes back.
         self._frame_voice_gone: HearingMeasurements | None = None
-        self._facts.record_speaking_since(None)
+        self._facts.record_speech_started_at(None)
 
     def _detect(self, measurements: HearingMeasurements) -> None:
         """Follow the voice probability through one frame, and record speech that starts or ends."""
@@ -54,7 +54,7 @@ class SpeechDetector(Detector):
         voice_clear = measurements.voice_probability >= self.START_PROBABILITY
         if voice_clear:
             self._speaking = True
-            self._facts.record_speaking_since(measurements.perceived_at)
+            self._facts.record_speech_started_at(measurements.perceived_at)
             logger.info("Someone is speaking")
 
     def _follow_speech(self, measurements: HearingMeasurements) -> None:
@@ -76,7 +76,7 @@ class SpeechDetector(Detector):
             return  # neither clear nor gone, and it never went: still speaking
         gone_for_s = measurements.time_listened_s - self._frame_voice_gone.time_listened_s
         if gone_for_s >= self.END_AFTER_S:
-            self._facts.record_speaking_since(None)
+            self._facts.record_speech_started_at(None)
             self._speaking = False
             self._frame_voice_gone = None
             logger.info("Speech ended")

@@ -84,7 +84,7 @@ def test_it_starts_off():
     trigger = make_trigger()
 
     assert trigger.is_on() is False
-    assert trigger.on_since is None
+    assert trigger.turned_on_at is None
 
 
 def test_it_turns_on_once_the_value_reaches_the_on_threshold():
@@ -92,7 +92,7 @@ def test_it_turns_on_once_the_value_reaches_the_on_threshold():
 
     trigger.update(1.0, 5.0)
 
-    assert trigger.on_since == 1.0
+    assert trigger.turned_on_at == 1.0
 
 
 def test_it_stays_on_between_the_thresholds_since_it_turned_on():
@@ -101,7 +101,7 @@ def test_it_stays_on_between_the_thresholds_since_it_turned_on():
 
     trigger.update(2.0, 4.0)
 
-    assert trigger.on_since == 1.0
+    assert trigger.turned_on_at == 1.0
 
 
 def test_it_turns_off_under_the_off_threshold():

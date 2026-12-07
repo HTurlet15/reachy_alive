@@ -182,7 +182,7 @@ def test_senses_are_all_null_before_anything_happens(client):
 def test_senses_are_sent_as_seconds_before_the_request(client, state):
     three_s_ago = time.monotonic() - 3.0
     state.inertial.record_bump(three_s_ago)
-    state.touch.record_antenna_pushed_since("left", three_s_ago)
+    state.touch.record_antenna_push_started_at("left", three_s_ago)
     state.hearing.record_sudden_noise(three_s_ago)
     state.vision.record_face_appeared(
         three_s_ago, still_face_at(x_m=1.2)
