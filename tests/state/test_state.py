@@ -24,15 +24,25 @@ def test_record_bump_keeps_the_latest():
 
 def test_no_antenna_is_pushed_at_first():
     touch = State().touch
-    assert touch.antenna_push_started_at("right") is None
-    assert touch.antenna_push_started_at("left") is None
+    assert not touch.is_antenna_pushed("right")
+    assert not touch.is_antenna_pushed("left")
+    assert touch.antenna_push_started_at("left") is None  # never pushed yet
 
 
 def test_a_push_is_recorded_on_its_own_side():
     touch = State().touch
-    touch.record_antenna_push_started_at("left", 3.0)
+    touch.record_antenna_push_started("left", 3.0)
+    assert touch.is_antenna_pushed("left")
     assert touch.antenna_push_started_at("left") == 3.0
-    assert touch.antenna_push_started_at("right") is None
+    assert not touch.is_antenna_pushed("right")
+
+
+def test_a_push_that_ended_keeps_when_it_started():
+    touch = State().touch
+    touch.record_antenna_push_started("left", 3.0)
+    touch.record_antenna_push_ended("left")
+    assert not touch.is_antenna_pushed("left")
+    assert touch.antenna_push_started_at("left") == 3.0
 
 
 def test_no_sudden_noise_at_first():

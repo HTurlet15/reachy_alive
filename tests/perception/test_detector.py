@@ -92,6 +92,7 @@ def test_it_turns_on_once_the_value_reaches_the_on_threshold():
 
     trigger.update(1.0, 5.0)
 
+    assert trigger.is_on()
     assert trigger.turned_on_at == 1.0
 
 
@@ -101,6 +102,7 @@ def test_it_stays_on_between_the_thresholds_since_it_turned_on():
 
     trigger.update(2.0, 4.0)
 
+    assert trigger.is_on()
     assert trigger.turned_on_at == 1.0
 
 

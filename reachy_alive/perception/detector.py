@@ -73,7 +73,8 @@ class SchmittTrigger:
     electronics.
 
     Attributes:
-        turned_on_at: When it last turned on, or None while it is off.
+        turned_on_at: When it last turned on, or None before the first time.
+            It stays once it turns off: is_on() says whether it is on.
     """
 
     def __init__(self, on_threshold: float, off_threshold: float) -> None:
@@ -90,11 +91,12 @@ class SchmittTrigger:
             raise ValueError(f"off_threshold {off_threshold} is above on_threshold {on_threshold}")
         self._on_threshold = on_threshold
         self._off_threshold = off_threshold
+        self._on = False
         self.turned_on_at: float | None = None
 
     def is_on(self) -> bool:
         """Return whether it is on."""
-        return self.turned_on_at is not None
+        return self._on
 
     def would_turn_on(self, value: float) -> bool:
         """Return whether this value would turn it on: it is off, and the value is high enough."""
@@ -108,9 +110,10 @@ class SchmittTrigger:
             value: The value tracked.
         """
         if self.would_turn_on(value):
+            self._on = True
             self.turned_on_at = at
         elif self.is_on() and value < self._off_threshold:
-            self.turned_on_at = None
+            self._on = False
 
 
 class Background:
