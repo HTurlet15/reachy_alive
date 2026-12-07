@@ -60,7 +60,7 @@ class Detector(ABC):
     def _while_robot_moves(self, measurements) -> None:
         """Read the measurements of a reading the robot disturbed. Ignores them by default.
 
-        Override it when the detector must keep following its sensor even
+        Override it when the detector must keep tracking its sensor even
         then, without recording facts: a background level, for example.
         """
 
@@ -105,7 +105,7 @@ class SchmittTrigger:
 
         Args:
             at: When the value was taken, in seconds, on the caller's clock.
-            value: The value followed.
+            value: The value tracked.
         """
         if self.would_turn_on(value):
             self.turned_on_at = at
@@ -116,19 +116,19 @@ class SchmittTrigger:
 class Background:
     """The level a signal has held lately: what a sudden change stands out from.
 
-    It follows the signal like a capacitor charging through a resistor: after
+    It tracks the signal like a capacitor charging through a resistor: after
     one time constant, it has covered 63% of the way to a new level. The
-    first value followed is taken as the background.
+    first value tracked is taken as the background.
     """
 
     def __init__(self, time_constant_s: float) -> None:
-        """Set how fast the background follows the signal.
+        """Set how fast the background tracks the signal.
 
         Args:
-            time_constant_s: Short to follow quickly, long to follow slowly.
+            time_constant_s: Short to track quickly, long to track slowly.
         """
         self._time_constant_s = time_constant_s
-        self._level: float | None = None  # None until a first value is followed
+        self._level: float | None = None  # None until a first value is tracked
         self._updated_at = -math.inf
 
     def height_of(self, value: float) -> float:
@@ -137,12 +137,12 @@ class Background:
             return 0.0  # nothing to stand out from yet
         return value - self._level
 
-    def follow(self, at: float, value: float) -> None:
+    def update(self, at: float, value: float) -> None:
         """Move a step toward a value, as far as the time since the last step allows.
 
         Args:
             at: When the value was taken, in seconds, on the caller's clock.
-            value: The value followed.
+            value: The value tracked.
         """
         if self._level is None:
             self._level = value

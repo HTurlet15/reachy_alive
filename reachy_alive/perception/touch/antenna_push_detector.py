@@ -32,7 +32,7 @@ class AntennaPushDetector(Detector):
     MAX_DELAY_S = 0.25
 
     def __init__(self, facts: TouchFacts, robot: RobotState) -> None:
-        """Start following both antennas, with nothing remembered yet."""
+        """Start tracking both antennas, with nothing remembered yet."""
         super().__init__(facts, robot)
         self._expected_ranges: dict[str, ExpectedRange] = {}
         self._push_triggers: dict[str, SchmittTrigger] = {}
@@ -54,7 +54,7 @@ class AntennaPushDetector(Detector):
         self._facts.record_antenna_push_started_at(side, None)
 
     def _detect(self, measurements: TouchMeasurements) -> None:
-        """Follow both antennas through one reading, and record whether each is pushed."""
+        """Track both antennas through one reading, and record whether each is pushed."""
         commanded_pose = self._robot.last_commanded_pose()
         if commanded_pose is None:
             return  # nothing sent yet: where the antennas should be is unknown

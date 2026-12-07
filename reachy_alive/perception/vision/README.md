@@ -26,7 +26,7 @@ The detectors place what the image shows in the world frame, with
 [`frames.py`](../../frames.py): `FacePresenceDetector` turns each face
 found into where its nose is in the world (`nose_world_m`).
 
-## Following a face
+## Tracking a face
 
 A face's position jitters from image to image, and now and then an image
 is wild. The `FacePresenceDetector` passes the face's nose to a `FaceFilter`,

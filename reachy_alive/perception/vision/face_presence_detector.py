@@ -20,7 +20,7 @@ class FacePresenceDetector(Detector):
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
     last seen: the delays only make the detector sure. A face counts as seen
     from FIND_SCORE; once in view, from KEEP_SCORE. Until a face is in view,
-    it follows the nearest; then only that same face, the one within
+    it tracks the nearest; then only that same face, the one within
     SAME_FACE_DEG of where it is tracked: another face is not it.
     """
 
@@ -59,7 +59,7 @@ class FacePresenceDetector(Detector):
         self._facts.forget_face()
 
     def _detect(self, measurements: VisionMeasurements) -> None:
-        """Follow the face through one image, and record what changed."""
+        """Track the face through one image, and record what changed."""
         perceived_at = measurements.perceived_at
         min_score = self.KEEP_SCORE if self._in_view else self.FIND_SCORE
         # Where each face's nose is in the world, nearest first: the sense sorts them.
@@ -80,9 +80,9 @@ class FacePresenceDetector(Detector):
             ]
             noses_world_m.sort(key=lambda nose: self._angle_deg(nose, predicted_world_m))
         if not noses_world_m:
-            self._follow_absence(perceived_at)
+            self._on_no_face(perceived_at)
             return
-        self._follow_face(perceived_at, noses_world_m[0])
+        self._on_face_seen(perceived_at, noses_world_m[0])
 
     @staticmethod
     def _angle_deg(nose_world_m, other_world_m) -> float:
@@ -115,8 +115,8 @@ class FacePresenceDetector(Detector):
         if not self._in_view:
             self._first_seen_at = None
 
-    def _follow_face(self, perceived_at: float, nose_world_m: tuple[float, float, float]) -> None:
-        """Note a face seen at perceived_at: it appears once seen long enough, then is followed."""
+    def _on_face_seen(self, perceived_at: float, nose_world_m: tuple[float, float, float]) -> None:
+        """Note a face seen at perceived_at: it appears once seen long enough, then is tracked."""
         if self._first_seen_at is None:
             self._first_seen_at = perceived_at
         self._last_seen_at = perceived_at
@@ -130,7 +130,7 @@ class FacePresenceDetector(Detector):
             self._facts.record_face_appeared(self._first_seen_at, tracked)
             logger.info("Face appeared, %.1f m away", np.linalg.norm(nose_world_m))
 
-    def _follow_absence(self, perceived_at: float) -> None:
+    def _on_no_face(self, perceived_at: float) -> None:
         """Note that no face is seen at perceived_at.
 
         A face seen too briefly to count yet is forgotten: it must be seen anew,
@@ -171,12 +171,12 @@ class FaceFilter:
         self.forget()
 
     def forget(self) -> None:
-        """Forget the face followed: the next one starts over."""
+        """Forget the face tracked: the next one starts over."""
         self._track: FaceTrack | None = None
         self._skipped_last = False
 
     def predicted_at(self, at: float) -> tuple[float, float, float] | None:
-        """Return where the face followed should be at `at`, in the world frame, or None."""
+        """Return where the face tracked should be at `at`, in the world frame, or None."""
         return None if self._track is None else self._track.position_world_m_at(at)
 
     def update(self, nose_world_m: tuple[float, float, float], perceived_at: float) -> FaceTrack:
