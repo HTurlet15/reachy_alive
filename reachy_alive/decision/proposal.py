@@ -35,7 +35,7 @@ class Proposal:
     tick it is chosen, and never stored in SharedState.
 
     Attributes:
-        source: Who proposes it: "page", "idle", or "try-move" today.
+        source: Who proposes it: "page", "idle", "gaze", or "try-move" today.
         move_to_start: The move to start now, or None.
         look_at: Where to look from now on, or None to keep looking where
             the robot looks.

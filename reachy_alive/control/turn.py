@@ -13,7 +13,8 @@ class Turn:
     and still arrives still. One fifth-degree polynomial covers both.
 
     Attributes:
-        from_rad: Where the turn starts, left of the robot's front, in radians.
+        from_rad: Where the turn starts, in radians: left of the robot's front
+            for a yaw, below level for a pitch.
         to_rad: Where it ends.
         started_at: When it started: a time.monotonic() reading.
         duration_s: How long it takes; 0 turns at once.

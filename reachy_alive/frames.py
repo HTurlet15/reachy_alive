@@ -1,9 +1,10 @@
 """Frames: from where a sensor perceived something to where it is in the world.
 
-Named like the SDK's: `world` is fixed to the robot's base (x forward, y left,
-z up), `head` moves with the head, `camera` is the camera's optical frame
-(x right, y down, z forward). `T_a_b` is the 4x4 transform from frame b to
-frame a: `T_world_head @ T_head_camera` is `T_world_camera`.
+Named like the SDK's: `world` is fixed to the robot's base, with its origin at
+the neutral head (x forward, y left, z up); `head` moves with the head;
+`camera` is the camera's optical frame (x right, y down, z forward).
+`T_a_b` is the 4x4 transform from frame b to frame a:
+`T_world_head @ T_head_camera` is `T_world_camera`.
 """
 
 import numpy as np

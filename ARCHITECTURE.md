@@ -87,7 +87,8 @@ robot.
 Each one builds a **`Proposal`**: a move to start, where to look
 (`LookAt`), or both. A proposal is an order for one tick: it is passed on, never stored.
 
-There are four today, of two natures. **Continuous** behaviours (the gaze,
+There are four sources of proposals today (the reflexes, the gaze, idle
+moves, the page), of two natures. **Continuous** behaviours (the gaze,
 breathing) last as long as their cause and propose only when it changes;
 **brief** ones (a reflex, a move) react once, then end.
 
@@ -178,8 +179,8 @@ While a move plays, and just after, the robot feels itself: its motors
 shake the head and make noise. The detectors know it from what the
 controller recorded, and record nothing then.
 
-The app's page shows the facts, and can switch a sense off. Nothing reacts
-to them yet. How a sense, its features and its detectors fit together:
+The app's page shows the facts, and can switch a sense off. The gaze reacts
+to faces and speech; the reflexes come next. How a sense, its features and its detectors fit together:
 [perception/README.md](./reachy_alive/perception/README.md).
 
 ## SharedState
@@ -323,8 +324,8 @@ their sense's folder.** A move drives the robot: each line in `main.py` is
 a move someone reviewed. What review can't catch by eye, tests do:
 `test_pose_contract.py` samples every coded move and fails on a pose that
 breaks the contract or sends the head out of reach. A detector only records
-facts, so adding one is adding its `*_detector.py` file: nothing else to
-touch.
+facts, so adding one is adding its `*_detector.py` file, and its fact in
+`state/<sense>_facts.py`: nothing else to touch.
 
 **7. Dependencies are explicit, never global.** Anything with a side effect
 when built, such as downloading a move library, is built in `main.py` and

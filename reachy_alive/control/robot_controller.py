@@ -19,7 +19,7 @@ class RobotController:
     """Runs the control loop and executes the commands it receives.
 
     It makes no decisions of its own: each tick, it asks the ActionSelector
-    which move to start, if any, hands that to the MotionGenerator, and carries
+    which proposal to follow, if any, hands that to the MotionGenerator, and carries
     out the command the MotionGenerator returns. It records in SharedState each
     pose it sends (a CommandedPose), and when a move plays and ends,
     whoever asked for it, waking up and going to sleep included. It also
