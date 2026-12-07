@@ -148,7 +148,7 @@ class FacePresenceDetector(Detector):
             self._first_seen_at = None
             self._unseen_started_at = None
             self._filter.forget()
-            self._facts.record_face_lost(self._last_seen_at)
+            self._facts.record_face_lost(perceived_at, last_seen_at=self._last_seen_at)
             logger.info("Face lost")
 
 

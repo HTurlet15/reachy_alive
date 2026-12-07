@@ -13,6 +13,7 @@ from reachy_alive.decision.reflexes.face_following_reflex import (
     FaceFollowingReflex,
     HeadAim,
 )
+from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
 from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import FaceTrack
 
@@ -43,6 +44,11 @@ def head_turned_by(yaw_rad):
 @pytest.fixture
 def state():
     return State()
+
+
+def lose_face(state, at):
+    """The detector is sure the face left at `at`, DISAPPEAR_AFTER_S after its last sighting."""
+    state.vision.record_face_lost(at, last_seen_at=at - FacePresenceDetector.DISAPPEAR_AFTER_S)
 
 
 def reflex_of(state):
@@ -76,8 +82,8 @@ def test_it_looks_again_at_a_face_that_comes_back(state):
     gaze = reflex_of(state)
     state.vision.record_face_appeared(1.0, FACE_ON_THE_LEFT)
     gaze.propose(now=1.1)
-    state.vision.record_face_lost(2.0)
-    gaze.propose(now=2.0 + FaceAttention.FACE_HOLD_S)  # lets go
+    lose_face(state, at=2.0)
+    gaze.propose(now=2.0 + FaceAttention.HOLD_AFTER_FACE_LOST_S)  # lets go
     state.vision.record_face_appeared(7.0, FACE_ON_THE_LEFT)
 
     proposal = gaze.propose(now=7.1)
@@ -170,17 +176,28 @@ def test_after_letting_go_it_does_not_look_again_at_the_same_silent_face(state):
 # A lost face
 
 
-def test_a_lost_face_keeps_it_looking_where_the_face_was_for_face_hold_s(state):
+def test_it_lets_go_as_soon_as_the_detector_is_sure_the_face_is_lost(state):
     gaze = looking_at_a_face(state)
-    state.vision.record_face_lost(1.5)
+    state.vision.record_face_lost(at=2.7, last_seen_at=1.5)
 
-    assert gaze.propose(now=1.5 + FaceAttention.FACE_HOLD_S - 0.1) is None
-    assert gaze.propose(now=1.5 + FaceAttention.FACE_HOLD_S) is not None
+    assert gaze.propose(now=2.7) is not None  # HOLD_AFTER_FACE_LOST_S is 0
+
+
+def test_the_hold_counts_from_when_the_loss_was_confirmed_not_from_the_last_sighting(
+    state, monkeypatch
+):
+    monkeypatch.setattr(FaceAttention, "HOLD_AFTER_FACE_LOST_S", 1.0)
+    gaze = looking_at_a_face(state)
+    state.vision.record_face_lost(at=2.7, last_seen_at=1.5)
+
+    assert gaze.propose(now=2.7) is None  # 1.2 s after the last sighting
+    assert gaze.propose(now=3.6) is None
+    assert gaze.propose(now=3.7) is not None  # 1 s after the loss was confirmed
 
 
 def test_a_face_lost_late_still_lets_go_face_interest_max_s_after_it_appeared(state):
     gaze = looking_at_a_face(state)
-    state.vision.record_face_lost(SILENT_FACE_DONE_AT - 1.0)
+    lose_face(state, at=SILENT_FACE_DONE_AT - 1.0)
 
     assert gaze.propose(now=SILENT_FACE_DONE_AT) is not None
 
@@ -188,14 +205,14 @@ def test_a_face_lost_late_still_lets_go_face_interest_max_s_after_it_appeared(st
 def test_speech_does_not_hold_a_lost_face(state):
     gaze = looking_at_a_face(state)
     state.hearing.record_speech_started_at(1.2)
-    state.vision.record_face_lost(1.5)
+    lose_face(state, at=1.5)
 
-    assert gaze.propose(now=1.5 + FaceAttention.FACE_HOLD_S) is not None  # lets go
+    assert gaze.propose(now=1.5 + FaceAttention.HOLD_AFTER_FACE_LOST_S) is not None  # lets go
 
 
 def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
     gaze = looking_at_a_face(state)
-    state.vision.record_face_lost(1.5)
+    lose_face(state, at=1.5)
     gaze.propose(now=1.6)
     state.vision.record_face_appeared(2.5, FACE_ON_THE_LEFT)
 
@@ -206,7 +223,7 @@ def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
 
 def test_a_face_that_comes_back_counts_from_its_new_appearance(state):
     gaze = looking_at_a_face(state)
-    state.vision.record_face_lost(1.5)
+    lose_face(state, at=1.5)
     state.vision.record_face_appeared(2.5, FACE_ON_THE_LEFT)
     gaze.propose(now=2.6)
 
@@ -257,8 +274,8 @@ def test_after_speech_brought_it_back_it_lets_go_face_interest_max_s_later(state
 
 def test_speech_without_a_face_in_view_brings_nothing_back(state):
     gaze = looking_at_a_face(state)
-    state.vision.record_face_lost(1.5)
-    gaze.propose(now=1.5 + FaceAttention.FACE_HOLD_S)  # lets go
+    lose_face(state, at=1.5)
+    gaze.propose(now=1.5 + FaceAttention.HOLD_AFTER_FACE_LOST_S)  # lets go
     state.hearing.record_speech_started_at(10.0)
 
     assert gaze.propose(now=10.1) is None
@@ -375,9 +392,9 @@ def test_attention_starts_once_for_a_face_that_appears_then_ends_once(state):
     assert attention.update(now=1.1) is AttentionChange.STARTED
     assert attention.update(now=1.2) is None  # the same face: nothing changes
 
-    state.vision.record_face_lost(last_seen_at=1.5)
+    lose_face(state, at=1.5)
 
-    assert attention.update(now=1.5 + FaceAttention.FACE_HOLD_S) is AttentionChange.ENDED
+    assert attention.update(now=1.5 + FaceAttention.HOLD_AFTER_FACE_LOST_S) is AttentionChange.ENDED
     assert attention.update(now=3.0) is None
 
 
