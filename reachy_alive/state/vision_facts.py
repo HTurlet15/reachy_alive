@@ -51,6 +51,7 @@ class VisionFacts:
         self._lock = threading.Lock()
         self._face_appeared_at: float | None = None
         self._last_face_seen_at: float | None = None
+        self._face_loss_confirmed_at: float | None = None
         self._main_face: FaceTrack | None = None
 
     # Face presence. Written by FacePresenceDetector.
@@ -66,11 +67,15 @@ class VisionFacts:
         with self._lock:
             self._main_face = face
 
-    def record_face_lost(self, last_seen_at: float) -> None:
-        """Record that the face left the view, last seen at last_seen_at (time.monotonic())."""
+    def record_face_lost(self, at: float, last_seen_at: float) -> None:
+        """Record that the face left the view: sure of it at `at`, last seen at last_seen_at.
+
+        Both are time.monotonic() readings.
+        """
         with self._lock:
             self._face_appeared_at = None
             self._last_face_seen_at = last_seen_at
+            self._face_loss_confirmed_at = at
             self._main_face = None
 
     def forget_face(self) -> None:
@@ -92,6 +97,15 @@ class VisionFacts:
         """
         with self._lock:
             return self._last_face_seen_at
+
+    def face_loss_confirmed_at(self) -> float | None:
+        """Return when the detector was sure the last face to leave had left (time.monotonic()).
+
+        None until a face has left. At least DISAPPEAR_AFTER_S after
+        last_face_seen_at().
+        """
+        with self._lock:
+            return self._face_loss_confirmed_at
 
     def main_face(self) -> FaceTrack | None:
         """Return the face followed, or None if none is in view.

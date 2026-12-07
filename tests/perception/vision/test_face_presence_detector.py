@@ -114,6 +114,15 @@ def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
     assert facts.last_face_seen_at() == t - FRAME_PERIOD_S
 
 
+def test_a_lost_face_is_confirmed_disappear_after_s_after_the_first_image_without_it():
+    detector, facts = make_detector()
+    t = show(detector, 0.0, 1.0, NEAR)
+    show(detector, t, 2.0)
+    assert facts.face_loss_confirmed_at() == pytest.approx(
+        t + FacePresenceDetector.DISAPPEAR_AFTER_S, abs=FRAME_PERIOD_S
+    )
+
+
 def test_a_face_too_far_is_ignored():
     detector, facts = make_detector()
     show(detector, 0.0, 2.0, TOO_FAR)

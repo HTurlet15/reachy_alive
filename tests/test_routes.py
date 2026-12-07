@@ -202,7 +202,7 @@ def test_a_lost_face_has_no_distance_and_a_time_since_it_left(client, state):
     state.vision.record_face_appeared(
         time.monotonic() - 5.0, still_face_at(x_m=1.2)
     )
-    state.vision.record_face_lost(time.monotonic() - 2.0)
+    state.vision.record_face_lost(time.monotonic() - 1.0, last_seen_at=time.monotonic() - 2.0)
 
     vision = client.get("/senses").json()["vision"]
 

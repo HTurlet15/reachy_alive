@@ -96,18 +96,20 @@ class FaceAttention:
     """When to look: whether a face holds the robot's attention.
 
     It reacts to each appearance once: a face that stays in view is not a new
-    one. The face holds the attention while in view, and FACE_HOLD_S after it
-    was last seen, but never more than FACE_INTEREST_MAX_S after the interest
-    was last renewed: when the face appeared, or while someone speaks with
-    the face in view. So speech alone holds nothing: a lost face is let go of
-    soon, even while someone speaks. A face that comes back starts the
-    attention again, and someone speaking while a face is in view brings it
-    back to that face.
+    one. The face holds the attention while in view, and HOLD_AFTER_FACE_LOST_S
+    after the detector is sure it is lost, but never more than
+    FACE_INTEREST_MAX_S after the interest was last renewed: when the face
+    appeared, or while someone speaks with the face in view. So speech alone
+    holds nothing: a lost face is let go of soon, even while someone speaks. A
+    face that comes back starts the attention again, and someone speaking
+    while a face is in view brings it back to that face.
     """
 
-    # How long a face keeps its interest once it is no longer seen. Tuned on
-    # the robot: longer leaves it staring where nobody is.
-    FACE_HOLD_S = 1.0
+    # How long it keeps looking at the empty spot once the detector is sure
+    # the face is lost (face_loss_confirmed_at); the detector already waited
+    # DISAPPEAR_AFTER_S for that. Tuned on the robot: 0, about 1.2 s after the
+    # last sighting in all; longer leaves it staring where nobody is.
+    HOLD_AFTER_FACE_LOST_S = 0.0
     # How long a face in view keeps its interest once it was last renewed.
     # A cap, not a measure: habituation will decide how long a face is worth looking at.
     FACE_INTEREST_MAX_S = 10.0
@@ -196,16 +198,19 @@ class FaceAttention:
     def _is_interested(self, now: float) -> bool:
         """Return whether the face still holds the interest.
 
-        While it is in view, and FACE_HOLD_S after it was last seen; never
-        more than FACE_INTEREST_MAX_S after the interest was last renewed.
+        While it is in view, and HOLD_AFTER_FACE_LOST_S after the detector was
+        sure it was lost; never more than FACE_INTEREST_MAX_S after the
+        interest was last renewed.
         """
         if now - self._interest_renewed_at >= self.FACE_INTEREST_MAX_S:
             return False
         face_in_view = self._vision.face_appeared_at() is not None
         if face_in_view:
             return True
-        last_seen_at = max(self._attended_appearance_at, self._vision.last_face_seen_at() or 0.0)
-        return now - last_seen_at < self.FACE_HOLD_S
+        loss_confirmed_at = self._vision.face_loss_confirmed_at()
+        if loss_confirmed_at is None:
+            return False
+        return now - loss_confirmed_at < self.HOLD_AFTER_FACE_LOST_S
 
 
 class HeadAim:

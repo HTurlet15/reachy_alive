@@ -155,7 +155,7 @@ def test_following_a_face_from_arrival_to_departure():
     # moment, then the head comes back over the body, in TURN_DURATION_S.
     back_within_s = (
         FacePresenceDetector.DISAPPEAR_AFTER_S
-        + FaceAttention.FACE_HOLD_S
+        + FaceAttention.HOLD_AFTER_FACE_LOST_S
         + HeadAim.TURN_DURATION_S
         + 0.2
     )

@@ -74,11 +74,12 @@ def test_a_lost_face_leaves_no_position_behind():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
 
-    vision.record_face_lost(last_seen_at=15.0)
+    vision.record_face_lost(at=16.0, last_seen_at=15.0)
 
     assert vision.face_appeared_at() is None
     assert vision.main_face() is None
     assert vision.last_face_seen_at() == 15.0
+    assert vision.face_loss_confirmed_at() == 16.0
 
 
 def test_a_forgotten_face_leaves_no_departure_behind():
@@ -90,6 +91,7 @@ def test_a_forgotten_face_leaves_no_departure_behind():
     assert vision.face_appeared_at() is None
     assert vision.main_face() is None
     assert vision.last_face_seen_at() is None
+    assert vision.face_loss_confirmed_at() is None
 
 
 def test_a_face_s_distance_is_from_the_neutral_head():
