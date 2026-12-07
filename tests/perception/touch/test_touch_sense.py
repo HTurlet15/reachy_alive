@@ -4,8 +4,9 @@ from unittest.mock import MagicMock
 
 import numpy as np
 
+from reachy_alive.control.commands import CommandedPose
 from reachy_alive.perception.touch.touch_sense import TouchSense
-from reachy_alive.state.state import CommandedPose, SharedState
+from reachy_alive.state.state import SharedState
 
 SENT_RAD = np.array([-0.17, 0.17])  # [right, left]
 MEASURED_RAD = [-0.15, 0.20]

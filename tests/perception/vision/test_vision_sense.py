@@ -12,13 +12,14 @@ import numpy as np
 import pytest
 from reachy_mini.vision.face_detector import Face, FaceDetector
 
+from reachy_alive.control.commands import CommandedPose
 from reachy_alive.perception.vision.scored_face_detector import (
     ScoredFace,
     ScoredFaceDetector,
 )
 from reachy_alive.perception.vision.vision_features import CameraInfo, Face2D
 from reachy_alive.perception.vision.vision_sense import VisionSense
-from reachy_alive.state.state import CommandedPose, SharedState
+from reachy_alive.state.state import SharedState
 
 IMAGE_WIDTH_PX = 320
 IMAGE_HEIGHT_PX = 180
