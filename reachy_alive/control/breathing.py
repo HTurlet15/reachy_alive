@@ -12,23 +12,25 @@ ANTENNA_AMPLITUDE_DEG = 15.0
 ANTENNA_FREQUENCY_HZ = 0.25
 
 
-def get_breathing_pose(t: float) -> tuple[np.ndarray, np.ndarray]:
+def get_breathing_pose(breathing_for_s: float) -> tuple[np.ndarray, np.ndarray]:
     """Return the head and antenna pose for continuous breathing.
 
-    At t = 0 this is the neutral pose, where every move ends, so
+    At 0 s this is the neutral pose, where every move ends, so
     breathing can restart from 0 after a move without a jump.
 
     Args:
-        t: Seconds since breathing started.
+        breathing_for_s: How long the robot has been breathing, in seconds.
 
     Returns:
         (head pose, antennas in the SDK's order (right, left), in
         radians).
     """
-    z = HEAD_AMPLITUDE_MM * np.sin(2 * np.pi * HEAD_FREQUENCY_HZ * t)
+    z = HEAD_AMPLITUDE_MM * np.sin(2 * np.pi * HEAD_FREQUENCY_HZ * breathing_for_s)
     head_pose = create_head_pose(z=z, mm=True)
 
-    sway_rad = np.deg2rad(ANTENNA_AMPLITUDE_DEG) * np.sin(2 * np.pi * ANTENNA_FREQUENCY_HZ * t)
+    sway_rad = np.deg2rad(ANTENNA_AMPLITUDE_DEG) * np.sin(
+        2 * np.pi * ANTENNA_FREQUENCY_HZ * breathing_for_s
+    )
     antennas_rad = np.array(NEUTRAL_ANTENNAS_RAD) + np.array([sway_rad, -sway_rad])
 
     return head_pose, antennas_rad

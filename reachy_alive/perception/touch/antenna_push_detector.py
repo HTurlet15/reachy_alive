@@ -123,20 +123,20 @@ class ExpectedRange:
             self._sent_targets.popleft()
             oldest_sent_at, _ = self._sent_targets[0]
 
-    def gap_outside_deg(self, t: float, measured_rad: float) -> float:
-        """Return how far outside the expected range the antenna is at t, in degrees.
+    def gap_outside_deg(self, measured_at: float, measured_rad: float) -> float:
+        """Return how far outside the expected range the antenna is at measured_at, in degrees.
 
         It is 0 inside the range, and 0 until a target was sent long enough ago
         to judge.
 
         Args:
-            t: When the antenna was measured, in seconds, on a monotonic clock.
+            measured_at: When the antenna was measured, in seconds, on a monotonic clock.
             measured_rad: Where it was measured.
         """
         expected_positions_rad = [
             position_rad
             for sent_at, position_rad in self._sent_targets
-            if sent_at <= t - self._min_delay_s
+            if sent_at <= measured_at - self._min_delay_s
         ]
         if not expected_positions_rad:
             return 0.0  # nothing sent long enough ago to judge yet

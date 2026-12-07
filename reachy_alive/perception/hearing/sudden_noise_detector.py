@@ -111,18 +111,18 @@ class Habituation:
         self._last_loud_sound_at = -math.inf
         self._last_loud_sound_height_db = -math.inf
 
-    def is_expected(self, t: float, height_db: float) -> bool:
-        """Return whether a loud sound starting at t is expected: like one heard moments ago.
+    def is_expected(self, started_at: float, height_db: float) -> bool:
+        """Return whether a loud sound is expected: like one heard moments ago.
 
         Args:
-            t: When the sound starts, in seconds, on a monotonic clock.
+            started_at: When the sound starts, in seconds, on the sound's own clock.
             height_db: How far it stands above the background.
         """
-        heard_one_moments_ago = t - self._last_loud_sound_at < self._lasts_s
+        heard_one_moments_ago = started_at - self._last_loud_sound_at < self._lasts_s
         much_louder = height_db >= self._last_loud_sound_height_db + self._much_louder_db
         return heard_one_moments_ago and not much_louder
 
-    def remember(self, t: float, height_db: float) -> None:
+    def remember(self, started_at: float, height_db: float) -> None:
         """Keep a loud sound in mind, expected or not."""
-        self._last_loud_sound_at = t
+        self._last_loud_sound_at = started_at
         self._last_loud_sound_height_db = height_db
