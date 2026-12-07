@@ -9,18 +9,20 @@ import pytest
 from reachy_alive.control.commands import CommandedPose
 from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.state.state import State
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.vision_facts import FaceTrack
 
 
 def face_at(yaw_deg, pitch_deg=0.0, distance_m=1.0):
     """A still face, in this direction from the neutral head (pitch positive below)."""
     yaw_rad, pitch_rad = math.radians(yaw_deg), math.radians(pitch_deg)
-    position = Face3D(
-        x_m=distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
-        y_m=distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
-        z_m=-distance_m * math.sin(pitch_rad),
+    position_world_m = (
+        distance_m * math.cos(pitch_rad) * math.cos(yaw_rad),
+        distance_m * math.cos(pitch_rad) * math.sin(yaw_rad),
+        -distance_m * math.sin(pitch_rad),
     )
-    return TrackedFace(at=0.0, position=position, velocity_m_s=(0.0, 0.0, 0.0))
+    return FaceTrack(
+        perceived_at=0.0, position_world_m=position_world_m, velocity_world_m_s=(0.0, 0.0, 0.0)
+    )
 
 
 FACE_ON_THE_LEFT = face_at(yaw_deg=15)
@@ -53,7 +55,7 @@ def test_it_looks_at_a_face_that_appears(state):
     proposal = gaze_of(state).propose(now=1.1)
 
     assert proposal.move_to_start is None
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_world_rad == pytest.approx(math.radians(15))
 
 
 def test_it_looks_once_while_the_face_stays(state):
@@ -75,7 +77,7 @@ def test_it_looks_again_at_a_face_that_comes_back(state):
 
     proposal = gaze.propose(now=7.1)
 
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_world_rad == pytest.approx(math.radians(15))
 
 
 BELOW_FACE = math.radians(GazeManager.LOOK_BELOW_FACE_DEG)
@@ -86,7 +88,7 @@ def test_it_looks_a_little_below_a_level_face(state):
 
     proposal = gaze_of(state).propose(now=1.1)
 
-    assert proposal.look_at.pitch_rad == pytest.approx(BELOW_FACE)
+    assert proposal.look_at.pitch_world_rad == pytest.approx(BELOW_FACE)
 
 
 def test_it_looks_down_at_a_face_below_the_center(state):
@@ -94,7 +96,7 @@ def test_it_looks_down_at_a_face_below_the_center(state):
 
     proposal = gaze_of(state).propose(now=1.1)
 
-    assert proposal.look_at.pitch_rad == pytest.approx(math.radians(10) + BELOW_FACE)
+    assert proposal.look_at.pitch_world_rad == pytest.approx(math.radians(10) + BELOW_FACE)
 
 
 def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
@@ -146,8 +148,8 @@ def test_once_interest_fades_the_head_comes_back_over_the_body(state):
 
     proposal = gaze.propose(now=SILENT_FACE_DONE_AT)
 
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(10))
-    assert proposal.look_at.pitch_rad == 0.0  # level again
+    assert proposal.look_at.yaw_world_rad == pytest.approx(math.radians(10))
+    assert proposal.look_at.pitch_world_rad == 0.0  # level again
 
 
 def test_after_letting_go_it_does_not_look_again_at_the_same_silent_face(state):
@@ -191,7 +193,7 @@ def test_a_face_that_comes_back_while_it_looks_is_looked_at(state):
 
     proposal = gaze.propose(now=2.6)
 
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_world_rad == pytest.approx(math.radians(15))
 
 
 def test_a_face_that_comes_back_counts_from_its_new_appearance(state):
@@ -231,7 +233,7 @@ def test_someone_speaking_brings_the_gaze_back_to_the_face_in_view(state):
 
     proposal = gaze.propose(now=SILENT_FACE_DONE_AT + 3.1)
 
-    assert proposal.look_at.yaw_rad == pytest.approx(math.radians(15))
+    assert proposal.look_at.yaw_world_rad == pytest.approx(math.radians(15))
 
 
 def test_after_speech_brought_it_back_it_lets_go_face_interest_max_s_later(state):
@@ -261,7 +263,11 @@ def face_seen(state, at, yaw_deg):
     """Record the face in view in an image grabbed at `at`, 1 m away, level."""
     seen = face_at(yaw_deg)
     state.vision.record_main_face(
-        TrackedFace(at=at, position=seen.position, velocity_m_s=(0.0, 0.0, 0.0))
+        FaceTrack(
+            perceived_at=at,
+            position_world_m=seen.position_world_m,
+            velocity_world_m_s=(0.0, 0.0, 0.0),
+        )
     )
 
 
@@ -286,7 +292,7 @@ def test_it_re_aims_at_a_face_that_moved_more_than_the_threshold(state):
 
     look_at = gaze.propose(now=1.3).look_at
 
-    assert math.degrees(look_at.yaw_rad) == pytest.approx(moved_yaw_deg)
+    assert math.degrees(look_at.yaw_world_rad) == pytest.approx(moved_yaw_deg)
     assert look_at.duration_s == GazeManager.FOLLOW_DURATION_S
 
 

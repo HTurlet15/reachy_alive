@@ -11,10 +11,10 @@ class MoveTrajectory:
     """The move playing at each moment, then its way back to neutral.
 
     It never moves anything: it holds the move it was told to start, and
-    answers its pose at any moment in the local frame, straight ahead and
-    level, and the sounds due on the last update. When a move ends, its way back to neutral
-    starts by itself, from where the move ended. Breathing is not a move:
-    while none plays, it holds nothing.
+    answers its pose at any moment as an offset, written as if looking
+    straight ahead, and the sounds due on the last update. When a move ends,
+    its way back to neutral starts by itself, from where the move ended.
+    Breathing is not a move: while none plays, it holds nothing.
     """
 
     def __init__(self) -> None:
@@ -71,7 +71,7 @@ class MoveTrajectory:
     def _way_back_from(move: Move) -> ReturningToNeutral:
         """Return the way back to neutral from where move ends.
 
-        Both are written in the local frame, straight ahead: the way back is
-        pointed where the head looks like any move, so it starts without a jump.
+        Both are offsets, written as if looking straight ahead: the way back is
+        turned where the head looks like any move, so it starts without a jump.
         """
         return ReturningToNeutral(move.evaluate(move.duration))

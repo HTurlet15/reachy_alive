@@ -7,54 +7,35 @@ import numpy as np
 
 
 @dataclass(frozen=True)
-class Face3D:
-    """A face in the world frame (frames.py): where its nose is, in meters.
+class FaceTrack:
+    """A face followed over several images: where it is, and how fast it moves.
+
+    Positions are where its nose is, in the world frame (frames.py), in meters.
 
     Attributes:
-        x_m: Ahead of the robot.
-        y_m: To its left.
-        z_m: Above the neutral head.
+        perceived_at: When the latest image it was seen in was taken
+            (time.monotonic()).
+        position_world_m: Where it was then, smoothed: (x ahead, y left, z up).
+        velocity_world_m_s: How fast it moves along x, y and z, in meters per second.
     """
 
-    x_m: float
-    y_m: float
-    z_m: float
+    perceived_at: float
+    position_world_m: tuple[float, float, float]
+    velocity_world_m_s: tuple[float, float, float]
 
     @property
     def distance_m(self) -> float:
         """Return how far the face is from the neutral head."""
-        return float(np.linalg.norm([self.x_m, self.y_m, self.z_m]))
+        return float(np.linalg.norm(self.position_world_m))
 
-    def angle_deg_to(self, other: "Face3D") -> float:
-        """Return the angle between this face and other, seen from the neutral head."""
-        this = np.array([self.x_m, self.y_m, self.z_m])
-        that = np.array([other.x_m, other.y_m, other.z_m])
-        cos = this @ that / (np.linalg.norm(this) * np.linalg.norm(that))
-        return float(np.degrees(np.arccos(np.clip(cos, -1.0, 1.0))))
-
-
-@dataclass(frozen=True)
-class TrackedFace:
-    """A face followed from image to image: where it is, and how fast it moves.
-
-    Attributes:
-        at: When it was there: when the latest image was grabbed (time.monotonic()).
-        position: Where it was then, smoothed.
-        velocity_m_s: How fast it moves along x, y and z, in meters per second.
-    """
-
-    at: float
-    position: Face3D
-    velocity_m_s: tuple[float, float, float]
-
-    def position_at(self, t: float) -> Face3D:
-        """Return where the face will be at `t` (time.monotonic()), if it keeps its speed."""
-        elapsed_s = t - self.at
-        x_speed, y_speed, z_speed = self.velocity_m_s
-        return Face3D(
-            x_m=self.position.x_m + x_speed * elapsed_s,
-            y_m=self.position.y_m + y_speed * elapsed_s,
-            z_m=self.position.z_m + z_speed * elapsed_s,
+    def position_world_m_at(self, at: float) -> tuple[float, float, float]:
+        """Return where the face will be at `at` (time.monotonic()), if it keeps its speed."""
+        elapsed_s = at - self.perceived_at
+        return tuple(
+            float(position_m + speed_m_s * elapsed_s)
+            for position_m, speed_m_s in zip(
+                self.position_world_m, self.velocity_world_m_s, strict=True
+            )
         )
 
 
@@ -70,17 +51,17 @@ class VisionFacts:
         self._lock = threading.Lock()
         self._face_seen_since: float | None = None
         self._last_face_lost_at: float | None = None
-        self._main_face: TrackedFace | None = None
+        self._main_face: FaceTrack | None = None
 
     # Face presence. Written by FacePresenceDetector.
 
-    def record_face_appeared(self, at: float, face: TrackedFace) -> None:
+    def record_face_appeared(self, at: float, face: FaceTrack) -> None:
         """Record that a face appeared at `at` (time.monotonic()), and where it is."""
         with self._lock:
             self._face_seen_since = at
             self._main_face = face
 
-    def record_main_face(self, face: TrackedFace) -> None:
+    def record_main_face(self, face: FaceTrack) -> None:
         """Record where the face in view is now."""
         with self._lock:
             self._main_face = face
@@ -108,7 +89,7 @@ class VisionFacts:
         with self._lock:
             return self._last_face_lost_at
 
-    def main_face(self) -> TrackedFace | None:
+    def main_face(self) -> FaceTrack | None:
         """Return the face followed, or None if none is in view.
 
         Once a face is in view, it stays the one followed, even if a nearer

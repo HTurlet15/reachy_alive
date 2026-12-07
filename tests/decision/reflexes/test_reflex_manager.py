@@ -4,10 +4,10 @@ from reachy_alive.decision.proposal import LookAt, Proposal
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 
 LOOK_LEFT = Proposal(
-    source="look", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0)
+    source="look", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
 )
 LOOK_RIGHT = Proposal(
-    source="other look", look_at=LookAt(yaw_rad=-0.5, pitch_rad=0.0, duration_s=1.0)
+    source="other look", look_at=LookAt(yaw_world_rad=-0.5, pitch_world_rad=0.0, duration_s=1.0)
 )
 
 

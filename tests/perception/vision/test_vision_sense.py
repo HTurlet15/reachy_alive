@@ -13,11 +13,11 @@ import pytest
 from reachy_mini.vision.face_detector import Face, FaceDetector
 
 from reachy_alive.control.commands import CommandedPose
-from reachy_alive.perception.vision.scored_face_detector import (
+from reachy_alive.perception.vision.face_finder import (
+    FaceFinder,
     ScoredFace,
-    ScoredFaceDetector,
 )
-from reachy_alive.perception.vision.vision_measurements import CameraInfo, Face2D
+from reachy_alive.perception.vision.vision_measurements import CameraInfo, FaceDetection
 from reachy_alive.perception.vision.vision_sense import VisionSense
 from reachy_alive.state.state import State
 
@@ -39,25 +39,7 @@ CAMERA_MATRIX = np.array([
 CAMERA_IMAGE = np.zeros((CAMERA_HEIGHT_PX, CAMERA_WIDTH_PX, 3), dtype=np.uint8)
 
 
-# The camera model: from pixels to points in the camera frame
-
-
-def test_the_center_of_the_image_is_straight_ahead_of_the_camera():
-    point = CAMERA.point_at(CENTER_X_PX, CENTER_Y_PX, distance_m=2.0)
-
-    assert point == pytest.approx([0.0, 0.0, 2.0])
-
-
-def test_one_focal_length_right_of_the_center_is_as_far_right_as_ahead():
-    point = CAMERA.point_at(CENTER_X_PX + FOCAL_PX, CENTER_Y_PX, distance_m=2.0)
-
-    assert point == pytest.approx([2.0, 0.0, 2.0])  # the camera frame's x points right
-
-
-def test_below_the_center_is_below_the_camera_s_axis():
-    point = CAMERA.point_at(CENTER_X_PX, CENTER_Y_PX + FOCAL_PX, distance_m=2.0)
-
-    assert point == pytest.approx([0.0, 2.0, 2.0])  # the camera frame's y points down
+# The camera model: how far an object of known width is
 
 
 def test_an_object_focal_times_its_width_wide_is_one_meter_away():
@@ -85,12 +67,10 @@ def face_box(left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9) -> ScoredFac
     )
 
 
-def test_a_face_is_described_by_its_box_center_its_nose_and_its_width():
-    face = VisionSense.face_2d(face_box(100, 50, 20, nose=(108, 62), score=0.7))
+def test_a_face_is_described_by_its_nose_and_its_width():
+    face = VisionSense.face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
 
-    assert face == Face2D(
-        center_x_px=110, center_y_px=60, nose_x_px=108, nose_y_px=62, width_px=20, score=0.7
-    )
+    assert face == FaceDetection(nose_image_px=(108, 62), width_image_px=20, score=0.7)
 
 
 # Whole images, from a made-up camera and face detector
@@ -152,7 +132,7 @@ def test_faces_come_widest_first_so_nearest_first():
 
     measurements = sense.perceive(now=0.0)
 
-    assert [face.width_px for face in measurements.faces] == [40, 10]
+    assert [face.width_image_px for face in measurements.faces] == [40, 10]
 
 
 def test_the_measurements_carry_the_head_pose_measured_as_the_image_was_grabbed():
@@ -212,7 +192,7 @@ def test_the_face_finder_finds_the_same_faces_as_the_sdk_with_their_score():
     # Two far apart faces, so none hides the other; cls = obj, so score = cls.
     outputs = yunet_outputs({0: 0.9, 15: 0.7})
     sdk_finder = FaceDetector.__new__(FaceDetector)
-    finder = ScoredFaceDetector.__new__(ScoredFaceDetector)
+    finder = FaceFinder.__new__(FaceFinder)
     for each in (sdk_finder, finder):
         each._score_threshold, each._nms_threshold = 0.6, 0.3
 

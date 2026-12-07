@@ -23,9 +23,9 @@ class MotionGenerator:
     - the body trajectory: where the body faces; it follows the head when it
       goes far.
 
-    A move describes the head in the local frame, straight ahead and level,
-    so a yawn recorded facing the front is played toward whoever the robot
-    looks at. The ActionSelector only asks whether a move is playing, and
+    A move describes the head as an offset, written as if looking straight
+    ahead, so a yawn recorded facing the front is played toward whoever the
+    robot looks at. The ActionSelector only asks whether a move is playing, and
     how long the robot has been breathing.
     """
 
@@ -101,7 +101,7 @@ class MotionGenerator:
         """Return breathing at now, where the head points."""
         head, antennas = get_breathing_pose(now - self._breathing_started_at)
         return RobotCommand(
-            head=self._head_trajectory.local_to_world(head, now),
+            head=self._head_trajectory.head_pose_at(head, now),
             antennas=antennas,
             body_yaw=self._body_trajectory.yaw_at(now),
         )
@@ -110,7 +110,7 @@ class MotionGenerator:
         """Return the move playing at now, where the head points, and the sounds due."""
         head, antennas, body_yaw = self._move_trajectory.pose_at(now)
         return RobotCommand(
-            head=self._head_trajectory.local_to_world(head, now),
+            head=self._head_trajectory.head_pose_at(head, now),
             antennas=antennas,
             body_yaw=self._body_trajectory.yaw_at(now) + body_yaw,
             sounds=self._move_trajectory.sounds_due(),

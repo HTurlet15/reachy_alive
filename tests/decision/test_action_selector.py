@@ -17,7 +17,7 @@ from reachy_alive.decision.reflexes.gaze_manager import GazeManager
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
 from reachy_alive.state.state import State
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.vision_facts import FaceTrack
 from tests.conftest import SoundsAtOnce, StillMove
 
 SNEEZE = Path("/local/sneeze.wav")
@@ -236,7 +236,9 @@ def test_the_robot_rests_for_the_whole_delay_between_two_idle_moves(
 class AlwaysLooking:
     """A reflex that proposes looking left on every tick."""
 
-    PROPOSAL = Proposal(source="reflex", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0))
+    PROPOSAL = Proposal(
+        source="reflex", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
+    )
 
     def propose(self, now):
         return self.PROPOSAL
@@ -251,7 +253,9 @@ def test_a_reflex_wins_over_a_move_requested_from_the_page(fake_reachy_mini):
 
 # The gaze
 
-LOOK_LEFT = Proposal(source="gaze", look_at=LookAt(yaw_rad=0.5, pitch_rad=0.0, duration_s=1.0))
+LOOK_LEFT = Proposal(
+    source="gaze", look_at=LookAt(yaw_world_rad=0.5, pitch_world_rad=0.0, duration_s=1.0)
+)
 
 
 def test_where_the_gaze_looks_wins_over_an_idle_move(fake_reachy_mini):
@@ -306,8 +310,8 @@ def test_no_idle_move_right_after_the_gaze_lets_go(fake_reachy_mini):
     # Seen on the robot: an idle move started 20 ms after each let-go, head still turning.
     state = State()
     state.settings.set_idle_move_interval_range_s(5.0, 5.0)
-    face = TrackedFace(
-        at=20.0, position=Face3D(x_m=1.0, y_m=0.3, z_m=0.0), velocity_m_s=(0.0, 0.0, 0.0)
+    face = FaceTrack(
+        perceived_at=20.0, position_world_m=(1.0, 0.3, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
     )
     gaze = GazeManager(state.vision, state.hearing, state.robot)
     idle_manager = IdleManager([StillMove()], state.settings)

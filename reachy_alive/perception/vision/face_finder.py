@@ -18,7 +18,7 @@ class ScoredFace(Face):
     score: float
 
 
-class ScoredFaceDetector(FaceDetector):
+class FaceFinder(FaceDetector):
     """The SDK's FaceDetector, whose faces keep their score."""
 
     def _decode(self, outputs: dict[str, NDArray[np.float32]], width: int) -> list[ScoredFace]:

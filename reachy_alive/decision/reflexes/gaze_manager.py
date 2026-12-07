@@ -5,9 +5,10 @@ import logging
 import numpy as np
 
 from reachy_alive.decision.proposal import LookAt, Proposal
+from reachy_alive.frames import direction_of
 from reachy_alive.state.hearing_facts import HearingFacts
 from reachy_alive.state.robot_state import RobotState
-from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
+from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +160,9 @@ class GazeManager:
         )
         return Proposal(
             source="gaze",
-            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.TURN_DURATION_S),
+            look_at=LookAt(
+                yaw_world_rad=yaw_rad, pitch_world_rad=pitch_rad, duration_s=self.TURN_DURATION_S
+            ),
         )
 
     def _follow_face(self) -> Proposal | None:
@@ -175,20 +178,15 @@ class GazeManager:
         yaw_rad, pitch_rad = aim_rad
         return Proposal(
             source="gaze",
-            look_at=LookAt(yaw_rad=yaw_rad, pitch_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S),
+            look_at=LookAt(
+                yaw_world_rad=yaw_rad, pitch_world_rad=pitch_rad, duration_s=self.FOLLOW_DURATION_S
+            ),
         )
 
-    def _aim_at(self, face: TrackedFace) -> tuple[float, float]:
+    def _aim_at(self, face: FaceTrack) -> tuple[float, float]:
         """Return where to look at face, a little below it: yaw, then pitch."""
-        yaw_rad, pitch_rad = self._direction_of(face.position)
+        yaw_rad, pitch_rad = direction_of(face.position_world_m)
         return yaw_rad, pitch_rad + np.deg2rad(self.LOOK_BELOW_FACE_DEG)
-
-    @staticmethod
-    def _direction_of(face: Face3D) -> tuple[float, float]:
-        """Return the direction of a face from the neutral head, like a LookAt: yaw, then pitch."""
-        yaw_rad = float(np.arctan2(face.y_m, face.x_m))
-        pitch_rad = float(np.arctan2(-face.z_m, np.hypot(face.x_m, face.y_m)))
-        return yaw_rad, pitch_rad
 
     def _let_go(self, now: float) -> Proposal:
         """Stop looking, and propose to bring the head back over the body, level."""
@@ -198,8 +196,8 @@ class GazeManager:
         return Proposal(
             source="gaze",
             look_at=LookAt(
-                yaw_rad=self._body_yaw_rad(),
-                pitch_rad=0.0,
+                yaw_world_rad=self._body_yaw_rad(),
+                pitch_world_rad=0.0,
                 duration_s=self.TURN_DURATION_S,
             ),
         )

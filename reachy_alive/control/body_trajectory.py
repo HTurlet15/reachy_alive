@@ -26,7 +26,7 @@ class BodyTrajectory:
 
     def follow_head(self, head_trajectory: HeadTrajectory, now: float) -> None:
         """Start turning where the head goes, if it goes beyond the dead zone."""
-        head_target_rad = head_trajectory.target_yaw_rad()
+        head_target_rad = head_trajectory.target_yaw_world_rad()
         head_target_from_body_rad = head_target_rad - self.yaw_at(now)
         head_target_beyond_dead_zone = abs(head_target_from_body_rad) > np.deg2rad(
             self.FOLLOW_DEAD_ZONE_DEG

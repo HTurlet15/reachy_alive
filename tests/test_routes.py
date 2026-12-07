@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from reachy_alive.routes import create_router
 from reachy_alive.state.settings import DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S
 from reachy_alive.state.state import State
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.vision_facts import FaceTrack
 
 INTERVAL_URL = "/settings/idle-move-interval"
 SENSES_URL = "/settings/senses"
@@ -20,8 +20,9 @@ SENSES_URL = "/settings/senses"
 
 def still_face_at(x_m):
     """A still face, x_m ahead of the robot."""
-    position = Face3D(x_m=x_m, y_m=0.0, z_m=0.0)
-    return TrackedFace(at=0.0, position=position, velocity_m_s=(0.0, 0.0, 0.0))
+    return FaceTrack(
+        perceived_at=0.0, position_world_m=(x_m, 0.0, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
+    )
 
 
 @pytest.fixture

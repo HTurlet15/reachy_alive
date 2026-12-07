@@ -3,10 +3,12 @@
 import pytest
 
 from reachy_alive.state.state import State
-from reachy_alive.state.vision_facts import Face3D, TrackedFace
+from reachy_alive.state.vision_facts import FaceTrack
 
-FACE = TrackedFace(at=10.0, position=Face3D(1.0, 0.1, 0.2), velocity_m_s=(0.0, 0.0, 0.0))
-FACE_MOVED = TrackedFace(at=10.2, position=Face3D(1.0, 0.5, 0.2), velocity_m_s=(0.0, 0.0, 0.0))
+FACE = FaceTrack(perceived_at=10.0, position_world_m=(1.0, 0.1, 0.2), velocity_world_m_s=(0, 0, 0))
+FACE_MOVED = FaceTrack(
+    perceived_at=10.2, position_world_m=(1.0, 0.5, 0.2), velocity_world_m_s=(0, 0, 0)
+)
 
 
 def test_no_bump_at_first():
@@ -91,10 +93,16 @@ def test_a_forgotten_face_leaves_no_departure_behind():
 
 
 def test_a_face_s_distance_is_from_the_neutral_head():
-    assert Face3D(x_m=0.6, y_m=0.0, z_m=0.8).distance_m == pytest.approx(1.0)
+    face = FaceTrack(
+        perceived_at=0.0, position_world_m=(0.6, 0.0, 0.8), velocity_world_m_s=(0, 0, 0)
+    )
+
+    assert face.distance_m == pytest.approx(1.0)
 
 
-def test_a_tracked_face_moves_on_at_its_speed():
-    face = TrackedFace(at=1.0, position=Face3D(1.0, 0.0, 0.0), velocity_m_s=(0.0, 0.5, -0.1))
+def test_a_face_track_moves_on_at_its_speed():
+    face = FaceTrack(
+        perceived_at=1.0, position_world_m=(1.0, 0.0, 0.0), velocity_world_m_s=(0.0, 0.5, -0.1)
+    )
 
-    assert face.position_at(3.0) == Face3D(1.0, 1.0, -0.2)
+    assert face.position_world_m_at(3.0) == pytest.approx((1.0, 1.0, -0.2))
