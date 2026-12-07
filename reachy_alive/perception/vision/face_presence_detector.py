@@ -19,7 +19,7 @@ class FacePresenceDetector(Detector):
     A face appears once seen without a break for APPEAR_AFTER_S, and leaves once
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
     last seen: the delays only make the detector sure. A face counts as seen
-    from FIND_SCORE; once in view, from KEEP_SCORE. Until a face is in view,
+    from START_SCORE; once in view, from END_SCORE. Until a face is in view,
     it tracks the nearest; then only that same face, the one within
     SAME_FACE_DEG of where it is tracked: another face is not it.
     """
@@ -29,10 +29,10 @@ class FacePresenceDetector(Detector):
     # Long enough to bridge the images where a far face is missed.
     DISAPPEAR_AFTER_S = 1.0
     # How sure the face finder must be to count a face as seen. A face in
-    # view is kept down to KEEP_SCORE: half hidden or at the image's edge, its
+    # view is kept down to END_SCORE: half hidden or at the image's edge, its
     # score drops. Tuned on the robot.
-    FIND_SCORE = 0.6
-    KEEP_SCORE = 0.35
+    START_SCORE = 0.6
+    END_SCORE = 0.35
     # How far from where the face in view is tracked a face can be and still
     # be it. Tested on the robot: a phone held nearer no longer steals the attention.
     SAME_FACE_DEG = 20.0
@@ -61,7 +61,7 @@ class FacePresenceDetector(Detector):
     def _detect(self, measurements: VisionMeasurements) -> None:
         """Track the face through one image, and record what changed."""
         perceived_at = measurements.perceived_at
-        min_score = self.KEEP_SCORE if self._in_view else self.FIND_SCORE
+        min_score = self.END_SCORE if self._in_view else self.START_SCORE
         # Where each face's nose is in the world, nearest first: the sense sorts them.
         noses_world_m = [
             self.nose_world_m(face, measurements)

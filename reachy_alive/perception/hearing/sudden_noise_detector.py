@@ -31,8 +31,8 @@ class SuddenNoiseDetector(Detector):
     # one, through a SchmittTrigger: a lasting sound, like a vacuum cleaner,
     # counts once. The start of a sentence jumps about 26 dB: measured on the
     # robot.
-    START_THRESHOLD_DB = 30.0
-    END_THRESHOLD_DB = 10.0
+    START_HEIGHT_DB = 30.0
+    END_HEIGHT_DB = 10.0
 
     # A loud sound stays expected this long after the last one, unless it is
     # much louder.
@@ -53,7 +53,7 @@ class SuddenNoiseDetector(Detector):
         # Every mechanism below runs on the sound's own clock: measurements.time_listened_s.
         self._background = Background(time_constant_s=self.BACKGROUND_TIME_CONSTANT_S)
         self._loud_sound_trigger = SchmittTrigger(
-            on_threshold=self.START_THRESHOLD_DB, off_threshold=self.END_THRESHOLD_DB
+            on_threshold=self.START_HEIGHT_DB, off_threshold=self.END_HEIGHT_DB
         )
         self._habituation = Habituation(
             lasts_s=self.HABITUATION_S, much_louder_db=self.MUCH_LOUDER_DB

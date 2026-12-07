@@ -134,7 +134,7 @@ def test_a_face_too_far_is_ignored():
 
 def test_a_face_the_finder_is_unsure_of_does_not_appear():
     detector, facts = make_detector()
-    unsure = replace(NEAR, score=FacePresenceDetector.FIND_SCORE - 0.1)
+    unsure = replace(NEAR, score=FacePresenceDetector.START_SCORE - 0.1)
     show(detector, 0.0, 2.0, unsure)
     assert facts.face_appeared_at() is None
 
@@ -142,7 +142,7 @@ def test_a_face_the_finder_is_unsure_of_does_not_appear():
 def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
-    less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.KEEP_SCORE + 0.05)
+    less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.END_SCORE + 0.05)
     show(detector, t, 2.0, less_sure)
     assert facts.face_appeared_at() == 0.0
     assert facts.last_face_seen_at() is None
@@ -151,7 +151,7 @@ def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
 def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
-    too_unsure = replace(NEAR, score=FacePresenceDetector.KEEP_SCORE - 0.05)
+    too_unsure = replace(NEAR, score=FacePresenceDetector.END_SCORE - 0.05)
     show(detector, t, 2.0, too_unsure)
     assert facts.face_appeared_at() is None
 

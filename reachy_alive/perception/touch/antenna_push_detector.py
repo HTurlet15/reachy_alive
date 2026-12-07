@@ -25,8 +25,8 @@ class AntennaPushDetector(Detector):
 
     # A push starts once the gap reaches the higher threshold, and ends under
     # the lower one, so it doesn't flicker.
-    PUSH_THRESHOLD_DEG = 5.0
-    RELEASE_THRESHOLD_DEG = 3.0
+    START_GAP_DEG = 5.0
+    END_GAP_DEG = 3.0
     # How late the motor may run behind its target.
     MIN_DELAY_S = 0.05
     MAX_DELAY_S = 0.25
@@ -49,7 +49,7 @@ class AntennaPushDetector(Detector):
             min_delay_s=self.MIN_DELAY_S, max_delay_s=self.MAX_DELAY_S
         )
         self._push_triggers[side] = SchmittTrigger(
-            on_threshold=self.PUSH_THRESHOLD_DEG, off_threshold=self.RELEASE_THRESHOLD_DEG
+            on_threshold=self.START_GAP_DEG, off_threshold=self.END_GAP_DEG
         )
         self._facts.record_antenna_push_started_at(side, None)
 

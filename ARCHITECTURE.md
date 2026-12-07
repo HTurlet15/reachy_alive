@@ -443,7 +443,7 @@ question asked again.
 - **Habituation belongs to the reflexes, not the detectors.** A detector
   says what happened; a reflex decides whether it's worth reacting to. It
   moves out of `SuddenNoiseDetector` in sprint D.
-- **`SuddenNoiseDetector.START_THRESHOLD_DB` stays at 30 dB.** Checked on
+- **`SuddenNoiseDetector.START_HEIGHT_DB` stays at 30 dB.** Checked on
   recordings (quiet room, TV, speech; `spike/senses`, `spike/NOTES.md`): no
   threshold separates a clap from a TV scene change or a first word.
 
