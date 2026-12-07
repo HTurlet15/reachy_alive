@@ -30,30 +30,12 @@ def test_the_measurements_hold_where_the_antennas_were_sent_and_where_they_are()
     assert measurements.perceived_at == 12.0
     assert measurements.targets_rad == (-0.17, 0.17)
     assert measurements.measured_rad == (-0.15, 0.20)
-    assert measurements.robot_moving_itself is False
 
 
 def test_no_measurements_until_a_pose_was_sent():
     sense, _ = make_sense(pose_sent=False)
 
     assert sense.perceive(0.0) is None
-
-
-def test_the_measurements_say_when_a_move_plays():
-    sense, state = make_sense()
-    state.robot.set_move_playing(True)
-
-    assert sense.perceive(0.0).robot_moving_itself is True
-
-
-def test_the_measurements_say_when_the_robot_just_moved_itself():
-    sense, state = make_sense()
-    state.robot.set_move_playing(True)
-    state.robot.set_move_playing(False)
-    ended_at = state.robot.last_move_ended_at()
-
-    assert sense.perceive(ended_at + 0.3).robot_moving_itself is True  # within SETTLE_AFTER_MOVE_S
-    assert sense.perceive(ended_at + 1.0).robot_moving_itself is False
 
 
 def test_both_antennas_are_felt_at_first():

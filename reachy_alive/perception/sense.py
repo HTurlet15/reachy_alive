@@ -27,9 +27,6 @@ class Sense(ABC):
 
     # Time between two readings. 0: as fast as the sensor gives data.
     PERIOD_S = 0.0
-    # How long after a move the robot may still perceive itself: the head
-    # still rings, the antennas still settle.
-    SETTLE_AFTER_MOVE_S = 0.5
 
     def __init__(self, reachy_mini: ReachyMini, robot: RobotState, settings: Settings) -> None:
         """Keep what the sense reads from.
@@ -63,18 +60,13 @@ class Sense(ABC):
     def perceive(self, now: float):
         """Return the measurements of one reading, or None if the sensor gave nothing new.
 
-        Works out here, the same way for every sense, whether the robot is
-        moving itself, then lets the sense extract its measurements.
-
         Args:
             now: Time of the reading, in seconds, on time.monotonic()'s clock.
         """
-        return self._measure(
-            perceived_at=now, robot_moving_itself=self._robot_moving_itself(now)
-        )
+        return self._measure(perceived_at=now)
 
     @abstractmethod
-    def _measure(self, perceived_at: float, robot_moving_itself: bool):
+    def _measure(self, perceived_at: float):
         """Read the sensor, and return what it gives as measurements, or None if nothing new.
 
         Every sense writes it, and defines its measurements in its own folder:
@@ -84,14 +76,4 @@ class Sense(ABC):
         Args:
             perceived_at: Time of the reading, to give the measurements: every fact a
                 detector records from them is dated with it.
-            robot_moving_itself: Whether a move plays, or ended too recently for
-                the robot to be still, to give the measurements: the sense may
-                perceive the robot itself.
         """
-
-    def _robot_moving_itself(self, now: float) -> bool:
-        """Whether a move plays, or ended less than SETTLE_AFTER_MOVE_S before `now`."""
-        if self._robot.is_move_playing():
-            return True
-        ended_at = self._robot.last_move_ended_at()
-        return ended_at is not None and now - ended_at < self.SETTLE_AFTER_MOVE_S

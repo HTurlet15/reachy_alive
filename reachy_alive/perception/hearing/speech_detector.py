@@ -5,6 +5,7 @@ import logging
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.state.hearing_facts import HearingFacts
+from reachy_alive.state.robot_state import RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,9 @@ class SpeechDetector(Detector):
     # Provisional: to check on the robot.
     END_AFTER_S = 0.3
 
-    def __init__(self, facts: HearingFacts) -> None:
+    def __init__(self, facts: HearingFacts, robot: RobotState) -> None:
         """Start hearing nobody."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self.forget()
 
     def forget(self) -> None:

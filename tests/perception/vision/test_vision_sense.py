@@ -177,15 +177,6 @@ def test_the_pose_sent_does_not_count_only_the_measured_one():
     assert np.array_equal(measurements.measured_head_pose, np.eye(4))
 
 
-def test_the_measurements_say_when_the_robot_moves_itself():
-    sense, state, _ = make_sense()
-    state.robot.set_move_playing(True)
-
-    measurements = sense.perceive(now=0.0)
-
-    assert measurements.robot_moving_itself is True
-
-
 def test_no_image_yet_gives_no_measurements():
     sense, _, _ = make_sense(image=None)
 

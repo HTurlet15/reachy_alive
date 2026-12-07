@@ -24,22 +24,6 @@ def test_the_measurements_hold_the_reading_and_its_time():
 
     assert measurements.perceived_at == 12.0
     assert measurements.accelerometer == (0.0, 0.0, 15.0)
-    assert measurements.robot_moving_itself is False
-
-
-def test_the_measurements_say_when_a_move_plays():
-    sense, state = make_sense(JOLT)
-    state.robot.set_move_playing(True)
-
-    assert sense.perceive(0.0).robot_moving_itself is True
-
-
-def test_the_measurements_say_when_a_move_just_ended():
-    sense, state = make_sense(JOLT)
-    state.robot.set_move_playing(True)
-    state.robot.set_move_playing(False)
-
-    assert sense.perceive(state.robot.last_move_ended_at() + 0.1).robot_moving_itself is True
 
 
 def test_without_data_there_are_no_measurements_and_it_says_so_once(caplog):

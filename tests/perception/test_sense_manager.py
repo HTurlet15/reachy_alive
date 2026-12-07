@@ -13,6 +13,7 @@ from reachy_alive.perception.sense_manager import SenseManager
 from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
 from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import VisionFacts
+from tests.perception.fake_robot import STILL_ROBOT
 
 # Finding the detectors
 
@@ -20,7 +21,7 @@ from reachy_alive.state.vision_facts import VisionFacts
 def test_the_vision_folder_holds_the_face_presence_detector():
     facts = VisionFacts()
 
-    detectors = SenseManager.find_detectors(vision, facts)
+    detectors = SenseManager.find_detectors(vision, facts, STILL_ROBOT)
 
     assert [type(detector) for detector in detectors] == [FacePresenceDetector]
 
@@ -67,23 +68,24 @@ def made_up_sense(tmp_path, monkeypatch):
 
 
 def test_only_detectors_written_in_detector_files_are_found_once(made_up_sense):
-    detectors = SenseManager.find_detectors(made_up_sense, facts="the facts")
+    detectors = SenseManager.find_detectors(made_up_sense, facts="the facts", robot=STILL_ROBOT)
 
     names = sorted(type(detector).__name__ for detector in detectors)
     assert names == ["ClapDetector", "SnapDetector"]
 
 
 def test_a_detector_file_that_fails_to_load_is_skipped(made_up_sense, caplog):
-    detectors = SenseManager.find_detectors(made_up_sense, facts="the facts")
+    detectors = SenseManager.find_detectors(made_up_sense, facts="the facts", robot=STILL_ROBOT)
 
     assert len(detectors) == 2
     assert "broken_detector can't be loaded: skipped" in caplog.text
 
 
-def test_every_detector_is_given_the_sense_facts(made_up_sense):
-    detectors = SenseManager.find_detectors(made_up_sense, facts="the facts")
+def test_every_detector_is_given_the_sense_facts_and_the_robot_state(made_up_sense):
+    detectors = SenseManager.find_detectors(made_up_sense, facts="the facts", robot=STILL_ROBOT)
 
     assert all(detector._facts == "the facts" for detector in detectors)
+    assert all(detector._robot is STILL_ROBOT for detector in detectors)
 
 
 # Handing measurements on
@@ -100,7 +102,7 @@ class ScriptedSense(Sense):
         self._stop_event = stop_event
         self.readings = 0
 
-    def _measure(self, perceived_at: float, robot_moving_itself: bool):
+    def _measure(self, perceived_at: float):
         self.readings += 1
         measurements = self._measurements.pop(0)
         if not self._measurements:
@@ -196,7 +198,7 @@ class StandInSense(Sense):
     def is_available(self) -> bool:
         return self._available
 
-    def _measure(self, perceived_at: float, robot_moving_itself: bool):
+    def _measure(self, perceived_at: float):
         return None
 
 
@@ -246,7 +248,7 @@ class EndlessSense(Sense):
     def __init__(self, state: State) -> None:
         super().__init__(MagicMock(), state.robot, state.settings)
 
-    def _measure(self, perceived_at: float, robot_moving_itself: bool):
+    def _measure(self, perceived_at: float):
         return "measurements"
 
 

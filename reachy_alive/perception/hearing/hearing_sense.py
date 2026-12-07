@@ -75,7 +75,7 @@ class HearingSense(Sense):
         return self._sample_rate_hz > 0
 
     def _measure(
-        self, perceived_at: float, robot_moving_itself: bool
+        self, perceived_at: float
     ) -> HearingMeasurements | None:
         """Describe the next frame of sound, or return None if no full frame came yet.
 
@@ -100,7 +100,6 @@ class HearingSense(Sense):
             perceived_at=perceived_at,
             time_listened_s=self._time_listened_s,
             level_dbfs=self.loudness_dbfs(frame),
-            robot_moving_itself=robot_moving_itself,
             voice_probability=self._voice_model.hear(frame),
         )
 

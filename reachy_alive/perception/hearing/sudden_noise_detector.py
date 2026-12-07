@@ -6,6 +6,7 @@ import math
 from reachy_alive.perception.detector import Background, Detector, SchmittTrigger
 from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.state.hearing_facts import HearingFacts
+from reachy_alive.state.robot_state import RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -38,9 +39,9 @@ class SuddenNoiseDetector(Detector):
     HABITUATION_S = 10.0
     MUCH_LOUDER_DB = 10.0
 
-    def __init__(self, facts: HearingFacts) -> None:
+    def __init__(self, facts: HearingFacts, robot: RobotState) -> None:
         """Build the detector's mechanisms, from its settings."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self.forget()
 
     def forget(self) -> None:

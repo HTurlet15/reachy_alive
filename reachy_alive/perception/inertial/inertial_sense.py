@@ -30,7 +30,7 @@ class InertialSense(Sense):
         self._reported_missing_data = False
 
     def _measure(
-        self, perceived_at: float, robot_moving_itself: bool
+        self, perceived_at: float
     ) -> InertialMeasurements | None:
         """Describe the latest reading, or return None if the inertial unit gives none."""
         reading = self._reachy_mini.imu
@@ -42,5 +42,4 @@ class InertialSense(Sense):
         return InertialMeasurements(
             perceived_at=perceived_at,
             accelerometer=tuple(reading["accelerometer"]),
-            robot_moving_itself=robot_moving_itself,
         )

@@ -7,6 +7,7 @@ import numpy as np
 from reachy_alive.frames import camera_to_world
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.vision.vision_measurements import Face2D, VisionMeasurements
+from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
 
 logger = logging.getLogger(__name__)
@@ -41,9 +42,9 @@ class FacePresenceDetector(Detector):
     # 0.5 to 2.5 m. Faces vary by about 20 %, and so does the distance.
     AVERAGE_FACE_WIDTH_M = 0.195
 
-    def __init__(self, facts: VisionFacts) -> None:
+    def __init__(self, facts: VisionFacts, robot: RobotState) -> None:
         """Start with no face in view."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self._filter = FaceFilter()
         self.forget()
 

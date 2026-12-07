@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from reachy_alive.perception.measurements import Measurements
+
 
 @dataclass(frozen=True)
 class CameraInfo:
@@ -57,22 +59,15 @@ class Face2D:
 
 
 @dataclass(frozen=True)
-class VisionMeasurements:
+class VisionMeasurements(Measurements):
     """What the camera saw in one image: what every vision detector reads.
 
     Attributes:
-        perceived_at: When the sense perceived this, in seconds, on
-            time.monotonic()'s clock: every fact a detector records from it
-            is dated with it.
         camera: How the camera sees the image analysed.
         measured_head_pose: T_world_head, measured as the image was grabbed.
         faces: Every face in view, widest first.
-        robot_moving_itself: Whether a move was playing or had just ended, so
-            the view itself may have been moving.
     """
 
-    perceived_at: float
     camera: CameraInfo
     measured_head_pose: np.ndarray
     faces: tuple[Face2D, ...]
-    robot_moving_itself: bool

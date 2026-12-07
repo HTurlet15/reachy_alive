@@ -13,6 +13,10 @@ class RobotState:
     holds one private lock, so a reader never sees half an update.
     """
 
+    # How long after a move the robot may still perceive itself: the head
+    # still rings, the antennas still settle.
+    SETTLE_AFTER_MOVE_S = 0.5
+
     def __init__(self) -> None:
         """Start with no move playing and no pose sent."""
         self._lock = threading.Lock()
@@ -42,6 +46,20 @@ class RobotState:
         """Return when the last move ended (time.monotonic()), or None if none did yet."""
         with self._lock:
             return self._last_move_ended_at
+
+    def is_moving_itself_at(self, perceived_at: float) -> bool:
+        """Return whether the sensors may feel the robot's own motion in a reading.
+
+        True while a move plays, and until SETTLE_AFTER_MOVE_S after it ended.
+
+        Args:
+            perceived_at: When the reading was taken, on time.monotonic()'s clock.
+        """
+        with self._lock:
+            if self._move_playing:
+                return True
+            ended_at = self._last_move_ended_at
+        return ended_at is not None and perceived_at - ended_at < self.SETTLE_AFTER_MOVE_S
 
     def record_commanded_pose(self, pose: CommandedPose) -> None:
         """Record the pose RobotController just sent to the robot."""

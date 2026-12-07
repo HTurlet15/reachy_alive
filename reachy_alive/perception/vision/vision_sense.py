@@ -53,7 +53,7 @@ class VisionSense(Sense):
         return self._reachy_mini.media.camera is not None
 
     def _measure(
-        self, perceived_at: float, robot_moving_itself: bool
+        self, perceived_at: float
     ) -> VisionMeasurements | None:
         """Describe the faces in the latest image, or return None if the camera isn't ready yet."""
         image = self._reachy_mini.media.get_frame()
@@ -77,7 +77,6 @@ class VisionSense(Sense):
             camera=camera,
             measured_head_pose=measured_head_pose,
             faces=tuple(sorted(faces, key=lambda face: face.width_px, reverse=True)),
-            robot_moving_itself=robot_moving_itself,
         )
 
     @staticmethod

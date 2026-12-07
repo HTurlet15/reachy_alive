@@ -22,6 +22,7 @@ from reachy_alive.perception.inertial.inertial_sense import InertialSense
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.touch.touch_sense import TouchSense
 from reachy_alive.perception.vision.vision_sense import VisionSense
+from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.state import State
 
 logger = logging.getLogger(__name__)
@@ -46,15 +47,21 @@ class SenseManager:
         robot, settings = state.robot, state.settings
         # Each sense with its detectors, found in the sense's folder.
         self._senses = [
-            (VisionSense(reachy_mini, robot, settings), self.find_detectors(vision, state.vision)),
+            (
+                VisionSense(reachy_mini, robot, settings),
+                self.find_detectors(vision, state.vision, robot),
+            ),
             (
                 InertialSense(reachy_mini, robot, settings),
-                self.find_detectors(inertial, state.inertial),
+                self.find_detectors(inertial, state.inertial, robot),
             ),
-            (TouchSense(reachy_mini, robot, settings), self.find_detectors(touch, state.touch)),
+            (
+                TouchSense(reachy_mini, robot, settings),
+                self.find_detectors(touch, state.touch, robot),
+            ),
             (
                 HearingSense(reachy_mini, robot, settings),
-                self.find_detectors(hearing, state.hearing),
+                self.find_detectors(hearing, state.hearing, robot),
             ),
         ]
         self._threads: list[threading.Thread] = []
@@ -94,8 +101,8 @@ class SenseManager:
             thread.join(timeout=self.STOP_TIMEOUT_S)
 
     @staticmethod
-    def find_detectors(sense_folder: ModuleType, facts) -> list:
-        """Build each detector of a sense's folder, giving it the sense's facts.
+    def find_detectors(sense_folder: ModuleType, facts, robot: RobotState) -> list:
+        """Build each detector of a sense's folder, with the sense's facts and the robot's state.
 
         A detector is a class that inherits Detector, written in a
         `*_detector.py` file of that folder. A file that fails to load is skipped, so the
@@ -108,7 +115,7 @@ class SenseManager:
             try:
                 module = importlib.import_module(f"{sense_folder.__name__}.{file.name}")
                 detectors += [
-                    cls(facts)
+                    cls(facts, robot)
                     for _, cls in inspect.getmembers(module, inspect.isclass)
                     # cls.__module__: written in this file, not imported into it
                     if issubclass(cls, Detector) and cls.__module__ == module.__name__

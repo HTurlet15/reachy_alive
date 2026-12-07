@@ -6,6 +6,7 @@ import math
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
+from reachy_alive.state.robot_state import RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +25,9 @@ class BumpDetector(Detector):
     # How long readings are ignored after a bump, while the head rings.
     REFRACTORY_S = 0.3
 
-    def __init__(self, facts: InertialFacts) -> None:
+    def __init__(self, facts: InertialFacts, robot: RobotState) -> None:
         """Start with no bump to wait out."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self.forget()
 
     def forget(self) -> None:

@@ -6,6 +6,7 @@ from collections import deque
 
 from reachy_alive.perception.detector import Detector, SchmittTrigger
 from reachy_alive.perception.touch.touch_measurements import ANTENNA_SIDES, TouchMeasurements
+from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.touch_facts import TouchFacts
 
 logger = logging.getLogger(__name__)
@@ -28,9 +29,9 @@ class AntennaPushDetector(Detector):
     MIN_DELAY_S = 0.05
     MAX_DELAY_S = 0.25
 
-    def __init__(self, facts: TouchFacts) -> None:
+    def __init__(self, facts: TouchFacts, robot: RobotState) -> None:
         """Start following both antennas, with nothing remembered yet."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self._expected_ranges: dict[str, ExpectedRange] = {}
         self._push_triggers: dict[str, SchmittTrigger] = {}
         self.forget()

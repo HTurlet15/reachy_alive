@@ -131,26 +131,6 @@ def test_no_measurements_without_sound():
 # The robot's own moves
 
 
-def test_the_measurements_say_when_a_move_plays():
-    sense, state, _ = make_sense(chunks_of(sound(QUIET, 0.02), FRAME_SAMPLES))
-    state.robot.set_move_playing(True)
-
-    assert sense.perceive(0.0).robot_moving_itself is True
-
-
-def test_the_measurements_say_when_the_robot_just_moved_itself():
-    sense, state, _ = make_sense(chunks_of(sound(QUIET, 0.04), FRAME_SAMPLES))
-    state.robot.set_move_playing(True)
-    state.robot.set_move_playing(False)
-    ended_at = state.robot.last_move_ended_at()
-
-    assert sense.perceive(ended_at + 0.3).robot_moving_itself is True  # within SETTLE_AFTER_MOVE_S
-    assert sense.perceive(ended_at + 0.6).robot_moving_itself is False
-
-
-# Voice
-
-
 def test_each_frame_goes_to_the_voice_model_in_order():
     first, second = np.full((320, 2), 0.1), np.full((320, 2), 0.2)
     voice_model = FakeVoiceModel()
