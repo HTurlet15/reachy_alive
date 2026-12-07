@@ -127,8 +127,9 @@ class FaceAttention:
         self._reacted_to_appearance_at: float | None = None
         # When the interest in that face was last renewed; None before the first one.
         self._interest_renewed_at: float | None = None
-        # Whether the attention is still on that face.
-        self._on_face = False
+        # Whether the attention was put on that face and not released yet: a latch,
+        # set by _start and cleared by update; is_on_face also checks the interest.
+        self._attention_held = False
         # When its attention last ended; None before the first time.
         self._ended_at: float | None = None
 
@@ -151,12 +152,12 @@ class FaceAttention:
         # the attention comes back to the face if it had ended.
         if speaking_in_view:
             self._interest_renewed_at = now
-            if not self._on_face:
+            if not self._attention_held:
                 return self._start(appeared_at)
 
         # 3. On a face: the attention ends once the face is no longer interesting.
-        if self._on_face and not self._face_still_interesting(now):
-            self._on_face = False
+        if self._attention_held and not self._face_still_interesting(now):
+            self._attention_held = False
             self._ended_at = now
             return AttentionChange.ENDED
         return None
@@ -167,7 +168,7 @@ class FaceAttention:
         Args:
             now: This tick's time.monotonic() reading.
         """
-        return self._on_face and self._face_still_interesting(now)
+        return self._attention_held and self._face_still_interesting(now)
 
     def off_face_for_s(self, now: float) -> float:
         """Return how long the attention has been off any face; 0 while it is on one.
@@ -188,7 +189,7 @@ class FaceAttention:
         if self._vision.main_face() is None:
             return None
         self._reacted_to_appearance_at = appeared_at
-        self._on_face = True
+        self._attention_held = True
         return AttentionChange.STARTED
 
     def _face_still_interesting(self, now: float) -> bool:
