@@ -80,9 +80,9 @@ class FaceFollowingReflex:
     def _body_yaw_world_rad(self) -> float:
         """Return where the body faced in the last pose sent: 0 is the robot's front."""
         last_pose_sent = self._robot.last_commanded_pose()
-        if last_pose_sent is None or last_pose_sent.body_yaw is None:
+        if last_pose_sent is None or last_pose_sent.body_yaw_world_rad is None:
             return 0.0
-        return last_pose_sent.body_yaw
+        return last_pose_sent.body_yaw_world_rad
 
 
 class AttentionChange(Enum):

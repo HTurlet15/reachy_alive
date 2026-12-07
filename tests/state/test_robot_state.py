@@ -73,8 +73,8 @@ def test_no_commanded_pose_at_first():
 
 def test_record_commanded_pose_keeps_the_latest():
     robot = RobotState()
-    first = CommandedPose(at=1.0, head=np.eye(4), antennas=np.zeros(2))
-    second = CommandedPose(at=2.0, head=np.eye(4), antennas=np.ones(2))
+    first = CommandedPose(at=1.0, T_world_head=np.eye(4), antennas_rad=np.zeros(2))
+    second = CommandedPose(at=2.0, T_world_head=np.eye(4), antennas_rad=np.ones(2))
 
     robot.record_commanded_pose(first)
     robot.record_commanded_pose(second)

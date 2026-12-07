@@ -91,13 +91,13 @@ class Robot:
             if self._ticks % IMAGE_EVERY_TICKS == 0:
                 self._see(noses_world_m)
             command = self.generator.tick(self.now, self.selector.choose(self.now))
-            self.head_pose = command.head
+            self.head_pose = command.T_world_head
             self.state.robot.record_commanded_pose(
                 CommandedPose(
                     at=self.now,
-                    head=command.head,
-                    antennas=command.antennas,
-                    body_yaw=command.body_yaw,
+                    T_world_head=command.T_world_head,
+                    antennas_rad=command.antennas_rad,
+                    body_yaw_world_rad=command.body_yaw_world_rad,
                 )
             )
             self._ticks += 1
@@ -111,7 +111,7 @@ class Robot:
             VisionMeasurements(
                 perceived_at=self.now,
                 camera=CAMERA,
-                measured_head_pose=self.head_pose,
+                T_world_head_measured=self.head_pose,
                 faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
             )
         )
@@ -163,5 +163,5 @@ def test_following_a_face_from_arrival_to_departure():
     assert robot.now + back_within_s < interest_ends_at  # the leaving lets go, not the cap
     robot.live(back_within_s)
     assert robot.state.vision.face_appeared_at() is None
-    body_yaw_deg = math.degrees(robot.state.robot.last_commanded_pose().body_yaw or 0.0)
+    body_yaw_deg = math.degrees(robot.state.robot.last_commanded_pose().body_yaw_world_rad or 0.0)
     assert robot.looks_at_deg() == pytest.approx(body_yaw_deg, abs=1.0)

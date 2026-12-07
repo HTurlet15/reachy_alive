@@ -35,7 +35,7 @@ def test_robot_command_sends_the_pose_to_the_robot(fake_reachy_mini):
     head = np.eye(4)
     antennas = np.array([-0.17, 0.17])
 
-    run_one_tick(RobotCommand(head=head, antennas=antennas), fake_reachy_mini)
+    run_one_tick(RobotCommand(T_world_head=head, antennas_rad=antennas), fake_reachy_mini)
 
     fake_reachy_mini.set_target.assert_called_once()
     sent = fake_reachy_mini.set_target.call_args.kwargs
@@ -61,7 +61,9 @@ def test_a_lost_connection_stays_the_error_that_stops_the_app(fake_reachy_mini, 
     fake_reachy_mini.set_target.side_effect = lost
     fake_reachy_mini.goto_sleep.side_effect = ConnectionError("Lost connection with the server.")
     motion_generator = MagicMock()
-    motion_generator.tick.return_value = RobotCommand(head=np.eye(4), antennas=np.zeros(2))
+    motion_generator.tick.return_value = RobotCommand(
+        T_world_head=np.eye(4), antennas_rad=np.zeros(2)
+    )
 
     with caplog.at_level(logging.WARNING, logger="reachy_alive"):
         with pytest.raises(ConnectionError) as raised:
@@ -82,7 +84,9 @@ def test_a_websocket_closed_at_shutdown_is_a_lost_connection_too(fake_reachy_min
     fake_reachy_mini.set_target.side_effect = lost
     fake_reachy_mini.goto_sleep.side_effect = ConnectionClosedError(restart, restart, True)
     motion_generator = MagicMock()
-    motion_generator.tick.return_value = RobotCommand(head=np.eye(4), antennas=np.zeros(2))
+    motion_generator.tick.return_value = RobotCommand(
+        T_world_head=np.eye(4), antennas_rad=np.zeros(2)
+    )
 
     with caplog.at_level(logging.WARNING, logger="reachy_alive"):
         with pytest.raises(ConnectionClosedError) as raised:
@@ -115,7 +119,9 @@ def test_waking_up_counts_as_a_move_playing(fake_reachy_mini):
         robot.is_move_playing()
     )
 
-    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, robot)
+    run_one_tick(
+        RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)), fake_reachy_mini, robot
+    )
 
     assert playing_during_wake_up == [True]
     assert playing_once_awake == [False]  # back to poses, before going to sleep
@@ -127,11 +133,11 @@ def test_robot_command_records_the_pose_it_sends(fake_reachy_mini):
     antennas = np.array([-0.17, 0.17])
     before = time.monotonic()
 
-    run_one_tick(RobotCommand(head=head, antennas=antennas), fake_reachy_mini, robot)
+    run_one_tick(RobotCommand(T_world_head=head, antennas_rad=antennas), fake_reachy_mini, robot)
 
     pose = robot.last_commanded_pose()
-    assert pose.head is head
-    assert pose.antennas is antennas
+    assert pose.T_world_head is head
+    assert pose.antennas_rad is antennas
     assert pose.at >= before
 
 
@@ -142,7 +148,9 @@ def test_going_to_sleep_counts_as_a_move_playing(fake_reachy_mini):
     robot.is_move_playing()
     )
 
-    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, robot)
+    run_one_tick(
+        RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)), fake_reachy_mini, robot
+    )
 
     assert playing_while_going_to_sleep == [True]
 
@@ -213,7 +221,7 @@ def test_robot_command_hands_its_sounds_to_the_sound_player(fake_reachy_mini):
     sneeze = Path("/local/sneeze.wav")
     sound_player = MagicMock()
     controller = RobotController(MagicMock(), MagicMock(), sound_player)
-    command = RobotCommand(head=np.eye(4), antennas=np.zeros(2), sounds=(sneeze,))
+    command = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), sounds=(sneeze,))
 
     controller._execute(command, fake_reachy_mini, RobotState())
 
@@ -238,7 +246,7 @@ def test_the_sound_player_runs_as_long_as_the_loop_and_stops_before_sleep(fake_r
 
 
 def test_breathing_leaves_the_body_where_it_is(fake_reachy_mini):
-    run_one_tick(RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini)
+    run_one_tick(RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)), fake_reachy_mini)
 
     assert fake_reachy_mini.set_target.call_args.kwargs["body_yaw"] is None
 
@@ -247,10 +255,12 @@ def test_robot_command_records_the_body_yaw_it_sends(fake_reachy_mini):
     robot = RobotState()
 
     run_one_tick(
-        RobotCommand(head=np.eye(4), antennas=np.zeros(2), body_yaw=0.3), fake_reachy_mini, robot
+        RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), body_yaw_world_rad=0.3),
+        fake_reachy_mini,
+        robot,
     )
 
-    assert robot.last_commanded_pose().body_yaw == 0.3
+    assert robot.last_commanded_pose().body_yaw_world_rad == 0.3
 
 
 def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
@@ -258,7 +268,9 @@ def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
 
     controller._execute(
-        RobotCommand(head=np.eye(4), antennas=np.zeros(2), from_move=True), fake_reachy_mini, robot
+        RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), from_move=True),
+        fake_reachy_mini,
+        robot,
     )
 
     assert robot.is_move_playing() is True
@@ -267,8 +279,8 @@ def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
 def test_the_first_pose_after_a_move_ends_it(fake_reachy_mini):
     robot = RobotState()
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
-    from_move = RobotCommand(head=np.eye(4), antennas=np.zeros(2), from_move=True)
-    breathing = RobotCommand(head=np.eye(4), antennas=np.zeros(2))
+    from_move = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), from_move=True)
+    breathing = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2))
 
     controller._execute(from_move, fake_reachy_mini, robot)
     assert robot.last_move_ended_at() is None  # not while the move plays
@@ -284,7 +296,7 @@ def test_breathing_alone_never_ends_a_move(fake_reachy_mini):
 
     for _ in range(3):
         controller._execute(
-            RobotCommand(head=np.eye(4), antennas=np.zeros(2)), fake_reachy_mini, robot
+            RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)), fake_reachy_mini, robot
         )
 
     assert robot.last_move_ended_at() is None

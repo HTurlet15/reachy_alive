@@ -54,7 +54,7 @@ class VisionSense(Sense):
     ) -> VisionMeasurements | None:
         """Describe the faces in the latest image, or return None if the camera isn't ready yet."""
         image = self._reachy_mini.media.get_frame()
-        measured_head_pose = self._reachy_mini.get_current_head_pose()
+        T_world_head_measured = self._reachy_mini.get_current_head_pose()
         camera_matrix = self._reachy_mini.media.camera.K
         if image is None or camera_matrix is None:
             return None
@@ -73,7 +73,7 @@ class VisionSense(Sense):
         return VisionMeasurements(
             perceived_at=perceived_at,
             camera=camera,
-            measured_head_pose=measured_head_pose,
+            T_world_head_measured=T_world_head_measured,
             faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
         )
 

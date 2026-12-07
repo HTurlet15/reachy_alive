@@ -59,7 +59,7 @@ class AntennaPushDetector(Detector):
         if commanded_pose is None:
             return  # nothing sent yet: where the antennas should be is unknown
         for side, commanded_rad, measured_rad in zip(
-            ANTENNA_SIDES, commanded_pose.antennas, measurements.measured_rad, strict=True
+            ANTENNA_SIDES, commanded_pose.antennas_rad, measurements.measured_rad, strict=True
         ):
             if measured_rad is None:
                 self._forget(side)  # switched off from the page: nothing to judge

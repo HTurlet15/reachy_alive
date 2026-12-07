@@ -49,7 +49,7 @@ def make_detector(robot=STILL_ROBOT) -> tuple[FacePresenceDetector, VisionFacts]
 def seen(t, *faces, head_pose=STRAIGHT_AHEAD) -> VisionMeasurements:
     """The measurements of one image taken at t, the head measured at head_pose."""
     return VisionMeasurements(
-        perceived_at=t, camera=CAMERA, measured_head_pose=head_pose, faces=faces
+        perceived_at=t, camera=CAMERA, T_world_head_measured=head_pose, faces=faces
     )
 
 

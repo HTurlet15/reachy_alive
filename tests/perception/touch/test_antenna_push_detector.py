@@ -44,7 +44,9 @@ def hand_to_left_antenna(detector: AntennaPushDetector, robot: FakeRobot, sample
     The target is the pose the robot sent at t, as RobotController records it.
     """
     t, target_rad, present_rad = sample
-    robot.commanded_pose = CommandedPose(at=t, head=np.eye(4), antennas=np.array([0.0, target_rad]))
+    robot.commanded_pose = CommandedPose(
+        at=t, T_world_head=np.eye(4), antennas_rad=np.array([0.0, target_rad])
+    )
     detector.update(TouchMeasurements(perceived_at=t, measured_rad=(0.0, present_rad)))
 
 
@@ -216,7 +218,9 @@ def follow(detector: AntennaPushDetector, robot: FakeRobot, start_s: float, dura
     """
     t = start_s
     while t < start_s + duration_s - 1e-9:
-        robot.commanded_pose = CommandedPose(at=t, head=np.eye(4), antennas=np.array(NEUTRAL_RAD))
+        robot.commanded_pose = CommandedPose(
+            at=t, T_world_head=np.eye(4), antennas_rad=np.array(NEUTRAL_RAD)
+        )
         read_rad = tuple(
             rad if on else None for rad, on in zip(measured_rad, antennas_on, strict=True)
         )

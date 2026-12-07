@@ -128,9 +128,9 @@ def sent_with_body_at(state, body_yaw_world_rad):
     state.robot.record_commanded_pose(
         CommandedPose(
             at=0.9,
-            head=head_turned_by(body_yaw_world_rad),
-            antennas=np.zeros(2),
-            body_yaw=body_yaw_world_rad,
+            T_world_head=head_turned_by(body_yaw_world_rad),
+            antennas_rad=np.zeros(2),
+            body_yaw_world_rad=body_yaw_world_rad,
         )
     )
 

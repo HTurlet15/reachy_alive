@@ -51,10 +51,10 @@ class VisionMeasurements(Measurements):
 
     Attributes:
         camera: How the camera sees the image analysed.
-        measured_head_pose: T_world_head, measured as the image was grabbed.
+        T_world_head_measured: The head pose in the world frame, measured as the image was grabbed.
         faces: Every face in view, widest first.
     """
 
     camera: CameraInfo
-    measured_head_pose: np.ndarray
+    T_world_head_measured: np.ndarray
     faces: tuple[FaceDetection, ...]

@@ -96,7 +96,7 @@ def test_plays_the_idle_move_idle_proposes(fake_reachy_mini):
     command = loop.tick(1.0)
 
     assert command.from_move
-    assert command.body_yaw == StillMove.BODY_YAW_RAD
+    assert command.body_yaw_world_rad == StillMove.BODY_YAW_RAD
 
 
 def test_breathes_when_nobody_proposes_a_move(fake_reachy_mini):
@@ -112,7 +112,7 @@ def test_a_requested_move_wins_over_idle(fake_reachy_mini):
     loop = Loop(idle_manager, fake_reachy_mini)
     loop.requests.put(Proposal(source="page", move_to_start=requested))
 
-    assert loop.tick(1.0).body_yaw == -0.4
+    assert loop.tick(1.0).body_yaw_world_rad == -0.4
     idle_manager.propose.assert_not_called()
 
 
@@ -148,8 +148,8 @@ def test_the_way_back_starts_where_the_move_ended_and_ends_at_neutral(fake_reach
     from_move = [command for command in commands if command.from_move]
 
     way_back = from_move[4:]  # the move's ticks at 20 to 80 ms, then the way back
-    np.testing.assert_allclose(way_back[0].antennas, StillMove.ANTENNAS)
-    np.testing.assert_allclose(way_back[-1].antennas, NEUTRAL_ANTENNAS_RAD, atol=1e-3)
+    np.testing.assert_allclose(way_back[0].antennas_rad, StillMove.ANTENNAS)
+    np.testing.assert_allclose(way_back[-1].antennas_rad, NEUTRAL_ANTENNAS_RAD, atol=1e-3)
 
 
 def test_nobody_is_heard_while_a_move_and_its_way_back_play(fake_reachy_mini):
@@ -171,8 +171,8 @@ def test_nobody_is_heard_while_a_move_and_its_way_back_play(fake_reachy_mini):
 def assert_neutral(command):
     """Check that a breathing command is the neutral pose, where breathing starts."""
     assert not command.from_move
-    np.testing.assert_allclose(command.head, np.eye(4), atol=1e-9)
-    np.testing.assert_allclose(command.antennas, NEUTRAL_ANTENNAS_RAD)
+    np.testing.assert_allclose(command.T_world_head, np.eye(4), atol=1e-9)
+    np.testing.assert_allclose(command.antennas_rad, NEUTRAL_ANTENNAS_RAD)
 
 
 def test_breathing_starts_from_neutral(fake_reachy_mini):
@@ -185,7 +185,7 @@ def test_breathing_keeps_its_own_rhythm_between_moves(fake_reachy_mini):
 
     command = loop.tick(6.0)  # 1 s into the breath
 
-    assert not np.allclose(command.antennas, NEUTRAL_ANTENNAS_RAD)
+    assert not np.allclose(command.antennas_rad, NEUTRAL_ANTENNAS_RAD)
 
 
 def test_breathing_restarts_from_neutral_after_a_move(fake_reachy_mini):

@@ -102,7 +102,7 @@ class FacePresenceDetector(Detector):
         nose_camera_m = image_to_camera(
             nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px
         )
-        nose_world_m = camera_to_world(nose_camera_m, measurements.measured_head_pose)
+        nose_world_m = camera_to_world(nose_camera_m, measurements.T_world_head_measured)
         return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
     def _on_disturbed(self, measurements: VisionMeasurements) -> None:

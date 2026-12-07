@@ -16,7 +16,7 @@ One `VisionMeasurements` 5 times a second. It describes the image, never the roo
 - `camera`: a `CameraInfo`, a pinhole camera (the ROS name). It turns a
   width into a distance; `frames.image_to_camera` turns a pixel at a
   distance into a point in the camera frame.
-- `measured_head_pose`: `T_world_head`, measured as the image was grabbed.
+- `T_world_head_measured`: the head pose in the world frame, measured as the image was grabbed.
 - Like every sense: `perceived_at`, when the sense asked its sensor.
 
 No image: the sense finds the faces, detectors read them. Details in
