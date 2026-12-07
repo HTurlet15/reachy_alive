@@ -104,7 +104,7 @@ Four frames, each fixed to a physical part (as in ROS REP-103 and REP-105):
 | `image` | the image | pixels, from the top left |
 
 - A spatial value names its frame, then its unit: `position_world_m`,
-  `point_camera_m`, `box_image_px`, `yaw_world_rad`.
+  `point_camera_m`, `nose_image_px`, `yaw_world_rad`.
 - A transform is `T_<to>_<from>`: `T_world_head @ T_head_camera` is
   `T_world_camera`.
 - The head pose sent = the **look direction** (yaw, pitch, in `world`) + an
@@ -159,12 +159,6 @@ an empty table means the code follows its conventions.
 
 | Today | Convention | Fixed by |
 |---|---|---|
-| `Face2D`, `ScoredFace` | `FaceDetection` (`box_image_px`, `score`) | PR 3 |
-| `LookAt.yaw_rad`, `LookAt.pitch_rad` | `yaw_world_rad`, `pitch_world_rad` | PR 3 |
-| `Face3D` (`x_m`, `y_m`, `z_m`), `TrackedFace` | `FaceTrack` (`position_world_m`, `velocity_world_m_s`) | PR 3 |
-| `scored_face_detector.py` (not a `Detector`) | `face_finder.py` | PR 3 |
-| face geometry in `GazeManager._direction_of` and `Face3D.angle_deg_to`, rotations in `HeadTrajectory` | `frames.py` | PR 3 |
-| `HeadTrajectory.local_to_world` ("local" frame) | look direction + offset | PR 3 |
 | `face_seen_since()`, `speaking_since()`, `antenna_pushed_since()` | `face_appeared_at()`, `speech_started_at()`, `antenna_push_started_at()` | PR 4 |
 | `last_face_lost_at()` (stores when the face was last seen) | `last_face_seen_at()` | PR 4 |
 | `GazeManager` (`decision/reflexes/gaze_manager.py`) | `FaceFollowingReflex`, `FaceAttention`, `HeadAim` (`face_following_reflex.py`) | PR 5 |

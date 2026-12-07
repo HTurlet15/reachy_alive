@@ -7,13 +7,15 @@ detector follows, see [`../README.md`](../README.md).
 
 One `VisionMeasurements` 5 times a second. It describes the image, never the room:
 
-- `faces`: every face in view, widest (nearest) first. Each `Face2D` is in
-  pixels: its box's center, its nose, its box's width; and its `score`, how
-  sure the face finder is that it is a face (0 to 1). The sense reports every
+- `faces`: every face in view, widest (nearest) first. Each `FaceDetection`
+  is in pixels of the image: its nose (`nose_image_px`), its box's width
+  (`width_image_px`); and its `score`, how sure the face finder is that it is
+  a face (0 to 1). The sense reports every
   face down to `MIN_FACE_SCORE`, below which it is noise: detectors decide
   which ones count.
-- `camera`: a `CameraInfo`, a pinhole camera. It turns a width into a
-  distance, and a pixel at a distance into a point in the camera frame.
+- `camera`: a `CameraInfo`, a pinhole camera (the ROS name). It turns a
+  width into a distance; `frames.image_to_camera` turns a pixel at a
+  distance into a point in the camera frame.
 - `measured_head_pose`: `T_world_head`, measured as the image was grabbed.
 - Like every sense: `perceived_at`, when the sense asked its sensor.
 
@@ -21,20 +23,21 @@ No image: the sense finds the faces, detectors read them. Details in
 [`vision_measurements.py`](vision_measurements.py).
 
 The detectors place what the image shows in the world frame, with
-[`frames.py`](../../frames.py): `FacePresenceDetector` turns the nearest
-face into a `Face3D`, where its nose is in the world.
+[`frames.py`](../../frames.py): `FacePresenceDetector` turns each face
+found into where its nose is in the world (`nose_world_m`).
 
 ## Following a face
 
 A face's position jitters from image to image, and now and then an image
-is wild. The `FacePresenceDetector` passes each `Face3D` to a `FaceFilter`,
+is wild. The `FacePresenceDetector` passes the face's nose to a `FaceFilter`,
 an **alpha-beta filter**: it predicts where the face should be from its
 speed, then corrects the position by `ALPHA` of the gap to the face seen,
 and the speed by `BETA`. A face farther than `GATE_M` from the prediction
 is skipped once; seen there again, the filter starts over from it. It also
 starts over after a move of the robot's own, and when the face leaves. The
-fact is a `TrackedFace`: where the face is, how fast it moves, and
-`position_at(t)`.
+fact is a `FaceTrack` (one image gives a detection, several give a track):
+where the face is (`position_world_m`), how fast it moves
+(`velocity_world_m_s`), and `position_world_m_at(at)`.
 
 ## Watch out for
 
@@ -56,4 +59,4 @@ fact is a `TrackedFace`: where the face is, how fast it moves, and
 
 | Detector | Records | How |
 |---|---|---|
-| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`TrackedFace`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |
+| `FacePresenceDetector` | a face in view, since when, and where it is tracked (`FaceTrack`); when it left | A face seen without a break for a moment appears; unseen for a while, it leaves. It counts from `FIND_SCORE`, and once in view from `KEEP_SCORE`. Once a face is in view, only the face within `SAME_FACE_DEG` of where it is tracked counts: a nearer face does not take over |
