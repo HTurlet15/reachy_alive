@@ -11,25 +11,25 @@ class TouchFacts:
     def __init__(self) -> None:
         """Start with neither antenna pushed."""
         self._lock = threading.Lock()
-        self._antenna_pushed_since: dict[str, float | None] = dict.fromkeys(ANTENNA_SIDES)
+        self._antenna_push_started_at: dict[str, float | None] = dict.fromkeys(ANTENNA_SIDES)
 
     # Antenna pushes. Written by AntennaPushDetector.
 
-    def record_antenna_pushed_since(self, side: str, since: float | None) -> None:
-        """Record since when an antenna is pushed (time.monotonic()), or None once it isn't.
+    def record_antenna_push_started_at(self, side: str, started_at: float | None) -> None:
+        """Record when the push on an antenna started (time.monotonic()), or None once it ends.
 
         Args:
             side: "right" or "left", the robot's own sides.
-            since: When the push started, or None.
+            started_at: When the push started, or None.
         """
         with self._lock:
-            self._antenna_pushed_since[side] = since
+            self._antenna_push_started_at[side] = started_at
 
-    def antenna_pushed_since(self, side: str) -> float | None:
-        """Return since when an antenna is pushed (time.monotonic()), or None if it isn't.
+    def antenna_push_started_at(self, side: str) -> float | None:
+        """Return when the push on an antenna started (time.monotonic()), or None if none is on.
 
         Args:
             side: "right" or "left", the robot's own sides.
         """
         with self._lock:
-            return self._antenna_pushed_since[side]
+            return self._antenna_push_started_at[side]

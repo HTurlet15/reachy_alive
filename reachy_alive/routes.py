@@ -151,8 +151,8 @@ def _touch_report(state: State, now: float) -> TouchReport:
     """Read the touch facts, as ages."""
     touch = state.touch
     return TouchReport(
-        right_pushed_for_s=_seconds_since(touch.antenna_pushed_since("right"), now),
-        left_pushed_for_s=_seconds_since(touch.antenna_pushed_since("left"), now),
+        right_pushed_for_s=_seconds_since(touch.antenna_push_started_at("right"), now),
+        left_pushed_for_s=_seconds_since(touch.antenna_push_started_at("left"), now),
     )
 
 
@@ -168,9 +168,9 @@ def _vision_report(state: State, now: float) -> VisionReport:
     vision = state.vision
     face = vision.main_face()
     return VisionReport(
-        face_seen_for_s=_seconds_since(vision.face_seen_since(), now),
+        face_seen_for_s=_seconds_since(vision.face_appeared_at(), now),
         face_distance_m=None if face is None else face.distance_m,
-        last_face_lost_s_ago=_seconds_since(vision.last_face_lost_at(), now),
+        last_face_lost_s_ago=_seconds_since(vision.last_face_seen_at(), now),
     )
 
 

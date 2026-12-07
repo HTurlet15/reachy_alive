@@ -51,7 +51,7 @@ class AntennaPushDetector(Detector):
         self._push_triggers[side] = SchmittTrigger(
             on_threshold=self.PUSH_THRESHOLD_DEG, off_threshold=self.RELEASE_THRESHOLD_DEG
         )
-        self._facts.record_antenna_pushed_since(side, None)
+        self._facts.record_antenna_push_started_at(side, None)
 
     def _detect(self, measurements: TouchMeasurements) -> None:
         """Follow both antennas through one reading, and record whether each is pushed."""
@@ -72,7 +72,7 @@ class AntennaPushDetector(Detector):
             push_starts = push_trigger.would_turn_on(gap_deg)
             push_trigger.update(measurements.perceived_at, gap_deg)
 
-            self._facts.record_antenna_pushed_since(side, push_trigger.on_since)
+            self._facts.record_antenna_push_started_at(side, push_trigger.turned_on_at)
             if push_starts:
                 logger.info("%s antenna pushed", side.capitalize())
 

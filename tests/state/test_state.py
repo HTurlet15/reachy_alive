@@ -24,15 +24,15 @@ def test_record_bump_keeps_the_latest():
 
 def test_no_antenna_is_pushed_at_first():
     touch = State().touch
-    assert touch.antenna_pushed_since("right") is None
-    assert touch.antenna_pushed_since("left") is None
+    assert touch.antenna_push_started_at("right") is None
+    assert touch.antenna_push_started_at("left") is None
 
 
 def test_a_push_is_recorded_on_its_own_side():
     touch = State().touch
-    touch.record_antenna_pushed_since("left", 3.0)
-    assert touch.antenna_pushed_since("left") == 3.0
-    assert touch.antenna_pushed_since("right") is None
+    touch.record_antenna_push_started_at("left", 3.0)
+    assert touch.antenna_push_started_at("left") == 3.0
+    assert touch.antenna_push_started_at("right") is None
 
 
 def test_no_sudden_noise_at_first():
@@ -48,15 +48,15 @@ def test_record_sudden_noise_keeps_the_latest():
 
 def test_no_face_at_first():
     vision = State().vision
-    assert vision.face_seen_since() is None
-    assert vision.last_face_lost_at() is None
+    assert vision.face_appeared_at() is None
+    assert vision.last_face_seen_at() is None
     assert vision.main_face() is None
 
 
 def test_a_face_appears_with_its_position():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
-    assert vision.face_seen_since() == 10.0
+    assert vision.face_appeared_at() == 10.0
     assert vision.main_face() == FACE
 
 
@@ -66,7 +66,7 @@ def test_the_face_moves_but_stays_seen_since_it_appeared():
 
     vision.record_main_face(FACE_MOVED)
 
-    assert vision.face_seen_since() == 10.0
+    assert vision.face_appeared_at() == 10.0
     assert vision.main_face() == FACE_MOVED
 
 
@@ -74,11 +74,11 @@ def test_a_lost_face_leaves_no_position_behind():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
 
-    vision.record_face_lost(at=15.0)
+    vision.record_face_lost(last_seen_at=15.0)
 
-    assert vision.face_seen_since() is None
+    assert vision.face_appeared_at() is None
     assert vision.main_face() is None
-    assert vision.last_face_lost_at() == 15.0
+    assert vision.last_face_seen_at() == 15.0
 
 
 def test_a_forgotten_face_leaves_no_departure_behind():
@@ -87,9 +87,9 @@ def test_a_forgotten_face_leaves_no_departure_behind():
 
     vision.forget_face()
 
-    assert vision.face_seen_since() is None
+    assert vision.face_appeared_at() is None
     assert vision.main_face() is None
-    assert vision.last_face_lost_at() is None
+    assert vision.last_face_seen_at() is None
 
 
 def test_a_face_s_distance_is_from_the_neutral_head():

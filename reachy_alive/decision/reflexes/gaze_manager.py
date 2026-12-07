@@ -79,9 +79,9 @@ class GazeManager:
         Args:
             now: This tick's time.monotonic() reading.
         """
-        appeared_at = self._vision.face_seen_since()
+        appeared_at = self._vision.face_appeared_at()
         face_in_view = appeared_at is not None
-        speaking_in_view = face_in_view and self._hearing.speaking_since() is not None
+        speaking_in_view = face_in_view and self._hearing.speech_started_at() is not None
 
         # 1. A new face: it looks, even if it was looking where a lost face had been.
         if face_in_view and appeared_at != self._looked_at_appearance_at:
@@ -136,10 +136,10 @@ class GazeManager:
         """
         if now - self._interest_renewed_at >= self.FACE_INTEREST_MAX_S:
             return False
-        face_in_view = self._vision.face_seen_since() is not None
+        face_in_view = self._vision.face_appeared_at() is not None
         if face_in_view:
             return True
-        last_seen_at = max(self._looked_at_appearance_at, self._vision.last_face_lost_at() or 0.0)
+        last_seen_at = max(self._looked_at_appearance_at, self._vision.last_face_seen_at() or 0.0)
         return now - last_seen_at < self.FACE_HOLD_S
 
     def _look_at_face(self, appeared_at: float) -> Proposal | None:
