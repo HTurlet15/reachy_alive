@@ -109,6 +109,10 @@ class VisionFacts:
             return self._last_face_lost_at
 
     def main_face(self) -> TrackedFace | None:
-        """Return the face in view, the nearest one if several, or None if none is."""
+        """Return the face followed, or None if none is in view.
+
+        Once a face is in view, it stays the one followed, even if a nearer
+        face appears.
+        """
         with self._lock:
             return self._main_face
