@@ -28,7 +28,7 @@ robot.
 
 The robot runs in a loop, 50 times a second. Each pass is a **tick**. What
 the robot knows, about itself and the world, is kept as **facts** in
-`SharedState`: a face in view, when the last move ended.
+the **state** (`state/`): a face in view, when the last move ended.
 
 Read the map from left to right, like one tick:
 
@@ -38,13 +38,13 @@ Read the map from left to right, like one tick:
 4. the controller **sends** the command to the robot;
 5. the senses **perceive** what happened, and write new facts.
 
-`SharedState` is drawn twice, but it is one: read on the left, written on
+The state is drawn twice, but it is one: read on the left, written on
 the right, read again on the next tick. The dashed boxes come later (see
 [Where it's going](#where-its-going)).
 
 ```mermaid
 flowchart LR
-    stateRead[("SharedState<br/>facts")]
+    stateRead[("State<br/>facts")]
     subgraph decide["1 · Propose"]
         direction LR
         page["the app's page"]
@@ -66,7 +66,7 @@ flowchart LR
     subgraph perceive["5 · Perceive"]
         senses["the senses"]
     end
-    state[("SharedState<br/>facts")]
+    state[("State<br/>facts")]
 
     stateRead -->|facts| decide
     decide -->|proposals| selector
@@ -103,11 +103,11 @@ breathing) last as long as their cause and propose only when it changes;
   robot's attention**.
 - **`IdleManager`** (`decision/`): once the robot has been idle for a
   while (breathing, with nobody holding its attention), it proposes an idle move, such as a yawn. The delay is drawn from
-  the interval kept in `SharedState`.
+  the interval kept in the settings.
 - **The app's page**: it proposes the move someone clicked. Its routes
   (`routes.py`) run in the web server's own thread: they put the proposal in
   a queue and answer at once. They also change the settings in
-  `SharedState`, such as the idle move interval or a sense switched off.
+  the settings, such as the idle move interval or a sense switched off.
 
 Deliberation will propose the same way.
 
@@ -158,11 +158,11 @@ thread. On every tick, it:
 1. asks the `ActionSelector` for a proposal;
 2. hands it to the `MotionGenerator`, which returns this tick's command;
 3. sends the pose to the robot, and the sounds to the `SoundPlayer`;
-4. records the pose sent in `SharedState`: the **commanded pose** (`CommandedPose`).
+4. records the pose sent in the robot's state: the **commanded pose** (`CommandedPose`).
 
 It is the only part that drives the robot, and it never waits. Starting a
 sound takes the robot 20 to 85 ms, so the `SoundPlayer` does it in its own
-thread. The controller also records in `SharedState` when a move plays and
+thread. The controller also records in the robot's state when a move plays and
 when it ends: the senses read it.
 
 ## 5 · Perceive
@@ -172,7 +172,7 @@ Four senses run next to the loop, each in its own thread, started by
 
 - A **sense** reads its sensor, and describes each reading by its
   **features**.
-- Its **detectors** turn those features into **facts** in `SharedState`: a
+- Its **detectors** turn those features into **facts** in the state: a
   bump, an antenna pushed, a sudden noise, a face in view.
 
 While a move plays, and just after, the robot feels itself: its motors
@@ -183,15 +183,17 @@ The app's page shows the facts, and can switch a sense off. The gaze reacts
 to faces and speech; the reflexes come next. How a sense, its features and its detectors fit together:
 [perception/README.md](./reachy_alive/perception/README.md).
 
-## SharedState
+## State
 
-The facts any module may read at any time, each written by one module only:
+What the robot knows now, in `state/`: one part per writer. `main.py`
+builds the `State` box and hands each component only the parts it reads or
+writes, so a constructor lists its dependencies.
 
-- whether a move is playing, and when the last one ended: the
-  `RobotController`;
-- what the senses perceived: their detectors;
-- the settings, such as the idle move interval and the senses switched
-  off: the app's routes.
+| Part | Holds | Written by |
+|---|---|---|
+| `state.vision`, `.hearing`, `.touch`, `.inertial` | what the senses perceived | their detectors |
+| `state.robot` (`RobotState`) | whether a move is playing, when the last one ended, the last pose sent | the `RobotController` |
+| `state.settings` (`Settings`) | the idle move interval, the senses switched off | the app's routes |
 
 Orders never go there: a proposal is passed on and used once (see rule 4).
 
@@ -204,7 +206,7 @@ breathing pose, and the `RobotController` sends it to the robot. On
 the next tick, the next pose.
 
 Meanwhile, `IdleManager` has drawn a delay from the interval kept in
-`SharedState` (20 to 30 s by default, adjustable from the app's page), and
+the settings (20 to 30 s by default, adjustable from the app's page), and
 picks a move when it is due, say a yawn. Its sounds are already on the
 robot: the app uploads every move's sounds once, when it starts. Once the
 robot has been idle for that delay (breathing, as the `MotionGenerator`
@@ -263,8 +265,8 @@ what lets reflexes and deliberation join later without touching the rest.
 - **Command**: what the `MotionGenerator` returns for one tick, read from
   the trajectories at that tick, and the `RobotController` sends: a pose,
   and the sounds due.
-- **`SharedState`**: the facts any module may read at any time, such as
-  when the last move ended. Orders never go there.
+- **State** (`State`): what the robot knows now, any module may read it:
+  the senses' facts, what the robot is doing, the settings. Orders never go there.
 - **Commanded pose** (`CommandedPose`): what the robot is doing itself,
   kept as a fact so the senses can tell its own motion and sounds from the
   world's: the pose sent, and whether a move is playing, waking up included.
@@ -272,7 +274,7 @@ what lets reflexes and deliberation join later without touching the rest.
   describes each reading by its **features**, such as how loud a frame of
   sound is. It never says what they mean, and never drives the robot.
 - **Detector**: reads the features of one sense, and records what they mean
-  as a fact in `SharedState`, such as a sudden noise.
+  as a fact in the state, such as a sudden noise.
 - **The app's page**: the web page the app serves. It shows up next to
   Reachy Mini Control while the app runs, or at `http://localhost:8042`.
 
@@ -284,7 +286,7 @@ reachy_alive/
 ├── routes.py             HTTP routes behind the app's page: moves, settings, and what the senses perceive.
 ├── frames.py             Frame conversions (camera to world, and back), numbers only; every layer may use it.
 ├── perception/           The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
-├── state/                What the robot knows now: SharedState, the senses' facts (one *_facts.py each), the settings.
+├── state/                What the robot knows now: the senses' facts (one *_facts.py each), RobotState, Settings, and State, the box that holds them.
 ├── decision/             Proposing and choosing: the reflexes (reflexes/, the gaze among them), IdleManager, the ActionSelector.
 ├── control/              Carrying it out: the MotionGenerator and its trajectories, commands, the RobotController and its SoundPlayer.
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
@@ -311,9 +313,9 @@ read the robot from their own threads.
 `ActionSelector` alone decides what runs each tick. When one proposal wins
 over another, the loser isn't consulted, only told.
 
-**4. Facts go in `SharedState`, orders travel as commands.** A fact stays
-readable by anyone, at any time; an order is executed once. Every field of
-`SharedState` has one owning module that writes it; the others only read.
+**4. Facts go in the state, orders travel as commands.** A fact stays
+readable by anyone, at any time; an order is executed once. Every part of
+the state has one owning module that writes it; the others only read.
 
 **5. Moves describe; they don't drive.** A move written in code computes its
 pose from the time elapsed, and the loop sends it. Rhythms are in seconds,
@@ -354,7 +356,7 @@ Reachy Mini Control's app store.
 
 **Done: senses.** `perception/` gives the robot four senses (inertial
 unit, touch, hearing, vision), whose detectors record timestamped facts in
-`SharedState`: a bump, an antenna pushed, a sudden noise, a face in view.
+the state: a bump, an antenna pushed, a sudden noise, a face in view.
 Nothing reacts yet: the robot still just breathes, and the app's page shows
 what it perceives, with a switch for each sense. Each fact is there for a
 reaction planned below; raw signal (images, sound) stays inside its sense.

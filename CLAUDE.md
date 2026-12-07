@@ -49,7 +49,7 @@ E (deliberation), F (arbitration).
   No `MixedMove` base class until a second mixed move.
 - **A new idle move interval applies from the next idle move**, not
   immediately: the delay already drawn still runs.
-- **A fact enters `SharedState` only with a planned reaction that uses it.**
+- **A fact enters the state only with a planned reaction that uses it.**
   Raw signal (images, sound) never does: it stays inside its sense.
 - **Moves are registered by hand; detectors are found in their sense's
   folder.** A move drives the robot, a detector only records facts.
@@ -78,14 +78,14 @@ E (deliberation), F (arbitration).
   robot, then calls `run()`, where the routes are registered. The app's page
   is served before its routes exist, so it retries `GET /moves` (like
   `untilReady` in Pollen's conversation app).
-- **Who writes `SharedState`.** Each fact has one writer:
-  - `RobotController`: when the last move ended (as a move ends),
+- **Who writes the state.** Each fact has one writer:
+  - `RobotController`, in `state.robot`: when the last move ended (as a move ends),
     `move_playing` (around each move, and while the robot
     wakes up), `commanded_pose` (each pose it sends);
   - each sense's facts, its detectors: bumps `BumpDetector`, antenna pushes
     `AntennaPushDetector`, sudden noises `SuddenNoiseDetector`, faces
     `FacePresenceDetector`;
-  - the routes only: the idle move interval, and the senses switched off.
+  - the routes only, in `state.settings`: the idle move interval, and the senses switched off.
 - **Hearing never stops recording.** Over WebRTC, the SDK's
   `stop_recording()` does nothing (pollen-robotics/reachy_mini#1508), so
   `HearingSense` starts recording at its first reading and never stops. A gap
