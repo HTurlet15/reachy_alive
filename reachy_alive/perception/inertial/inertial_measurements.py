@@ -10,7 +10,7 @@ class InertialMeasurements(Measurements):
     """What the inertial unit felt in one reading: what every inertial detector reads.
 
     Attributes:
-        accelerometer: (x, y, z) acceleration, in m/s², gravity included.
+        acceleration_m_s2: (x, y, z) acceleration, in m/s², gravity included.
     """
 
-    accelerometer: tuple[float, float, float]
+    acceleration_m_s2: tuple[float, float, float]

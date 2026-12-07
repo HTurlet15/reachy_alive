@@ -387,7 +387,7 @@ def test_a_forgotten_face_starts_over():
 
 
 def test_without_a_face_it_predicts_nothing():
-    assert FaceFilter().predicted_at(1.0) is None
+    assert FaceFilter().predicted_position_world_m_at(1.0) is None
 
 
 def test_it_predicts_where_the_face_will_be_from_its_speed():
@@ -395,4 +395,5 @@ def test_it_predicts_where_the_face_will_be_from_its_speed():
     face_filter.update((1.0, 0.0, 0.0), perceived_at=0.0)
     face_filter.update((1.0, 0.1, 0.0), perceived_at=0.2)
 
-    assert face_filter.predicted_at(0.4)[1] > face_filter.predicted_at(0.2)[1]  # moving left
+    later_y_m = face_filter.predicted_position_world_m_at(0.4)[1]
+    assert later_y_m > face_filter.predicted_position_world_m_at(0.2)[1]  # moving left

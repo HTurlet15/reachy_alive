@@ -97,7 +97,7 @@ class HearingSense(Sense):
             perceived_at=perceived_at,
             time_listened_s=self._time_listened_s,
             level_dbfs=self.loudness_dbfs(frame),
-            voice_probability=self._voice_model.hear(frame),
+            voice_probability=self._voice_model.voice_probability(frame),
         )
 
     def _drop_old_sound(self) -> None:

@@ -68,7 +68,7 @@ def face_box(left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9) -> ScoredFac
 
 
 def test_a_face_is_described_by_its_nose_and_its_width():
-    face = VisionSense.face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
+    face = VisionSense.to_face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
 
     assert face == FaceDetection(nose_image_px=(108, 62), width_image_px=20, score=0.7)
 

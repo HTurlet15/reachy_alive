@@ -145,7 +145,7 @@ from reachy_alive.state.robot_state import RobotState
 def test_a_knock_is_a_bump():
     facts = MagicMock(spec=InertialFacts)
     detector = BumpDetector(facts, RobotState())  # a robot that never moved
-    knock = InertialMeasurements(perceived_at=1.0, accelerometer=(0.0, 0.0, 14.0))
+    knock = InertialMeasurements(perceived_at=1.0, acceleration_m_s2=(0.0, 0.0, 14.0))
     detector.update(knock)
     facts.record_bump.assert_called_once_with(1.0)
 ```

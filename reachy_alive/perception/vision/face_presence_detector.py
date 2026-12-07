@@ -71,7 +71,9 @@ class FacePresenceDetector(Detector):
         noses_world_m = [
             nose for nose in noses_world_m if np.linalg.norm(nose) <= self.MAX_FACE_DISTANCE_M
         ]
-        predicted_world_m = self._filter.predicted_at(perceived_at) if self._in_view else None
+        predicted_world_m = (
+            self._filter.predicted_position_world_m_at(perceived_at) if self._in_view else None
+        )
         if predicted_world_m is not None:
             noses_world_m = [
                 nose
@@ -173,9 +175,9 @@ class FaceFilter:
     def forget(self) -> None:
         """Forget the face tracked: the next one starts over."""
         self._track: FaceTrack | None = None
-        self._skipped_last = False
+        self._skipped_previous = False
 
-    def predicted_at(self, at: float) -> tuple[float, float, float] | None:
+    def predicted_position_world_m_at(self, at: float) -> tuple[float, float, float] | None:
         """Return where the face tracked should be at `at`, in the world frame, or None."""
         return None if self._track is None else self._track.position_world_m_at(at)
 
@@ -184,10 +186,10 @@ class FaceFilter:
         if self._track is None:
             return self._start(nose_world_m, perceived_at)
         predicted_world_m = np.array(self._track.position_world_m_at(perceived_at))
-        gap_m = np.array(nose_world_m) - predicted_world_m
-        if np.linalg.norm(gap_m) > self.GATE_M:
-            return self._take_far_face(nose_world_m, perceived_at)
-        return self._correct(predicted_world_m, gap_m, perceived_at)
+        residual_m = np.array(nose_world_m) - predicted_world_m
+        if np.linalg.norm(residual_m) > self.GATE_M:
+            return self._skip_or_restart(nose_world_m, perceived_at)
+        return self._correct(predicted_world_m, residual_m, perceived_at)
 
     def _start(self, nose_world_m: tuple[float, float, float], perceived_at: float) -> FaceTrack:
         """Start tracking from the face seen, still."""
@@ -196,29 +198,31 @@ class FaceFilter:
             position_world_m=tuple(nose_world_m),
             velocity_world_m_s=(0.0, 0.0, 0.0),
         )
-        self._skipped_last = False
+        self._skipped_previous = False
         return self._track
 
-    def _take_far_face(
+    def _skip_or_restart(
         self, nose_world_m: tuple[float, float, float], perceived_at: float
     ) -> FaceTrack:
         """Skip a face far from the prediction once; start over from it the second time."""
-        if self._skipped_last:
+        if self._skipped_previous:
             return self._start(nose_world_m, perceived_at)
-        self._skipped_last = True
+        self._skipped_previous = True
         return self._track
 
     def _correct(
-        self, predicted_world_m: np.ndarray, gap_m: np.ndarray, perceived_at: float
+        self, predicted_world_m: np.ndarray, residual_m: np.ndarray, perceived_at: float
     ) -> FaceTrack:
         """Move the prediction and the speed toward the face seen, by ALPHA and BETA."""
         dt_s = perceived_at - self._track.perceived_at
-        position_world_m = predicted_world_m + self.ALPHA * gap_m
-        velocity_world_m_s = np.array(self._track.velocity_world_m_s) + self.BETA / dt_s * gap_m
+        position_world_m = predicted_world_m + self.ALPHA * residual_m
+        velocity_world_m_s = (
+            np.array(self._track.velocity_world_m_s) + self.BETA / dt_s * residual_m
+        )
         self._track = FaceTrack(
             perceived_at=perceived_at,
             position_world_m=tuple(float(m) for m in position_world_m),
             velocity_world_m_s=tuple(float(m_s) for m_s in velocity_world_m_s),
         )
-        self._skipped_last = False
+        self._skipped_previous = False
         return self._track
