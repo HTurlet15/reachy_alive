@@ -1,4 +1,4 @@
-"""The vision features: what the vision sense saw in one image.
+"""The vision measurements: what the vision sense saw in one image.
 
 The catalogue for whoever writes a vision detector: everything it can read.
 """
@@ -6,6 +6,8 @@ The catalogue for whoever writes a vision detector: everything it can read.
 from dataclasses import dataclass
 
 import numpy as np
+
+from reachy_alive.perception.measurements import Measurements
 
 
 @dataclass(frozen=True)
@@ -57,22 +59,15 @@ class Face2D:
 
 
 @dataclass(frozen=True)
-class VisionFeatures:
+class VisionMeasurements(Measurements):
     """What the camera saw in one image: what every vision detector reads.
 
     Attributes:
-        perceived_at: When the sense perceived this, in seconds, on
-            time.monotonic()'s clock: every fact a detector records from it
-            is dated with it.
         camera: How the camera sees the image analysed.
         measured_head_pose: T_world_head, measured as the image was grabbed.
         faces: Every face in view, widest first.
-        robot_moving_itself: Whether a move was playing or had just ended, so
-            the view itself may have been moving.
     """
 
-    perceived_at: float
     camera: CameraInfo
     measured_head_pose: np.ndarray
     faces: tuple[Face2D, ...]
-    robot_moving_itself: bool

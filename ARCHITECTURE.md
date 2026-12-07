@@ -170,17 +170,18 @@ when it ends: the senses read it.
 Four senses run next to the loop, each in its own thread, started by
 `SenseManager`: the inertial unit, touch (the antennas), hearing and vision.
 
-- A **sense** reads its sensor, and describes each reading by its
-  **features**.
-- Its **detectors** turn those features into **facts** in the state: a
+- A **sense** reads its sensor, and gives what it measured in each reading:
+  its **measurements**, only what the sensor gave.
+- Its **detectors** turn those measurements into **facts** in the state: a
   bump, an antenna pushed, a sudden noise, a face in view.
 
 While a move plays, and just after, the robot feels itself: its motors
-shake the head and make noise. The detectors know it from what the
-controller recorded, and record nothing then.
+shake the head and make noise. Each detector asks the robot's state
+(`state.robot`) whether the robot was moving itself when a reading was
+taken, and records nothing then.
 
 The app's page shows the facts, and can switch a sense off. The gaze reacts
-to faces and speech; the reflexes come next. How a sense, its features and its detectors fit together:
+to faces and speech; the reflexes come next. How a sense, its measurements and its detectors fit together:
 [perception/README.md](./reachy_alive/perception/README.md).
 
 ## State
@@ -270,11 +271,13 @@ what lets reflexes and deliberation join later without touching the rest.
 - **Commanded pose** (`CommandedPose`): what the robot is doing itself,
   kept as a fact so the senses can tell its own motion and sounds from the
   world's: the pose sent, and whether a move is playing, waking up included.
-- **Sense**: reads one of the robot's sensors in its own thread, and
-  describes each reading by its **features**, such as how loud a frame of
-  sound is. It never says what they mean, and never drives the robot.
-- **Detector**: reads the features of one sense, and records what they mean
-  as a fact in the state, such as a sudden noise.
+- **Sense**: reads one of the robot's sensors in its own thread, and gives
+  what it measured in each reading, its **measurements**, such as how loud
+  a frame of sound is. It never says what they mean, and never drives the
+  robot.
+- **Detector**: reads the measurements of one sense, and records what they
+  mean as a fact in the state, such as a sudden noise. It asks the robot's
+  state whether a reading was disturbed by the robot's own motion.
 - **The app's page**: the web page the app serves. It shows up next to
   Reachy Mini Control while the app runs, or at `http://localhost:8042`.
 

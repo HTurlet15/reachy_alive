@@ -6,7 +6,8 @@ import numpy as np
 
 from reachy_alive.frames import camera_to_world
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.vision.vision_features import Face2D, VisionFeatures
+from reachy_alive.perception.vision.vision_measurements import Face2D, VisionMeasurements
+from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
 
 logger = logging.getLogger(__name__)
@@ -41,9 +42,9 @@ class FacePresenceDetector(Detector):
     # 0.5 to 2.5 m. Faces vary by about 20 %, and so does the distance.
     AVERAGE_FACE_WIDTH_M = 0.195
 
-    def __init__(self, facts: VisionFacts) -> None:
+    def __init__(self, facts: VisionFacts, robot: RobotState) -> None:
         """Start with no face in view."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self._filter = FaceFilter()
         self.forget()
 
@@ -56,12 +57,16 @@ class FacePresenceDetector(Detector):
         self._filter.forget()
         self._facts.forget_face()
 
-    def _detect(self, features: VisionFeatures) -> None:
+    def _detect(self, measurements: VisionMeasurements) -> None:
         """Follow the face through one image, and record what changed."""
-        t = features.perceived_at
+        t = measurements.perceived_at
         min_score = self.KEEP_SCORE if self._in_view else self.FIND_SCORE
         # Nearest first: the sense sorts them.
-        faces = [self.face_3d(face, features) for face in features.faces if face.score >= min_score]
+        faces = [
+            self.face_3d(face, measurements)
+            for face in measurements.faces
+            if face.score >= min_score
+        ]
         faces = [face for face in faces if face.distance_m <= self.MAX_FACE_DISTANCE_M]
         tracked = self._filter.predicted_at(t) if self._in_view else None
         if tracked is not None:
@@ -73,15 +78,15 @@ class FacePresenceDetector(Detector):
         self._follow_face(t, faces[0])
 
     @classmethod
-    def face_3d(cls, face: Face2D, features: VisionFeatures) -> Face3D:
+    def face_3d(cls, face: Face2D, measurements: VisionMeasurements) -> Face3D:
         """Return where a face seen in the image is, in the world frame."""
-        camera = features.camera
+        camera = measurements.camera
         distance_m = camera.distance_of(face.width_px, cls.AVERAGE_FACE_WIDTH_M)
         nose_camera_m = camera.point_at(face.nose_x_px, face.nose_y_px, distance_m)
-        x_m, y_m, z_m = camera_to_world(nose_camera_m, features.measured_head_pose)
+        x_m, y_m, z_m = camera_to_world(nose_camera_m, measurements.measured_head_pose)
         return Face3D(x_m=float(x_m), y_m=float(y_m), z_m=float(z_m))
 
-    def _while_robot_moves(self, features: VisionFeatures) -> None:
+    def _while_robot_moves(self, measurements: VisionMeasurements) -> None:
         """Count absence, and a face not yet in view, again from scratch once the move is over.
 
         The robot's own move blurs or turns the camera: no evidence either way.

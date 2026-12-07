@@ -4,8 +4,9 @@ import csv
 from pathlib import Path
 
 from reachy_alive.perception.inertial.bump_detector import BumpDetector
-from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
+from tests.perception.fake_robot import ALWAYS_MOVING_ROBOT, STILL_ROBOT
 
 DATA = Path(__file__).parent.parent / "data"
 STILL = (0.0, 0.0, 9.81)
@@ -21,13 +22,13 @@ def load_accelerometer(name: str) -> list[tuple[float, tuple[float, float, float
         ]
 
 
-def bump_times(readings, robot_moving_itself: bool = False) -> list[float]:
+def bump_times(readings, robot=STILL_ROBOT) -> list[float]:
     """Feed readings to a fresh BumpDetector and return when it recorded bumps."""
     facts = InertialFacts()
-    detector = BumpDetector(facts)
+    detector = BumpDetector(facts, robot)
     times = []
     for t, accelerometer in readings:
-        detector.update(InertialFeatures(t, accelerometer, robot_moving_itself))
+        detector.update(InertialMeasurements(t, accelerometer))
         if facts.last_bump_at() == t:
             times.append(t)
     return times
@@ -63,7 +64,7 @@ def test_a_second_bump_after_the_refractory_period_counts():
 
 
 def test_nothing_is_felt_while_the_robot_moves_itself():
-    assert bump_times([(0.0, JOLT)], robot_moving_itself=True) == []
+    assert bump_times([(0.0, JOLT)], robot=ALWAYS_MOVING_ROBOT) == []
 
 
 # Recordings from the robot (sprint B spike). imu_rest.csv: nothing for 10 s,
@@ -92,7 +93,7 @@ def test_breathing_alone_is_no_bump():
 
 
 def test_a_sneeze_reads_as_bumps_to_the_detector_alone():
-    # Without robot_moving_itself, the robot's own sneeze shakes it like a knock.
+    # Without knowing the robot moves itself, its own sneeze shakes it like a knock.
     times = bump_times(load_accelerometer("imu_self_motion.csv"))
 
     assert [t for t in times if 13.5 <= t < 19.5] != []
@@ -100,7 +101,7 @@ def test_a_sneeze_reads_as_bumps_to_the_detector_alone():
 
 def test_forgetting_keeps_the_last_bump():
     facts = InertialFacts()
-    detector = BumpDetector(facts)
+    detector = BumpDetector(facts, STILL_ROBOT)
     facts.record_bump(1.0)
 
     detector.forget()

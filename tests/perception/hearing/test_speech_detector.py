@@ -1,8 +1,9 @@
 """Unit tests for SpeechDetector: the voice probability becomes speech that starts and ends."""
 
-from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.perception.hearing.speech_detector import SpeechDetector
 from reachy_alive.state.hearing_facts import HearingFacts
+from tests.perception.fake_robot import STILL_ROBOT
 
 FRAME_S = 0.02
 START = 100.0  # perceived_at of the first frame, on time.monotonic()'s clock
@@ -18,14 +19,13 @@ def at(probability, seconds):
 def heard(probabilities):
     """Feed one frame per probability, 20 ms apart, to a new detector, and return its facts."""
     facts = HearingFacts()
-    detector = SpeechDetector(facts)
+    detector = SpeechDetector(facts, STILL_ROBOT)
     for i, probability in enumerate(probabilities):
         detector.update(
-            HearingFeatures(
+            HearingMeasurements(
                 perceived_at=START + i * FRAME_S,
                 time_listened_s=i * FRAME_S,
                 level_dbfs=-40.0,
-                robot_moving_itself=False,
                 voice_probability=probability,
             )
         )
@@ -93,13 +93,12 @@ def test_speech_can_start_again_after_it_ended():
 
 def test_forgetting_clears_the_speech_going_on():
     facts = HearingFacts()
-    detector = SpeechDetector(facts)
+    detector = SpeechDetector(facts, STILL_ROBOT)
     detector.update(
-        HearingFeatures(
+        HearingMeasurements(
             perceived_at=START,
             time_listened_s=0.02,
             level_dbfs=-40.0,
-            robot_moving_itself=False,
             voice_probability=VOICE,
         )
     )

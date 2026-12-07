@@ -14,10 +14,9 @@ import time
 import numpy as np
 from reachy_mini import ReachyMini
 
-from reachy_alive.perception.hearing.hearing_features import HearingFeatures
+from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.perception.hearing.voice_model import VoiceModel
 from reachy_alive.perception.sense import Sense
-from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.settings import Settings
 
 # Given to silence: a level in decibels has no value at zero.
@@ -25,7 +24,7 @@ SILENCE_DBFS = -100.0
 
 
 class HearingSense(Sense):
-    """Listens to the microphones and describes each frame of sound by its HearingFeatures.
+    """Listens to the microphones and describes each frame of sound by its HearingMeasurements.
 
     Sound arrives in SDK chunks of any length: the sense cuts it into frames,
     and times them by how long it has listened.
@@ -48,7 +47,6 @@ class HearingSense(Sense):
     def __init__(
         self,
         reachy_mini: ReachyMini,
-        robot: RobotState,
         settings: Settings,
         voice_model: VoiceModel | None = None,
     ) -> None:
@@ -56,12 +54,11 @@ class HearingSense(Sense):
 
         Args:
             reachy_mini: Connected robot instance, only listened to.
-            robot: Where the sense learns whether the robot is moving itself.
             settings: Where the sense learns whether the page switched it off.
             voice_model: Says how much the sound sounds like a voice; Silero's,
                 by default. Tests pass a fake one.
         """
-        super().__init__(reachy_mini, robot, settings)
+        super().__init__(reachy_mini, settings)
         self._voice_model = voice_model or VoiceModel()
         self._sample_rate_hz = reachy_mini.media.get_input_audio_samplerate()
         self._samples_per_frame = round(self._sample_rate_hz * self.FRAME_S)
@@ -74,9 +71,9 @@ class HearingSense(Sense):
         """Return whether the robot has microphones: without any, the sample rate isn't positive."""
         return self._sample_rate_hz > 0
 
-    def _extract_features(
-        self, perceived_at: float, robot_moving_itself: bool
-    ) -> HearingFeatures | None:
+    def _measure(
+        self, perceived_at: float
+    ) -> HearingMeasurements | None:
         """Describe the next frame of sound, or return None if no full frame came yet.
 
         The first reading starts the recording. After a long gap, hearing was
@@ -96,11 +93,10 @@ class HearingSense(Sense):
 
         frame = self._take_frame()
         self._time_listened_s += self.FRAME_S
-        return HearingFeatures(
+        return HearingMeasurements(
             perceived_at=perceived_at,
             time_listened_s=self._time_listened_s,
             level_dbfs=self.loudness_dbfs(frame),
-            robot_moving_itself=robot_moving_itself,
             voice_probability=self._voice_model.hear(frame),
         )
 

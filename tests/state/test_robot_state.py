@@ -46,6 +46,27 @@ def test_starting_a_move_keeps_when_the_last_one_ended():
     assert robot.last_move_ended_at() == ended_at
 
 
+def test_a_still_robot_does_not_move_itself():
+    assert RobotState().is_moving_itself_at(10.0) is False
+
+
+def test_the_robot_moves_itself_while_a_move_plays():
+    robot = RobotState()
+    robot.set_move_playing(True)
+
+    assert robot.is_moving_itself_at(time.monotonic()) is True
+
+
+def test_the_robot_still_moves_itself_until_it_settles():
+    robot = RobotState()
+    robot.set_move_playing(True)
+    robot.set_move_playing(False)
+    ended_at = robot.last_move_ended_at()
+
+    assert robot.is_moving_itself_at(ended_at + 0.3) is True  # within SETTLE_AFTER_MOVE_S
+    assert robot.is_moving_itself_at(ended_at + 0.6) is False
+
+
 def test_no_commanded_pose_at_first():
     assert RobotState().last_commanded_pose() is None
 

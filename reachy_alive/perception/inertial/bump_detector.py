@@ -4,8 +4,9 @@ import logging
 import math
 
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
+from reachy_alive.state.robot_state import RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -24,22 +25,22 @@ class BumpDetector(Detector):
     # How long readings are ignored after a bump, while the head rings.
     REFRACTORY_S = 0.3
 
-    def __init__(self, facts: InertialFacts) -> None:
+    def __init__(self, facts: InertialFacts, robot: RobotState) -> None:
         """Start with no bump to wait out."""
-        super().__init__(facts)
+        super().__init__(facts, robot)
         self.forget()
 
     def forget(self) -> None:
         """Forget the bump being waited out. The last bump stays: it still happened."""
         self._ignore_until = -math.inf
 
-    def _detect(self, features: InertialFeatures) -> None:
+    def _detect(self, measurements: InertialMeasurements) -> None:
         """Record a bump if one starts on this reading."""
-        head_still_rings = features.perceived_at < self._ignore_until
+        head_still_rings = measurements.perceived_at < self._ignore_until
         strays_from_gravity = (
-            abs(math.hypot(*features.accelerometer) - self.GRAVITY_M_S2) >= self.THRESHOLD_M_S2
+            abs(math.hypot(*measurements.accelerometer) - self.GRAVITY_M_S2) >= self.THRESHOLD_M_S2
         )
         if strays_from_gravity and not head_still_rings:
-            self._ignore_until = features.perceived_at + self.REFRACTORY_S
-            self._facts.record_bump(features.perceived_at)
+            self._ignore_until = measurements.perceived_at + self.REFRACTORY_S
+            self._facts.record_bump(measurements.perceived_at)
             logger.info("Bump")

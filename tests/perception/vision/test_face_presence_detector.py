@@ -11,12 +11,13 @@ from reachy_alive.perception.vision.face_presence_detector import (
     FaceFilter,
     FacePresenceDetector,
 )
-from reachy_alive.perception.vision.vision_features import (
+from reachy_alive.perception.vision.vision_measurements import (
     CameraInfo,
     Face2D,
-    VisionFeatures,
+    VisionMeasurements,
 )
 from reachy_alive.state.vision_facts import Face3D, TrackedFace, VisionFacts
+from tests.perception.fake_robot import STILL_ROBOT, FakeRobot
 
 FRAME_PERIOD_S = 0.2
 CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
@@ -42,20 +43,16 @@ NEARER = face_at(0.6, nose_x_px=80.0)
 TOO_FAR = face_at(FacePresenceDetector.MAX_FACE_DISTANCE_M + 0.5)
 
 
-def make_detector() -> tuple[FacePresenceDetector, VisionFacts]:
+def make_detector(robot=STILL_ROBOT) -> tuple[FacePresenceDetector, VisionFacts]:
     """Build a detector, and the facts it records into."""
     facts = VisionFacts()
-    return FacePresenceDetector(facts), facts
+    return FacePresenceDetector(facts, robot), facts
 
 
-def seen(t, *faces, head_pose=STRAIGHT_AHEAD, robot_moving_itself=False) -> VisionFeatures:
-    """The features of one image taken at t, the head measured at head_pose."""
-    return VisionFeatures(
-        perceived_at=t,
-        camera=CAMERA,
-        measured_head_pose=head_pose,
-        faces=faces,
-        robot_moving_itself=robot_moving_itself,
+def seen(t, *faces, head_pose=STRAIGHT_AHEAD) -> VisionMeasurements:
+    """The measurements of one image taken at t, the head measured at head_pose."""
+    return VisionMeasurements(
+        perceived_at=t, camera=CAMERA, measured_head_pose=head_pose, faces=faces
     )
 
 
@@ -64,12 +61,13 @@ def in_world(face: Face2D):
     return FacePresenceDetector.face_3d(face, seen(0.0, face))
 
 
-def show(detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: Face2D,
-         robot_moving_itself: bool = False) -> float:
-    """Feed one image's features every FRAME_PERIOD_S for `duration_s`; return when it stopped."""
+def show(
+    detector: FacePresenceDetector, start_s: float, duration_s: float, *faces: Face2D
+) -> float:
+    """Feed one image's measurements every FRAME_PERIOD_S for `duration_s`; return the end."""
     t = start_s
     while t < start_s + duration_s - 1e-9:
-        detector.update(seen(t, *faces, robot_moving_itself=robot_moving_itself))
+        detector.update(seen(t, *faces))
         t = round(t + FRAME_PERIOD_S, 6)
     return t
 
@@ -186,16 +184,16 @@ def test_a_face_in_view_seen_only_far_from_where_it_was_is_lost_then_the_other_f
 
 
 def test_images_taken_while_the_robot_moves_itself_are_ignored():
-    detector, facts = make_detector()
+    detector, facts = make_detector(FakeRobot(moving_during=((1.0, 3.0),)))
     t = show(detector, 0.0, 1.0, NEAR)
-    show(detector, t, 2.0, robot_moving_itself=True)  # the camera swings: no face in view
+    show(detector, t, 2.0)  # the robot moves itself, the camera swings: no face in view
     assert facts.face_seen_since() == 0.0
 
 
 def test_a_face_still_there_after_a_move_is_not_lost_at_once():
-    detector, facts = make_detector()
+    detector, facts = make_detector(FakeRobot(moving_during=((1.0, 11.0),)))
     t = show(detector, 0.0, 1.0, NEAR)
-    t = show(detector, t, 10.0, robot_moving_itself=True)  # a long move
+    t = show(detector, t, 10.0)  # a long move
     t = show(detector, t, 0.2)  # the first image after the move misses the face
     show(detector, t, 0.4, NEAR)
     assert facts.face_seen_since() == 0.0
@@ -203,17 +201,17 @@ def test_a_face_still_there_after_a_move_is_not_lost_at_once():
 
 
 def test_glimpses_on_either_side_of_a_move_do_not_add_up():
-    detector, facts = make_detector()
+    detector, facts = make_detector(FakeRobot(moving_during=((0.2, 10.2),)))
     t = show(detector, 0.0, 0.2, NEAR)  # one stray image before the move
-    t = show(detector, t, 10.0, robot_moving_itself=True)
+    t = show(detector, t, 10.0)  # the move
     show(detector, t, 0.2, NEAR)  # one image after it
     assert facts.face_seen_since() is None
 
 
 def test_a_face_gone_during_a_move_is_lost_a_while_after_it():
-    detector, facts = make_detector()
+    detector, facts = make_detector(FakeRobot(moving_during=((1.0, 11.0),)))
     t = show(detector, 0.0, 1.0, NEAR)
-    t = show(detector, t, 10.0, robot_moving_itself=True)
+    t = show(detector, t, 10.0)  # the move
     show(detector, t, 2.0)  # nobody there once the move is over
     assert facts.face_seen_since() is None
     assert facts.last_face_lost_at() == 0.8
@@ -291,9 +289,9 @@ def test_the_face_in_view_is_tracked_since_the_latest_image():
 
 
 def test_the_tracking_starts_over_after_a_move():
-    detector, facts = make_detector()
+    detector, facts = make_detector(FakeRobot(moving_during=((1.0, 2.0),)))
     t = show(detector, 0.0, 1.0, NEAR)
-    t = show(detector, t, 1.0, NEAR, robot_moving_itself=True)
+    t = show(detector, t, 1.0, NEAR)  # the move
     far_aside = face_at(1.0, nose_x_px=20.0)  # one focal length aside: 1 m
 
     show(detector, t, 0.2, far_aside)

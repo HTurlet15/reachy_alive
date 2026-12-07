@@ -5,12 +5,12 @@ every detector follows, see [`../README.md`](../README.md).
 
 ## What it gives
 
-One `InertialFeatures` 50 times a second:
+One `InertialMeasurements` 50 times a second:
 
 - `accelerometer`: the (x, y, z) acceleration, in m/s², gravity included.
-- Like every sense: `perceived_at` and `robot_moving_itself`.
+- Like every sense: `perceived_at`, when the sense asked its sensor.
 
-Details in [`inertial_features.py`](inertial_features.py).
+Details in [`inertial_measurements.py`](inertial_measurements.py).
 
 ## Watch out for
 

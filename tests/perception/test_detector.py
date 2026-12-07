@@ -1,65 +1,56 @@
 """Unit tests for Detector, the contract every detector follows, and the tools detectors share."""
 
 import math
-from dataclasses import dataclass
 
 import pytest
 
 from reachy_alive.perception.detector import Background, Detector, SchmittTrigger
+from reachy_alive.perception.measurements import Measurements
+from tests.perception.fake_robot import ALWAYS_MOVING_ROBOT, STILL_ROBOT
 
-
-@dataclass(frozen=True)
-class MadeUpFeatures:
-    """The least features a detector can read."""
-
-    perceived_at: float
-    robot_moving_itself: bool
-
-
-STILL = MadeUpFeatures(perceived_at=1.0, robot_moving_itself=False)
-MOVING = MadeUpFeatures(perceived_at=1.0, robot_moving_itself=True)
+READING = Measurements(perceived_at=1.0)
 
 
 class MinimalDetector(Detector):
-    """A detector that writes only what it must: _detect. It keeps all the features it reads."""
+    """A detector that writes only what it must: _detect. It keeps all the measurements it reads."""
 
-    def __init__(self, facts) -> None:
-        super().__init__(facts)
+    def __init__(self, facts, robot) -> None:
+        super().__init__(facts, robot)
         self.detected = []
 
-    def _detect(self, features: MadeUpFeatures) -> None:
-        self.detected.append(features)
+    def _detect(self, measurements: Measurements) -> None:
+        self.detected.append(measurements)
 
     def forget(self) -> None:
         self.detected.clear()
 
 
-def test_a_detector_reads_the_features_the_robot_did_not_disturb():
-    detector = MinimalDetector(facts="the facts")
+def test_a_detector_reads_the_measurements_the_robot_did_not_disturb():
+    detector = MinimalDetector(facts="the facts", robot=STILL_ROBOT)
 
-    detector.update(STILL)
+    detector.update(READING)
 
-    assert detector.detected == [STILL]
+    assert detector.detected == [READING]
 
 
-def test_features_disturbed_by_the_robot_are_ignored_by_default():
-    detector = MinimalDetector(facts="the facts")
+def test_measurements_disturbed_by_the_robot_are_ignored_by_default():
+    detector = MinimalDetector(facts="the facts", robot=ALWAYS_MOVING_ROBOT)
 
-    detector.update(MOVING)
+    detector.update(READING)
 
     assert detector.detected == []
 
 
-def test_a_detector_can_follow_the_features_disturbed_by_the_robot():
+def test_a_detector_can_follow_the_measurements_disturbed_by_the_robot():
     class FollowingDetector(MinimalDetector):
-        def _while_robot_moves(self, features: MadeUpFeatures) -> None:
-            self.followed = features
+        def _while_robot_moves(self, measurements: Measurements) -> None:
+            self.followed = measurements
 
-    detector = FollowingDetector(facts="the facts")
+    detector = FollowingDetector(facts="the facts", robot=ALWAYS_MOVING_ROBOT)
 
-    detector.update(MOVING)
+    detector.update(READING)
 
-    assert detector.followed == MOVING
+    assert detector.followed == READING
     assert detector.detected == []
 
 
@@ -69,16 +60,16 @@ def test_a_detector_without_detect_cannot_be_built():
             pass
 
     with pytest.raises(TypeError):
-        BlindDetector(facts="the facts")
+        BlindDetector(facts="the facts", robot=STILL_ROBOT)
 
 
 def test_a_detector_without_forget_cannot_be_built():
     class ForgetfulDetector(Detector):
-        def _detect(self, features) -> None:
+        def _detect(self, measurements) -> None:
             pass
 
     with pytest.raises(TypeError):
-        ForgetfulDetector(facts="the facts")
+        ForgetfulDetector(facts="the facts", robot=STILL_ROBOT)
 
 
 # SchmittTrigger, with the antennas' thresholds: on at 5, off under 3

@@ -8,7 +8,7 @@ organized, its rules, its code map and its roadmap;
 [reachy_alive/moves/README.md](./reachy_alive/moves/README.md) for the Move
 contract and how moves are written;
 [reachy_alive/perception/README.md](./reachy_alive/perception/README.md)
-for how senses, features and detectors fit, and how detectors are written;
+for how senses, measurements and detectors fit, and how detectors are written;
 [CONVENTIONS.md](./CONVENTIONS.md) for how to name anything.
 This file only holds what those don't:
 what not to touch, the internals, the environment, and how to work with me.

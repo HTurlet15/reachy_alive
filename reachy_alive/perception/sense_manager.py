@@ -1,7 +1,7 @@
-"""SenseManager: runs the robot's senses, and carries their features to the detectors.
+"""SenseManager: runs the robot's senses, and carries their measurements to the detectors.
 
-A sense describes each reading of its sensor by its features. A detector reads
-them and records facts. Neither knows the other: SenseManager carries the features.
+A sense describes each reading of its sensor by its measurements. A detector reads
+them and records facts. Neither knows the other: SenseManager carries the measurements.
 Any `*_detector.py` file in a sense's folder is one of its detectors.
 """
 
@@ -22,6 +22,7 @@ from reachy_alive.perception.inertial.inertial_sense import InertialSense
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.touch.touch_sense import TouchSense
 from reachy_alive.perception.vision.vision_sense import VisionSense
+from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.state import State
 
 logger = logging.getLogger(__name__)
@@ -40,21 +41,27 @@ class SenseManager:
 
         Args:
             reachy_mini: Connected robot instance, only read.
-            state: Each sense reads the robot's state and the settings; each
-                detector writes its sense's facts.
+            state: Each sense reads the settings; each detector reads the
+                robot's state and writes its sense's facts.
         """
         robot, settings = state.robot, state.settings
         # Each sense with its detectors, found in the sense's folder.
         self._senses = [
-            (VisionSense(reachy_mini, robot, settings), self.find_detectors(vision, state.vision)),
             (
-                InertialSense(reachy_mini, robot, settings),
-                self.find_detectors(inertial, state.inertial),
+                VisionSense(reachy_mini, settings),
+                self.find_detectors(vision, state.vision, robot),
             ),
-            (TouchSense(reachy_mini, robot, settings), self.find_detectors(touch, state.touch)),
             (
-                HearingSense(reachy_mini, robot, settings),
-                self.find_detectors(hearing, state.hearing),
+                InertialSense(reachy_mini, settings),
+                self.find_detectors(inertial, state.inertial, robot),
+            ),
+            (
+                TouchSense(reachy_mini, settings),
+                self.find_detectors(touch, state.touch, robot),
+            ),
+            (
+                HearingSense(reachy_mini, settings),
+                self.find_detectors(hearing, state.hearing, robot),
             ),
         ]
         self._threads: list[threading.Thread] = []
@@ -94,8 +101,8 @@ class SenseManager:
             thread.join(timeout=self.STOP_TIMEOUT_S)
 
     @staticmethod
-    def find_detectors(sense_folder: ModuleType, facts) -> list:
-        """Build each detector of a sense's folder, giving it the sense's facts.
+    def find_detectors(sense_folder: ModuleType, facts, robot: RobotState) -> list:
+        """Build each detector of a sense's folder, with the sense's facts and the robot's state.
 
         A detector is a class that inherits Detector, written in a
         `*_detector.py` file of that folder. A file that fails to load is skipped, so the
@@ -108,7 +115,7 @@ class SenseManager:
             try:
                 module = importlib.import_module(f"{sense_folder.__name__}.{file.name}")
                 detectors += [
-                    cls(facts)
+                    cls(facts, robot)
                     for _, cls in inspect.getmembers(module, inspect.isclass)
                     # cls.__module__: written in this file, not imported into it
                     if issubclass(cls, Detector) and cls.__module__ == module.__name__
@@ -119,10 +126,10 @@ class SenseManager:
 
     @staticmethod
     def run_sense(sense: Sense, detectors: list, stop_event: threading.Event) -> None:
-        """Run a sense until stop_event is set, handing the features it perceives to its detectors.
+        """Run a sense until stop_event is set, handing its measurements to its detectors.
 
         Each turn, while the page has the sense switched on: perceive, hand the
-        features to every detector, then wait for the rest of PERIOD_S. Switched
+        measurements to every detector, then wait for the rest of PERIOD_S. Switched
         off, the sense isn't read, so it costs nothing, and its detectors forget
         what they knew: forgetting again changes nothing. A sense that fails is
         logged and stopped. A detector that fails is switched off, so the sense
@@ -130,7 +137,7 @@ class SenseManager:
 
         Args:
             sense: The sense to run.
-            detectors: Each has update(features) and forget().
+            detectors: Each has update(measurements) and forget().
             stop_event: Set externally to stop the sense.
         """
         try:
@@ -141,20 +148,20 @@ class SenseManager:
                     continue
 
                 started_at = time.monotonic()
-                features = sense.perceive(started_at)
-                if features is not None:
-                    SenseManager._update_detectors(features, detectors)
+                measurements = sense.perceive(started_at)
+                if measurements is not None:
+                    SenseManager._update_detectors(measurements, detectors)
                 elapsed_s = time.monotonic() - started_at
                 stop_event.wait(max(0.0, sense.PERIOD_S - elapsed_s))  # wakes at once on stop
         except Exception:
             logger.exception("%s failed: stopped", type(sense).__name__)
 
     @staticmethod
-    def _update_detectors(features, detectors: list) -> None:
-        """Hand the features of one reading to every detector, and switch off any that fails."""
+    def _update_detectors(measurements, detectors: list) -> None:
+        """Hand the measurements of one reading to every detector, and switch off any that fails."""
         for detector in list(detectors):  # a copy: failing ones leave the list
             try:
-                detector.update(features)
+                detector.update(measurements)
             except Exception:
                 logger.exception("%s failed: switched off", type(detector).__name__)
                 detectors.remove(detector)

@@ -71,9 +71,10 @@ A new sense picks its types from this list; a new reflex adds none.
 | An order | `Proposal`, `LookAt`, a `Move` | shared, never redefined | |
 | What was sent | `RobotCommand`, `CommandedPose` | shared, never redefined | |
 
-Measurements hold only what the sensor gave. What the robot itself sent (the
-`CommandedPose`, whether a move plays) reaches a detector separately:
-`_detect(measurements, commanded_pose)`.
+Measurements hold only what the sensor gave. What the robot itself was doing
+(whether it moved itself, the last `CommandedPose`) a detector reads from the
+robot's state, given at construction like its facts:
+`Detector(facts, robot)`. A sensor switched off gives no reading: `None`.
 
 ## Time
 
@@ -124,7 +125,7 @@ Four frames, each fixed to a physical part (as in ROS REP-103 and REP-105):
 | estimated | deduced from several measurements |
 
 When two values of the same quantity meet in one place, each names its
-kind, first: the touch sense compares `commanded_rad` with `measured_rad`.
+kind, first: the push detector compares `commanded_rad` with `measured_rad`.
 A value that meets no other of its quantity needs no kind: a `FaceTrack` is
 the only face position in play.
 
@@ -158,8 +159,6 @@ an empty table means the code follows its conventions.
 
 | Today | Convention | Fixed by |
 |---|---|---|
-| `VisionFeatures`, `HearingFeatures`, `TouchFeatures`, `InertialFeatures` (`*_features.py`) | `<Sense>Measurements` (`*_measurements.py`), stamped by one shared base | PR 2 |
-| `TouchFeatures.targets_rad`, `robot_moving_itself` in every features class | passed to detectors with the `CommandedPose`, not in the measurements | PR 2 |
 | `Face2D`, `ScoredFace` | `FaceDetection` (`box_image_px`, `score`) | PR 3 |
 | `LookAt.yaw_rad`, `LookAt.pitch_rad` | `yaw_world_rad`, `pitch_world_rad` | PR 3 |
 | `Face3D` (`x_m`, `y_m`, `z_m`), `TrackedFace` | `FaceTrack` (`position_world_m`, `velocity_world_m_s`) | PR 3 |

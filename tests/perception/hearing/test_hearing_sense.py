@@ -51,15 +51,15 @@ def make_sense(chunks: list, sample_rate_hz: int = SAMPLE_RATE_HZ, voice_model=N
     reachy_mini.media.get_audio_sample.side_effect = chunks + [None] * 100
     state = State()
     sense = HearingSense(
-        reachy_mini, state.robot, state.settings, voice_model=voice_model or FakeVoiceModel()
+        reachy_mini, state.settings, voice_model=voice_model or FakeVoiceModel()
     )
     return sense, state, reachy_mini
 
 
-def features_from(sense: HearingSense, readings: int) -> list:
-    """Take `readings` readings, 10 ms apart, and return the features of the frames they gave."""
+def measurements_from(sense: HearingSense, readings: int) -> list:
+    """Take `readings` readings, 10 ms apart, and return the frames' measurements."""
     readings = [sense.perceive(i * 0.01) for i in range(readings)]
-    return [features for features in readings if features is not None]
+    return [measurements for measurements in readings if measurements is not None]
 
 
 # loudness_dbfs
@@ -83,22 +83,22 @@ def test_halving_the_sound_lowers_it_by_6_db():
 # Frames
 
 
-def test_each_frame_of_sound_gets_its_own_features():
+def test_each_frame_of_sound_gets_its_own_measurements():
     sense, _, _ = make_sense(chunks_of(sound(QUIET, 0.1), FRAME_SAMPLES))
 
-    frames = features_from(sense, 10)
+    frames = measurements_from(sense, 10)
 
     assert len(frames) == 5
     assert frames[0].level_dbfs == pytest.approx(-60.0)
 
 
-def test_the_features_are_dated_by_the_reading_and_timed_by_the_sound():
+def test_the_measurements_are_dated_by_the_reading_and_timed_by_the_sound():
     sense, _, _ = make_sense(chunks_of(sound(QUIET, 0.04), FRAME_SAMPLES))
 
     frames = [sense.perceive(5.0), sense.perceive(5.2)]
 
-    assert [features.perceived_at for features in frames] == [5.0, 5.2]
-    assert [features.time_listened_s for features in frames] == pytest.approx([0.02, 0.04])
+    assert [measurements.perceived_at for measurements in frames] == [5.0, 5.2]
+    assert [measurements.time_listened_s for measurements in frames] == pytest.approx([0.02, 0.04])
 
 
 def test_a_loud_frame_reads_loud():
@@ -110,19 +110,19 @@ def test_a_loud_frame_reads_loud():
 def test_small_chunks_are_gathered_into_frames():
     sense, _, _ = make_sense(chunks_of(sound(QUIET, 0.1), 123))
 
-    assert len(features_from(sense, 20)) == 5
+    assert len(measurements_from(sense, 20)) == 5
 
 
 def test_a_big_chunk_gives_one_frame_per_reading():
     sense, _, reachy_mini = make_sense([sound(QUIET, 0.1)])
 
-    frames = features_from(sense, 5)
+    frames = measurements_from(sense, 5)
 
     assert len(frames) == 5
     assert reachy_mini.media.get_audio_sample.call_count == 1
 
 
-def test_no_features_without_sound():
+def test_no_measurements_without_sound():
     sense, _, _ = make_sense([])
 
     assert sense.perceive(0.0) is None
@@ -131,32 +131,12 @@ def test_no_features_without_sound():
 # The robot's own moves
 
 
-def test_the_features_say_when_a_move_plays():
-    sense, state, _ = make_sense(chunks_of(sound(QUIET, 0.02), FRAME_SAMPLES))
-    state.robot.set_move_playing(True)
-
-    assert sense.perceive(0.0).robot_moving_itself is True
-
-
-def test_the_features_say_when_the_robot_just_moved_itself():
-    sense, state, _ = make_sense(chunks_of(sound(QUIET, 0.04), FRAME_SAMPLES))
-    state.robot.set_move_playing(True)
-    state.robot.set_move_playing(False)
-    ended_at = state.robot.last_move_ended_at()
-
-    assert sense.perceive(ended_at + 0.3).robot_moving_itself is True  # within SETTLE_AFTER_MOVE_S
-    assert sense.perceive(ended_at + 0.6).robot_moving_itself is False
-
-
-# Voice
-
-
 def test_each_frame_goes_to_the_voice_model_in_order():
     first, second = np.full((320, 2), 0.1), np.full((320, 2), 0.2)
     voice_model = FakeVoiceModel()
     sense, _, _ = make_sense([np.concatenate([first, second])], voice_model=voice_model)
 
-    features_from(sense, 2)
+    measurements_from(sense, 2)
 
     assert len(voice_model.heard) == 2
     np.testing.assert_array_equal(voice_model.heard[0], np.full(320, 0.1))  # stereo made mono
@@ -166,9 +146,9 @@ def test_each_frame_goes_to_the_voice_model_in_order():
 def test_each_frame_carries_the_voice_model_answer():
     sense, _, _ = make_sense([sound(LOUD, 0.06)])
 
-    features = features_from(sense, 3)
+    measurements = measurements_from(sense, 3)
 
-    assert [frame.voice_probability for frame in features] == [0.1, 0.2, 0.3]
+    assert [frame.voice_probability for frame in measurements] == [0.1, 0.2, 0.3]
 
 
 def test_switching_hearing_back_on_makes_the_voice_model_forget():
@@ -185,11 +165,11 @@ def test_silero_is_the_voice_model_by_default():
     reachy_mini = MagicMock()
     reachy_mini.media.get_input_audio_samplerate.return_value = SAMPLE_RATE_HZ
     reachy_mini.media.get_audio_sample.side_effect = [sound(QUIET, 0.1)] + [None] * 100
-    sense = HearingSense(reachy_mini, State().robot, State().settings)
+    sense = HearingSense(reachy_mini, State().settings)
 
-    features = features_from(sense, 5)
+    measurements = measurements_from(sense, 5)
 
-    assert all(frame.voice_probability < 0.1 for frame in features)  # silence
+    assert all(frame.voice_probability < 0.1 for frame in measurements)  # silence
 
 
 # Microphones

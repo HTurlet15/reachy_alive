@@ -4,16 +4,15 @@ import logging
 
 from reachy_mini import ReachyMini
 
-from reachy_alive.perception.inertial.inertial_features import InertialFeatures
+from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.perception.sense import Sense
-from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.settings import Settings
 
 logger = logging.getLogger(__name__)
 
 
 class InertialSense(Sense):
-    """Reads the inertial unit and describes each reading by its InertialFeatures.
+    """Reads the inertial unit and describes each reading by its InertialMeasurements.
 
     It counts as available even in simulation: the SDK gives no data until
     the first reading, so it can't tell yet.
@@ -24,14 +23,14 @@ class InertialSense(Sense):
     # misses no sample, and BumpDetector.REFRACTORY_S absorbs a sample read twice.
     PERIOD_S = 0.01
 
-    def __init__(self, reachy_mini: ReachyMini, robot: RobotState, settings: Settings) -> None:
+    def __init__(self, reachy_mini: ReachyMini, settings: Settings) -> None:
         """Keep what the sense reads from, with no missing data reported yet."""
-        super().__init__(reachy_mini, robot, settings)
+        super().__init__(reachy_mini, settings)
         self._reported_missing_data = False
 
-    def _extract_features(
-        self, perceived_at: float, robot_moving_itself: bool
-    ) -> InertialFeatures | None:
+    def _measure(
+        self, perceived_at: float
+    ) -> InertialMeasurements | None:
         """Describe the latest reading, or return None if the inertial unit gives none."""
         reading = self._reachy_mini.imu
         if reading is None:
@@ -39,8 +38,7 @@ class InertialSense(Sense):
                 logger.info("No inertial unit data: nothing will be felt")
                 self._reported_missing_data = True
             return None
-        return InertialFeatures(
+        return InertialMeasurements(
             perceived_at=perceived_at,
             accelerometer=tuple(reading["accelerometer"]),
-            robot_moving_itself=robot_moving_itself,
         )
