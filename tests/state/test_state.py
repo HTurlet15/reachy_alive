@@ -70,6 +70,7 @@ def test_the_face_moves_but_stays_seen_since_it_appeared():
 
     assert vision.face_appeared_at() == 10.0
     assert vision.main_face() == FACE_MOVED
+    assert vision.last_face_seen_at() == FACE_MOVED.perceived_at  # each sighting counts
 
 
 def test_a_lost_face_leaves_no_position_behind():
@@ -78,7 +79,7 @@ def test_a_lost_face_leaves_no_position_behind():
 
     vision.record_face_lost(at=16.0, last_seen_at=15.0)
 
-    assert vision.face_appeared_at() is None
+    assert vision.face_appeared_at() == 10.0  # times stay: when it last appeared
     assert not vision.is_face_in_view()
     assert vision.main_face() is None
     assert vision.last_face_seen_at() == 15.0
@@ -91,10 +92,9 @@ def test_a_forgotten_face_leaves_no_departure_behind():
 
     vision.forget_face()
 
-    assert vision.face_appeared_at() is None
+    assert vision.face_appeared_at() == 10.0
     assert not vision.is_face_in_view()
     assert vision.main_face() is None
-    assert vision.last_face_seen_at() is None
     assert vision.face_loss_confirmed_at() is None
 
 

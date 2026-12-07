@@ -168,7 +168,9 @@ def _vision_report(state: State, now: float) -> VisionReport:
     vision = state.vision
     face = vision.main_face()
     return VisionReport(
-        face_seen_for_s=_seconds_since(vision.face_appeared_at(), now),
+        face_seen_for_s=(
+            _seconds_since(vision.face_appeared_at(), now) if vision.is_face_in_view() else None
+        ),
         face_distance_m=None if face is None else face.distance_m,
         last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
     )

@@ -139,8 +139,8 @@ class FaceAttention:
         Args:
             now: This tick's time.monotonic() reading.
         """
+        face_in_view = self._vision.is_face_in_view()
         appeared_at = self._vision.face_appeared_at()
-        face_in_view = appeared_at is not None
         speaking_in_view = face_in_view and self._hearing.speech_started_at() is not None
 
         # 1. A new face: attention starts, even if it was on where a lost face had been.
