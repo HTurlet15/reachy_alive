@@ -51,8 +51,8 @@ class HeadTrajectory:
         """Return where the head is going, left of the robot's front."""
         return self._yaw_turn.to_rad
 
-    def time_to_target_s(self) -> float:
-        """Return how long the head takes to get to its target, from where it set off."""
+    def turn_duration_s(self) -> float:
+        """Return how long the head's latest turn lasts in all, not the time left."""
         return self._yaw_turn.duration_s
 
     def head_pose_at(self, offset_pose: np.ndarray, now: float) -> np.ndarray:

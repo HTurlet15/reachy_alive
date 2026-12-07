@@ -84,6 +84,11 @@ class VisionFacts:
             self._face_appeared_at = None
             self._main_face = None
 
+    def is_face_in_view(self) -> bool:
+        """Return whether a face is in view now: between its appearance and its loss."""
+        with self._lock:
+            return self._face_appeared_at is not None
+
     def face_appeared_at(self) -> float | None:
         """Return when the face in view appeared (time.monotonic()), or None if none is in view."""
         with self._lock:

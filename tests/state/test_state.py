@@ -49,6 +49,7 @@ def test_record_sudden_noise_keeps_the_latest():
 def test_no_face_at_first():
     vision = State().vision
     assert vision.face_appeared_at() is None
+    assert not vision.is_face_in_view()
     assert vision.last_face_seen_at() is None
     assert vision.main_face() is None
 
@@ -57,6 +58,7 @@ def test_a_face_appears_with_its_position():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
     assert vision.face_appeared_at() == 10.0
+    assert vision.is_face_in_view()
     assert vision.main_face() == FACE
 
 
@@ -77,6 +79,7 @@ def test_a_lost_face_leaves_no_position_behind():
     vision.record_face_lost(at=16.0, last_seen_at=15.0)
 
     assert vision.face_appeared_at() is None
+    assert not vision.is_face_in_view()
     assert vision.main_face() is None
     assert vision.last_face_seen_at() == 15.0
     assert vision.face_loss_confirmed_at() == 16.0
@@ -89,6 +92,7 @@ def test_a_forgotten_face_leaves_no_departure_behind():
     vision.forget_face()
 
     assert vision.face_appeared_at() is None
+    assert not vision.is_face_in_view()
     assert vision.main_face() is None
     assert vision.last_face_seen_at() is None
     assert vision.face_loss_confirmed_at() is None
