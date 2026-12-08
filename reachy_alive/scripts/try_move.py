@@ -32,7 +32,7 @@ from reachy_alive.moves.robot_sounds import upload_sounds
 from reachy_alive.moves.sneezing import Sneezing
 from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
-from reachy_alive.state.state import State
+from reachy_alive.state.state import State, StateSnapshot
 
 # Moves written in code. Add yours here.
 _CODED_MOVES = {
@@ -55,7 +55,7 @@ _LIBRARIES = {
 class _NoIdleMoves:
     """Stands in for IdleManager: proposes nothing, so only the requested move plays."""
 
-    def propose(self, idle_for_s: float) -> None:
+    def propose(self, snapshot: StateSnapshot, idle_for_s: float) -> None:
         return None
 
 
@@ -110,7 +110,7 @@ def main() -> None:
         # Nothing is perceived here: no face is ever followed.
         selector = ActionSelector(
             ReflexManager([]),
-            FaceFollowingReflex(state.vision, state.hearing, state.robot),
+            FaceFollowingReflex(),
             _NoIdleMoves(),
             requests,
             motion_generator,
@@ -118,7 +118,7 @@ def main() -> None:
         controller = RobotController(
             selector, motion_generator, SoundPlayer(mini, upload_sounds([move], mini))
         )
-        controller.run(mini, state.robot, stop_event)
+        controller.run(mini, state, stop_event)
 
 
 if __name__ == "__main__":

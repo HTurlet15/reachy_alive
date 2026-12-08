@@ -75,7 +75,7 @@ class Robot:
         self.generator = MotionGenerator()
         self.selector = ActionSelector(
             ReflexManager([]),
-            FaceFollowingReflex(self.state.vision, self.state.hearing, self.state.robot),
+            FaceFollowingReflex(),
             NoIdleMoves(),
             queue.Queue(),
             self.generator,
@@ -90,7 +90,8 @@ class Robot:
         while self.now < end - 1e-9:
             if self._ticks % IMAGE_EVERY_TICKS == 0:
                 self._see(noses_world_m)
-            command = self.generator.tick(self.now, self.selector.choose(self.now))
+            snapshot = self.state.snapshot()  # as the RobotController takes it, once per tick
+            command = self.generator.tick(self.now, self.selector.choose(snapshot, self.now))
             self.head_pose = command.T_world_head
             self.state.robot.record_commanded_pose(
                 CommandedPose(
@@ -123,7 +124,7 @@ class Robot:
 class NoIdleMoves:
     """No idle move in this story: only the face counts."""
 
-    def propose(self, idle_for_s):
+    def propose(self, snapshot, idle_for_s):
         return None
 
 

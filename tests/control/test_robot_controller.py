@@ -14,6 +14,15 @@ from websockets.frames import Close
 from reachy_alive.control.commands import RobotCommand
 from reachy_alive.control.robot_controller import RobotController
 from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.state import State
+
+
+def _state_with(robot):
+    """A State whose robot part is robot, so the test can read what the controller wrote."""
+    state = State()
+    if robot is not None:
+        state.robot = robot
+    return state
 
 
 def run_one_tick(command, reachy_mini, robot=None) -> None:
@@ -28,7 +37,7 @@ def run_one_tick(command, reachy_mini, robot=None) -> None:
     motion_generator.tick.side_effect = tick
 
     RobotController(MagicMock(), motion_generator, MagicMock()).run(
-        reachy_mini, robot or RobotState(), stop_event
+        reachy_mini, _state_with(robot), stop_event
     )
 
 def test_robot_command_sends_the_pose_to_the_robot(fake_reachy_mini):
@@ -49,7 +58,7 @@ def test_a_failing_tick_still_puts_the_robot_to_sleep(fake_reachy_mini):
 
     with pytest.raises(RuntimeError):
         RobotController(MagicMock(), motion_generator, MagicMock()).run(
-            fake_reachy_mini, RobotState(), threading.Event()
+            fake_reachy_mini, State(), threading.Event()
         )
 
     fake_reachy_mini.goto_sleep.assert_called_once()
@@ -68,7 +77,7 @@ def test_a_lost_connection_stays_the_error_that_stops_the_app(fake_reachy_mini, 
     with caplog.at_level(logging.WARNING, logger="reachy_alive"):
         with pytest.raises(ConnectionError) as raised:
             RobotController(MagicMock(), motion_generator, MagicMock()).run(
-                fake_reachy_mini, RobotState(), threading.Event()
+                fake_reachy_mini, State(), threading.Event()
             )
 
     assert raised.value is lost  # the tick's error, not the shutdown's
@@ -91,7 +100,7 @@ def test_a_websocket_closed_at_shutdown_is_a_lost_connection_too(fake_reachy_min
     with caplog.at_level(logging.WARNING, logger="reachy_alive"):
         with pytest.raises(ConnectionClosedError) as raised:
             RobotController(MagicMock(), motion_generator, MagicMock()).run(
-                fake_reachy_mini, RobotState(), threading.Event()
+                fake_reachy_mini, State(), threading.Event()
             )
 
     assert raised.value is lost
@@ -105,7 +114,7 @@ def test_any_other_error_at_shutdown_still_shows(fake_reachy_mini):
 
     with pytest.raises(RuntimeError, match="a bug in going to sleep"):
         controller = RobotController(MagicMock(), MagicMock(), MagicMock())
-        controller.run(fake_reachy_mini, RobotState(), stop_event)
+        controller.run(fake_reachy_mini, State(), stop_event)
 
 
 def test_waking_up_counts_as_a_move_playing(fake_reachy_mini):
@@ -237,7 +246,7 @@ def test_the_sound_player_runs_as_long_as_the_loop_and_stops_before_sleep(fake_r
 
     with pytest.raises(RuntimeError):
         RobotController(MagicMock(), motion_generator, sound_player).run(
-            fake_reachy_mini, RobotState(), threading.Event()
+            fake_reachy_mini, State(), threading.Event()
         )
 
     calls = [name for name, _, _ in fake_reachy_mini.mock_calls]

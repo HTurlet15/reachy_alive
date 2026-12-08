@@ -91,7 +91,7 @@ class SoundsAtOnce:
 class NoIdleMoves:
     """Stands in for IdleManager: proposes nothing."""
 
-    def propose(self, idle_for_s):
+    def propose(self, snapshot, idle_for_s):
         return None
 
 
@@ -109,7 +109,7 @@ def play(fake_reachy_mini):
         requests = queue.Queue()
         requests.put(Proposal(source="page", move_to_start=move))
         generator = MotionGenerator()
-        face_following = FaceFollowingReflex(state.vision, state.hearing, state.robot)
+        face_following = FaceFollowingReflex()
         selector = ActionSelector(
             ReflexManager([]), face_following, NoIdleMoves(), requests, generator
         )
@@ -117,7 +117,7 @@ def play(fake_reachy_mini):
         controller = RobotController(selector, generator, sounds)
         commands = []
         now = 0.0
-        while (command := generator.tick(now, selector.choose(now))).from_move:  # until breathing
+        while (command := generator.tick(now, selector.choose(state.snapshot(), now))).from_move:
             controller._execute(command, fake_reachy_mini, state.robot)
             commands.append(command)
             now += tick_s

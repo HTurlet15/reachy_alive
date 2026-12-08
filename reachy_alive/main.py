@@ -78,8 +78,8 @@ class ReachyAlive(ReachyMiniApp):
 
         # Most urgent first. None yet: the first comes with the antenna grumble.
         reflex_manager = ReflexManager([])
-        face_following = FaceFollowingReflex(state.vision, state.hearing, state.robot)
-        idle_manager = IdleManager(idle_moves, state.settings)
+        face_following = FaceFollowingReflex()
+        idle_manager = IdleManager(idle_moves)
         motion_generator = MotionGenerator()
         action_selector = ActionSelector(
             reflex_manager, face_following, idle_manager, move_requests, motion_generator
@@ -91,7 +91,7 @@ class ReachyAlive(ReachyMiniApp):
         # The control loop, in this thread, until the app stops. The senses
         # stop first: the robot closes once run() returns.
         try:
-            robot_controller.run(reachy_mini, state.robot, stop_event)
+            robot_controller.run(reachy_mini, state, stop_event)
         finally:
             stop_event.set()
             sense_manager.join()

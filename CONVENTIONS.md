@@ -156,7 +156,7 @@ underscore for "per": `_m_s`, `_rad_s`, `_m_s2`.
 - Names that come from the SDK stay as the SDK writes them: `set_target`,
   `goto_target`, a move's `evaluate(t)`.
 - Judge a name where it is called, not where it is defined:
-  `if self._face_following.is_on_face(now):` reads as a sentence.
+  `if face_following.is_running:` reads as a sentence.
 - One word per idea. A pair of thresholds that starts and ends something is
   `START_<quantity>` and `END_<quantity>` (`START_GAP_DEG`, `END_GAP_DEG`);
   a hook the base class calls on an event is `_on_<event>` (`_on_disturbed`).

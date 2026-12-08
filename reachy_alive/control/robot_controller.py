@@ -11,6 +11,7 @@ from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.state import State
 
 logger = logging.getLogger(__name__)
 
@@ -18,8 +19,9 @@ logger = logging.getLogger(__name__)
 class RobotController:
     """Runs the control loop and executes the commands it receives.
 
-    It makes no decisions of its own: each tick, it asks the ActionSelector
-    which proposal to follow, if any, hands that to the MotionGenerator, and carries
+    It makes no decisions of its own: each tick, it takes one snapshot of the
+    state, asks the ActionSelector which proposal to follow with it, if any,
+    hands that to the MotionGenerator, and carries
     out the command the MotionGenerator returns. It records in the robot's state each
     pose it sends (a CommandedPose), and when a move plays and ends,
     whoever asked for it, waking up and going to sleep included. It also
@@ -53,14 +55,16 @@ class RobotController:
         self.motion_generator = motion_generator
         self.sound_player = sound_player
 
-    def run(self, reachy_mini: ReachyMini, robot: RobotState, stop_event) -> None:
+    def run(self, reachy_mini: ReachyMini, state: State, stop_event) -> None:
         """Run the control loop until stop_event is set.
 
         Args:
             reachy_mini: Connected robot instance.
-            robot: Updated with what the robot is sent and does.
+            state: Read once per tick, as a snapshot; its robot part is
+                updated with what the robot is sent and does.
             stop_event: Set externally (e.g. on Ctrl+C) to terminate the loop.
         """
+        robot = state.robot
         reachy_mini.enable_motors()
         robot.set_move_playing(True)
         try:
@@ -72,8 +76,11 @@ class RobotController:
         try:
             tick_due_at = time.monotonic()
             while not stop_event.is_set():
+                # One clock reading and one snapshot per tick: every decision
+                # in this tick reads the same moment.
                 now = time.monotonic()
-                proposal = self.action_selector.choose(now)
+                snapshot = state.snapshot()
+                proposal = self.action_selector.choose(snapshot, now)
                 command = self.motion_generator.tick(now, proposal)
                 self._execute(command, reachy_mini, robot)
                 tick_due_at = self._wait_for_next_tick(tick_due_at + self.TICK_S)
