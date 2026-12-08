@@ -318,3 +318,22 @@ def test_breathing_alone_never_ends_a_move(fake_reachy_mini):
         )
 
     assert robot.snapshot().last_move_ended_at is None
+
+
+def test_each_tick_reads_where_the_head_is_before_deciding(fake_reachy_mini):
+    measured = np.eye(4)
+    measured[0, 3] = 0.03
+    fake_reachy_mini.get_current_head_pose.return_value = measured
+    action_selector = MagicMock()
+    stop_event = threading.Event()
+    motion_generator = MagicMock()
+    motion_generator.tick.side_effect = lambda *args: stop_event.set() or RobotCommand(
+        T_world_head=np.eye(4), antennas_rad=np.zeros(2)
+    )
+
+    RobotController(action_selector, motion_generator, MagicMock()).run(
+        fake_reachy_mini, State(), stop_event
+    )
+
+    snapshot, _ = action_selector.choose.call_args.args
+    assert snapshot.robot.measured_poses[-1].T_world_head[0, 3] == 0.03

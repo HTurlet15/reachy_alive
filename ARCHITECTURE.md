@@ -164,11 +164,17 @@ time does to it, and its part in the command.
 The **`RobotController`** (`control/`) runs the loop, in its own
 thread. On every tick, it:
 
-1. takes one **snapshot** of the state (`state.snapshot()`), next to `now`,
-   and asks the `ActionSelector` for a proposal with it;
-2. hands it to the `MotionGenerator`, which returns this tick's command;
-3. sends the pose to the robot, and the sounds to the `SoundPlayer`;
-4. records the pose sent in the robot's state: the **commanded pose** (`CommandedPose`).
+1. **reads** where the robot's body is, measured by its motors, and records
+   it in the robot's state: the **measured pose** (`MeasuredPose`), kept
+   for the last 3 s;
+2. **decides**: takes one **snapshot** of the state (`state.snapshot()`),
+   next to `now`, and asks the `ActionSelector` for a proposal with it;
+3. **writes**: hands the proposal to the `MotionGenerator`, which returns
+   this tick's command, sends the pose to the robot and the sounds to the
+   `SoundPlayer`, and records the pose sent: the **commanded pose**
+   (`CommandedPose`).
+
+Read, decide, write: the loop of `ros2_control`.
 
 It is the only part that drives the robot, and it never waits. Starting a
 sound takes the robot 20 to 85 ms, so the `SoundPlayer` does it in its own
@@ -255,12 +261,12 @@ test: `tests/stories/test_following_a_face.py`.
    vision thread: the face finder (YuNet) finds the face in the image. The
    sense gives `VisionMeasurements`: the face as a `FaceDetection`
    (`nose_image_px`, `width_image_px`, `score`), the camera (`CameraInfo`),
-   and the head pose measured as the image was grabbed, all stamped with
-   `perceived_at`.
+   all stamped with `perceived_at`: when the camera took the image,
+   `IMAGE_AGE_S` before it arrived.
 2. **`perception/vision/face_presence_detector.py`**: the nose goes from the
    image to the world (`frames.image_to_camera`, then `frames.camera_to_world`
-   with the measured head pose). Seen without a break for `APPEAR_AFTER_S`
-   (0.4 s), the face appears. Its `FaceFilter` smooths it into a `FaceTrack`
+   with the head pose measured when the image was taken). Seen without a
+   break for `APPEAR_AFTER_S` (0.4 s), the face appears. Its `FaceFilter` smooths it into a `FaceTrack`
    (`position_world_m`, `velocity_world_m_s`). Once a face is in view, only
    the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
    held nearer doesn't take over.
@@ -285,7 +291,9 @@ test: `tests/stories/test_following_a_face.py`.
    head looks (`frames.head_pose_world`); past the body's dead zone, the
    `BodyTrajectory` follows. The result is a `RobotCommand`.
 7. **`control/robot_controller.py`**: it sends the command, and records the
-   `CommandedPose` in `state.robot`.
+   `CommandedPose` in `state.robot`; each tick, it also records the
+   `MeasuredPose`, where the detector of step 2 finds the head pose of the
+   image's instant (`robot.measured_pose_at(perceived_at)`).
 
 When they leave, two waits follow one another, each in its layer:
 
@@ -346,6 +354,10 @@ what lets reflexes and deliberation join later without touching the rest.
   kept as a fact so the senses can tell its own motion and sounds from the
   world's: the pose sent, and when. Whether a move is playing, waking up
   included, is kept next to it in `RobotState`.
+- **Measured pose** (`MeasuredPose`): where the robot's body really was,
+  measured by its motors (the robot measuring itself, not a sense measuring
+  the world). `RobotState` keeps the last 3 s, so a detector can place a
+  reading with the head pose of its instant: `measured_pose_at(t)`.
 - **Sense**: reads one of the robot's sensors in its own thread, and gives
   what it measured in each reading, its **measurements**, such as how loud
   a frame of sound is. It never says what they mean, and never drives the

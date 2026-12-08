@@ -34,7 +34,7 @@ flowchart LR
     facts -->|"read"| reflex
     selector -->|"the chosen Proposal"| generator
     controller --> robot(["Reachy Mini"])
-    controller -->|CommandedPose| facts
+    controller -->|CommandedPose, MeasuredPose| facts
 ```
 
 - A **detector** returns a **fact**: something true about the world ("a face
@@ -71,11 +71,13 @@ A new sense picks its types from this list; a new reflex adds none.
 | One part at one moment | `<Part>Snapshot` | a frozen record of one part of the state; the store writes a new one, `snapshot()` hands it out | `VisionSnapshot`, `StateSnapshot` |
 | An order | `Proposal`, `LookAt`, a `Move` | shared, never redefined | |
 | What was sent | `RobotCommand`, `CommandedPose` | shared, never redefined | |
+| Where the body was | `MeasuredPose` | measured by the robot's motors, not by a sense | |
 
 Measurements hold only what the sensor gave. What the robot itself was doing
-(whether it moved itself, the last `CommandedPose`) a detector reads from the
-robot's state, given at construction like its facts:
-`Detector(facts, robot)`. A sensor switched off gives no reading: `None`.
+(whether it moved itself, the last `CommandedPose`, where its head was) a
+detector reads from the robot's state, given at construction like its facts:
+`Detector(facts, robot)`. It asks it at the reading's instant:
+`robot.is_moving_itself_at(t)`, `robot.measured_pose_at(t)`. A sensor switched off gives no reading: `None`.
 
 A unit of work (a tick, a detection) takes one snapshot at its start and
 passes it down: nothing below reads a store again.
@@ -88,7 +90,8 @@ One clock: every time that crosses from one part to another is a raw
 - An instant ends in `_at`; a duration ends in `_s`.
 - Instants come from two places: `now`, read once per tick by the loop, and
   `perceived_at`, read by a sense's thread **just before it asks its sensor**
-  (`SenseManager`). Every other instant is a copy of one of them, named
+  (`SenseManager`), or set back to when the sensor read the world if it
+  hands over an older reading (the camera: `IMAGE_AGE_S`). Every other instant is a copy of one of them, named
   after its event: `last_face_appeared_at`, `last_speech_started_at`.
 - The age of a fact is `now - perceived_at`.
 - A time counted from a start is a duration: `_s` (`time_listened_s`, how

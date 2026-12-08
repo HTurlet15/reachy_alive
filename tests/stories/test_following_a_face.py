@@ -13,7 +13,7 @@ import queue
 import numpy as np
 import pytest
 
-from reachy_alive.control.commands import CommandedPose
+from reachy_alive.control.commands import CommandedPose, MeasuredPose
 from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.decision.reflexes.face_following_reflex import (
@@ -93,6 +93,10 @@ class Robot:
             snapshot = self.state.snapshot()  # as the RobotController takes it, once per tick
             command = self.generator.tick(self.now, self.selector.choose(snapshot, self.now))
             self.head_pose = command.T_world_head
+            # The head is measured where it was sent: this story has no lag.
+            self.state.robot.record_measured_pose(
+                MeasuredPose(at=self.now, T_world_head=command.T_world_head)
+            )
             self.state.robot.record_commanded_pose(
                 CommandedPose(
                     at=self.now,
@@ -105,14 +109,13 @@ class Robot:
             self.now = round(self.now + TICK_S, 6)
 
     def _see(self, noses_world_m) -> None:
-        """Hand the detector one image, the head measured where it was sent."""
+        """Hand the detector one image, taken now: the robot measured the head where it was sent."""
         faces = [seen_from(self.head_pose, nose) for nose in noses_world_m]
         faces = [face for face in faces if face is not None]
         self.detector.update(
             VisionMeasurements(
                 perceived_at=self.now,
                 camera=CAMERA,
-                T_world_head_measured=self.head_pose,
                 faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
             )
         )
