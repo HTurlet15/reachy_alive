@@ -6,7 +6,11 @@ import numpy as np
 
 from reachy_alive.frames import angle_between_rad, camera_to_world, image_to_camera
 from reachy_alive.perception.detector import Detector
-from reachy_alive.perception.vision.vision_measurements import FaceDetection, VisionMeasurements
+from reachy_alive.perception.vision.vision_measurements import (
+    AVERAGE_FACE_WIDTH_M,
+    FaceDetection,
+    VisionMeasurements,
+)
 from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 
@@ -39,9 +43,6 @@ class FacePresenceDetector(Detector):
     # Farther faces are ignored. Measured on the robot: beyond 2 m, the distance
     # read from the face's width is no longer reliable.
     MAX_FACE_DISTANCE_M = 2.0
-    # As the face finder boxes it, ears and hair included. Measured with a tape,
-    # 0.5 to 2.5 m. Faces vary by about 20 %, and so does the distance.
-    AVERAGE_FACE_WIDTH_M = 0.195
 
     def __init__(self, facts: VisionFacts, robot: RobotState) -> None:
         """Start with no face in view."""
@@ -103,8 +104,7 @@ class FacePresenceDetector(Detector):
     ) -> tuple[float, float, float]:
         """Return where the nose of a face found in the image is, in the world frame."""
         camera = measurements.camera
-        _, _, width_px, _ = face.box_image_px
-        distance_m = camera.distance_of(width_px, cls.AVERAGE_FACE_WIDTH_M)
+        distance_m = camera.distance_of(face.box.width_px, AVERAGE_FACE_WIDTH_M)
         nose_x_px, nose_y_px = face.nose_image_px
         nose_camera_m = image_to_camera(
             nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px

@@ -25,8 +25,10 @@ from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.frames import T_HEAD_CAMERA
 from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
 from reachy_alive.perception.vision.vision_measurements import (
+    AVERAGE_FACE_WIDTH_M,
     CameraInfo,
     FaceDetection,
+    ImageBox,
     VisionMeasurements,
 )
 from reachy_alive.state.state import State
@@ -53,9 +55,9 @@ def seen_from(head_pose: np.ndarray, nose_world_m) -> FaceDetection | None:
         return None
     nose_x_px = CAMERA.focal_px * x_m / z_m + CAMERA.width_px / 2
     nose_y_px = CAMERA.focal_px * y_m / z_m + CAMERA.height_px / 2
-    width_px = CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / z_m
+    width_px = CAMERA.focal_px * AVERAGE_FACE_WIDTH_M / z_m
     return FaceDetection(
-        box_image_px=(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
+        box=ImageBox(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
         nose_image_px=(nose_x_px, nose_y_px),
         right_eye_image_px=(nose_x_px - width_px / 4, nose_y_px - width_px / 6),
         left_eye_image_px=(nose_x_px + width_px / 4, nose_y_px - width_px / 6),
@@ -118,8 +120,8 @@ class Robot:
             VisionMeasurements(
                 perceived_at=self.now,
                 camera=CAMERA,
-                roi_image_px=(0.0, 0.0, float(CAMERA.width_px), float(CAMERA.height_px)),
-                faces=tuple(sorted(faces, key=lambda face: face.box_image_px[2], reverse=True)),
+                roi=ImageBox.whole(CAMERA),
+                faces=tuple(sorted(faces, key=lambda face: face.box.width_px, reverse=True)),
             )
         )
 

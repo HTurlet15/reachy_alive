@@ -13,8 +13,10 @@ from reachy_alive.perception.vision.face_presence_detector import (
     FacePresenceDetector,
 )
 from reachy_alive.perception.vision.vision_measurements import (
+    AVERAGE_FACE_WIDTH_M,
     CameraInfo,
     FaceDetection,
+    ImageBox,
     VisionMeasurements,
 )
 from reachy_alive.state.robot_state import RobotState
@@ -24,16 +26,15 @@ from tests.perception.fake_robot import STILL_ROBOT, FakeRobot
 FRAME_PERIOD_S = 0.2
 CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
 STRAIGHT_AHEAD = np.eye(4)
-WHOLE_IMAGE = (0.0, 0.0, float(CAMERA.width_px), float(CAMERA.height_px))
 
 
 def face_at(
     distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0
 ) -> FaceDetection:
     """A face distance_m away, its nose at these pixels (the image's center by default)."""
-    width_px = CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / distance_m
+    width_px = CAMERA.focal_px * AVERAGE_FACE_WIDTH_M / distance_m
     return FaceDetection(
-        box_image_px=(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
+        box=ImageBox(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
         nose_image_px=(nose_x_px, nose_y_px),
         right_eye_image_px=(nose_x_px - width_px / 4, nose_y_px - width_px / 6),
         left_eye_image_px=(nose_x_px + width_px / 4, nose_y_px - width_px / 6),
@@ -55,7 +56,9 @@ def make_detector(robot=STILL_ROBOT) -> tuple[FacePresenceDetector, VisionFacts]
 
 def seen(t, *faces) -> VisionMeasurements:
     """The measurements of one image taken at t."""
-    return VisionMeasurements(perceived_at=t, camera=CAMERA, roi_image_px=WHOLE_IMAGE, faces=faces)
+    return VisionMeasurements(
+        perceived_at=t, camera=CAMERA, roi=ImageBox.whole(CAMERA), faces=faces
+    )
 
 
 def in_world(face: FaceDetection):
