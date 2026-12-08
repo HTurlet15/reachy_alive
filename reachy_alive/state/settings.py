@@ -46,10 +46,6 @@ class Settings:
         with self._lock:
             return self._snapshot
 
-    def idle_move_interval_range_s(self) -> tuple[float, float]:
-        """Return the (min, max) seconds to wait between two idle moves."""
-        return self.snapshot().idle_move_interval_range_s
-
     def set_idle_move_interval_range_s(self, min_s: float, max_s: float) -> None:
         """Replace the (min, max) seconds to wait between two idle moves.
 
@@ -64,10 +60,6 @@ class Settings:
             raise ValueError(f"Invalid idle move interval: ({min_s}, {max_s})")
         with self._lock:
             self._snapshot = replace(self._snapshot, idle_move_interval_range_s=(min_s, max_s))
-
-    def is_sense_enabled(self, name: str) -> bool:
-        """Return whether a sense should run (see SettingsSnapshot)."""
-        return self.snapshot().is_sense_enabled(name)
 
     def set_sense_enabled(self, name: str, enabled: bool) -> None:
         """Switch a sense on or off.

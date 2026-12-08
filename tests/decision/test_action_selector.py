@@ -208,8 +208,8 @@ def test_the_end_of_a_move_restarts_the_idle_timer(fake_reachy_mini):
 
     loop.ticks(1.02, 2.0)
 
-    assert loop.state.robot.last_move_ended_at() is not None
-    assert not loop.state.robot.is_move_playing()
+    assert loop.state.robot.snapshot().last_move_ended_at is not None
+    assert not loop.state.robot.snapshot().is_move_playing
 
 
 # time.monotonic() starts anywhere: the robot's timing must not depend on it.

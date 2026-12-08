@@ -57,7 +57,7 @@ def push_starts(samples, detector_class=AntennaPushDetector) -> list[float]:
     starts = []
     for sample in samples:
         hand_to_left_antenna(detector, robot, sample)
-        push_started_at = facts.last_antenna_push_started_at("left")
+        push_started_at = facts.snapshot().antenna("left").last_push_started_at
         if push_started_at is not None and push_started_at not in starts:
             starts.append(push_started_at)
     return starts
@@ -155,13 +155,14 @@ def test_a_push_lasts_until_the_gap_falls_under_the_release_threshold():
         hand_to_left_antenna(detector, robot, (t, 0.0, 0.0))
 
     hand_to_left_antenna(detector, robot, (1.00, 0.0, math.radians(6.0)))
-    assert facts.is_antenna_pushed("left")
-    assert facts.last_antenna_push_started_at("left") == 1.00  # reaches 5°: starts
+    assert facts.snapshot().antenna("left").is_pushed
+    assert facts.snapshot().antenna("left").last_push_started_at == 1.00  # reaches 5°: starts
     hand_to_left_antenna(detector, robot, (1.02, 0.0, math.radians(4.0)))
-    assert facts.is_antenna_pushed("left")
-    assert facts.last_antenna_push_started_at("left") == 1.00  # between 3° and 5°: goes on
+    assert facts.snapshot().antenna("left").is_pushed
+    # between 3° and 5°: goes on
+    assert facts.snapshot().antenna("left").last_push_started_at == 1.00
     hand_to_left_antenna(detector, robot, (1.04, 0.0, math.radians(2.0)))
-    assert not facts.is_antenna_pushed("left")  # under 3°: ends
+    assert not facts.snapshot().antenna("left").is_pushed  # under 3°: ends
 
 
 # Recordings from the robot, from the sprint B spike:
@@ -238,9 +239,9 @@ def test_a_push_is_recorded_on_the_antenna_moved_away():
 
     follow(detector, robot, t, 0.02, (NEUTRAL_RAD[0], NEUTRAL_RAD[1] + math.radians(10.0)))
 
-    assert facts.is_antenna_pushed("left")
-    assert facts.last_antenna_push_started_at("left") == t
-    assert not facts.is_antenna_pushed("right")
+    assert facts.snapshot().antenna("left").is_pushed
+    assert facts.snapshot().antenna("left").last_push_started_at == t
+    assert not facts.snapshot().antenna("right").is_pushed
 
 
 def test_a_released_antenna_is_no_longer_pushed():
@@ -251,7 +252,7 @@ def test_a_released_antenna_is_no_longer_pushed():
 
     follow(detector, robot, t, 0.02, NEUTRAL_RAD)
 
-    assert not facts.is_antenna_pushed("right")
+    assert not facts.snapshot().antenna("right").is_pushed
 
 
 def test_nothing_is_pushed_while_the_robot_moves_itself():
@@ -262,8 +263,8 @@ def test_nothing_is_pushed_while_the_robot_moves_itself():
 
     follow(detector, robot, t, 0.5, far_away)  # the robot moves itself
 
-    assert not facts.is_antenna_pushed("right")
-    assert not facts.is_antenna_pushed("left")
+    assert not facts.snapshot().antenna("right").is_pushed
+    assert not facts.snapshot().antenna("left").is_pushed
 
 
 def test_a_push_is_forgotten_once_the_robot_moves_itself():
@@ -275,7 +276,7 @@ def test_a_push_is_forgotten_once_the_robot_moves_itself():
 
     follow(detector, robot, t, 0.02, pushed)  # the robot moves itself
 
-    assert not facts.is_antenna_pushed("left")
+    assert not facts.snapshot().antenna("left").is_pushed
 
 
 def test_nothing_is_judged_before_a_pose_was_sent():
@@ -286,8 +287,8 @@ def test_nothing_is_judged_before_a_pose_was_sent():
     for t in times_at_50_hz(1.0):
         detector.update(TouchMeasurements(perceived_at=t, measured_rad=far_away))
 
-    assert not facts.is_antenna_pushed("right")
-    assert not facts.is_antenna_pushed("left")
+    assert not facts.snapshot().antenna("right").is_pushed
+    assert not facts.snapshot().antenna("left").is_pushed
 
 
 def test_forgetting_clears_every_push():
@@ -297,8 +298,8 @@ def test_forgetting_clears_every_push():
 
     detector.forget()
 
-    assert not facts.is_antenna_pushed("right")
-    assert not facts.is_antenna_pushed("left")
+    assert not facts.snapshot().antenna("right").is_pushed
+    assert not facts.snapshot().antenna("left").is_pushed
 
 
 # An antenna switched off from the page, such as a faulty one.
@@ -314,9 +315,9 @@ def test_an_antenna_switched_off_is_never_pushed_and_the_other_still_is():
 
     follow(detector, robot, t, 0.2, both_far, antennas_on=RIGHT_OFF)
 
-    assert not facts.is_antenna_pushed("right")
-    assert facts.is_antenna_pushed("left")
-    assert facts.last_antenna_push_started_at("left") == t
+    assert not facts.snapshot().antenna("right").is_pushed
+    assert facts.snapshot().antenna("left").is_pushed
+    assert facts.snapshot().antenna("left").last_push_started_at == t
 
 
 def test_a_push_is_forgotten_once_its_antenna_is_switched_off():
@@ -328,7 +329,7 @@ def test_a_push_is_forgotten_once_its_antenna_is_switched_off():
 
     follow(detector, robot, t, 0.02, right_pushed, antennas_on=RIGHT_OFF)
 
-    assert not facts.is_antenna_pushed("right")
+    assert not facts.snapshot().antenna("right").is_pushed
 
 
 def test_an_antenna_switched_back_on_is_judged_afresh():
@@ -343,5 +344,5 @@ def test_an_antenna_switched_back_on_is_judged_afresh():
     follow(detector, robot, t, 0.2, right_pushed)
 
     # Still held away, so pushed again, but dated after it was switched back on.
-    assert facts.is_antenna_pushed("right")
-    assert facts.last_antenna_push_started_at("right") > switched_back_on_at
+    assert facts.snapshot().antenna("right").is_pushed
+    assert facts.snapshot().antenna("right").last_push_started_at > switched_back_on_at

@@ -85,11 +85,3 @@ class TouchFacts:
         with self._lock:
             antenna = replace(self._snapshot.antenna(side), is_pushed=False)
             self._snapshot = replace(self._snapshot, **{side: antenna})
-
-    def is_antenna_pushed(self, side: str) -> bool:
-        """Return whether an antenna is pushed now (see AntennaSnapshot)."""
-        return self.snapshot().antenna(side).is_pushed
-
-    def last_antenna_push_started_at(self, side: str) -> float | None:
-        """Return when the last push on an antenna started (see AntennaSnapshot)."""
-        return self.snapshot().antenna(side).last_push_started_at

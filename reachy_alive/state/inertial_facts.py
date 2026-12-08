@@ -39,7 +39,3 @@ class InertialFacts:
         """Record a bump felt at `at` (time.monotonic())."""
         with self._lock:
             self._snapshot = replace(self._snapshot, last_bump_at=at)
-
-    def last_bump_at(self) -> float | None:
-        """Return when the last bump was felt (time.monotonic()), or None if none yet."""
-        return self.snapshot().last_bump_at

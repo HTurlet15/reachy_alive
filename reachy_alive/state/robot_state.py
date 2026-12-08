@@ -81,18 +81,6 @@ class RobotState:
                     self._snapshot, is_move_playing=False, last_move_ended_at=time.monotonic()
                 )
 
-    def is_move_playing(self) -> bool:
-        """Return whether the last pose sent belonged to a move (see RobotSnapshot)."""
-        return self.snapshot().is_move_playing
-
-    def last_move_ended_at(self) -> float | None:
-        """Return when the last move ended (see RobotSnapshot)."""
-        return self.snapshot().last_move_ended_at
-
-    def is_moving_itself_at(self, perceived_at: float) -> bool:
-        """Return whether the sensors may feel the robot's own motion (see RobotSnapshot)."""
-        return self.snapshot().is_moving_itself_at(perceived_at)
-
     def record_commanded_pose(self, pose: CommandedPose) -> None:
         """Record the pose RobotController just sent to the robot.
 
@@ -106,10 +94,6 @@ class RobotState:
         )
         with self._lock:
             self._snapshot = replace(self._snapshot, last_commanded_pose=frozen_pose)
-
-    def last_commanded_pose(self) -> CommandedPose | None:
-        """Return the last pose RobotController sent (see RobotSnapshot)."""
-        return self.snapshot().last_commanded_pose
 
 
 def _read_only_copy(array: np.ndarray) -> np.ndarray:

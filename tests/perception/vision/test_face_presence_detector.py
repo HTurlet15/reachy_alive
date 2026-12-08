@@ -71,22 +71,22 @@ def show(
 
 def test_no_face_seen_at_first():
     _, facts = make_detector()
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 def test_a_face_glimpsed_does_not_appear():
     detector, facts = make_detector()
     show(detector, 0.0, 0.2, NEAR)  # one stray image: a false positive
     show(detector, 0.2, 2.0)
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 def test_a_face_that_stays_appears_since_it_was_first_seen():
     detector, facts = make_detector()
     show(detector, 10.0, 1.0, NEAR)
-    assert facts.is_face_in_view()
-    assert facts.last_face_appeared_at() == 10.0
-    assert facts.last_face_track().position_world_m == in_world(NEAR)
+    assert facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_appeared_at == 10.0
+    assert facts.snapshot().last_face_track.position_world_m == in_world(NEAR)
 
 
 def test_a_face_seen_with_gaps_does_not_appear():
@@ -94,7 +94,7 @@ def test_a_face_seen_with_gaps_does_not_appear():
     for start_s in (0.0, 0.4, 0.8, 1.2):  # seen, missed, seen, missed…
         show(detector, start_s, 0.2, NEAR)
         show(detector, start_s + 0.2, 0.2)
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 def test_a_face_missed_briefly_stays_in_view():
@@ -102,25 +102,25 @@ def test_a_face_missed_briefly_stays_in_view():
     t = show(detector, 0.0, 1.0, NEAR)
     t = show(detector, t, 0.6)  # the detector misses it: a false negative
     show(detector, t, 0.4, NEAR_MOVED)
-    assert facts.is_face_in_view()
-    assert facts.last_face_appeared_at() == 0.0
-    assert facts.last_face_loss_confirmed_at() is None
+    assert facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_appeared_at == 0.0
+    assert facts.snapshot().last_face_loss_confirmed_at is None
 
 
 def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0)
-    assert not facts.is_face_in_view()
-    assert facts.last_face_track() is not None  # kept: where it was last seen
-    assert facts.last_face_seen_at() == t - FRAME_PERIOD_S
+    assert not facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_track is not None  # kept: where it was last seen
+    assert facts.snapshot().last_face_seen_at == t - FRAME_PERIOD_S
 
 
 def test_a_lost_face_is_confirmed_disappear_after_s_after_the_first_image_without_it():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0)
-    assert facts.last_face_loss_confirmed_at() == pytest.approx(
+    assert facts.snapshot().last_face_loss_confirmed_at == pytest.approx(
         t + FacePresenceDetector.DISAPPEAR_AFTER_S, abs=FRAME_PERIOD_S
     )
 
@@ -128,7 +128,7 @@ def test_a_lost_face_is_confirmed_disappear_after_s_after_the_first_image_withou
 def test_a_face_too_far_is_ignored():
     detector, facts = make_detector()
     show(detector, 0.0, 2.0, TOO_FAR)
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 # How sure the face finder is
@@ -138,7 +138,7 @@ def test_a_face_the_finder_is_unsure_of_does_not_appear():
     detector, facts = make_detector()
     unsure = replace(NEAR, score=FacePresenceDetector.START_SCORE - 0.1)
     show(detector, 0.0, 2.0, unsure)
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
@@ -146,9 +146,9 @@ def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
     t = show(detector, 0.0, 1.0, NEAR)
     less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.END_SCORE + 0.05)
     show(detector, t, 2.0, less_sure)
-    assert facts.is_face_in_view()
-    assert facts.last_face_appeared_at() == 0.0
-    assert facts.last_face_loss_confirmed_at() is None
+    assert facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_appeared_at == 0.0
+    assert facts.snapshot().last_face_loss_confirmed_at is None
 
 
 def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
@@ -156,13 +156,13 @@ def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
     t = show(detector, 0.0, 1.0, NEAR)
     too_unsure = replace(NEAR, score=FacePresenceDetector.END_SCORE - 0.05)
     show(detector, t, 2.0, too_unsure)
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 def test_the_nearest_face_is_the_main_one():
     detector, facts = make_detector()
     show(detector, 0.0, 1.0, NEARER, NEAR)  # the sense sorts faces nearest first
-    assert facts.last_face_track().position_world_m == in_world(NEARER)
+    assert facts.snapshot().last_face_track.position_world_m == in_world(NEARER)
 
 
 # The same face
@@ -172,35 +172,35 @@ def test_a_nearer_face_does_not_take_over_the_face_in_view():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0, NEARER, NEAR)  # a phone held up, nearer
-    assert facts.last_face_track().position_world_m == in_world(NEAR)
+    assert facts.snapshot().last_face_track.position_world_m == in_world(NEAR)
 
 
 def test_the_face_in_view_is_the_one_nearest_where_it_is_tracked():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 0.4, NEARER, NEAR_MOVED)
-    assert facts.last_face_track().position_world_m != in_world(NEARER)
-    assert facts.is_face_in_view()
-    assert facts.last_face_appeared_at() == 0.0
+    assert facts.snapshot().last_face_track.position_world_m != in_world(NEARER)
+    assert facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_appeared_at == 0.0
 
 
 def test_a_face_in_view_seen_only_far_from_where_it_was_is_lost_then_the_other_found():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0, NEARER)  # someone else only
-    assert facts.last_face_loss_confirmed_at() == pytest.approx(  # the first face was lost
+    assert facts.snapshot().last_face_loss_confirmed_at == pytest.approx(  # the first face was lost
         t + FacePresenceDetector.DISAPPEAR_AFTER_S, abs=FRAME_PERIOD_S
     )
-    assert facts.last_face_appeared_at() > t  # found anew, as a new face
-    assert facts.last_face_track().position_world_m == in_world(NEARER)
+    assert facts.snapshot().last_face_appeared_at > t  # found anew, as a new face
+    assert facts.snapshot().last_face_track.position_world_m == in_world(NEARER)
 
 
 def test_images_taken_while_the_robot_moves_itself_are_ignored():
     detector, facts = make_detector(FakeRobot(moving_during=((1.0, 3.0),)))
     t = show(detector, 0.0, 1.0, NEAR)
     show(detector, t, 2.0)  # the robot moves itself, the camera swings: no face in view
-    assert facts.is_face_in_view()
-    assert facts.last_face_appeared_at() == 0.0
+    assert facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_appeared_at == 0.0
 
 
 def test_a_face_still_there_after_a_move_is_not_lost_at_once():
@@ -209,9 +209,9 @@ def test_a_face_still_there_after_a_move_is_not_lost_at_once():
     t = show(detector, t, 10.0)  # a long move
     t = show(detector, t, 0.2)  # the first image after the move misses the face
     show(detector, t, 0.4, NEAR)
-    assert facts.is_face_in_view()
-    assert facts.last_face_appeared_at() == 0.0
-    assert facts.last_face_loss_confirmed_at() is None
+    assert facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_appeared_at == 0.0
+    assert facts.snapshot().last_face_loss_confirmed_at is None
 
 
 def test_glimpses_on_either_side_of_a_move_do_not_add_up():
@@ -219,7 +219,7 @@ def test_glimpses_on_either_side_of_a_move_do_not_add_up():
     t = show(detector, 0.0, 0.2, NEAR)  # one stray image before the move
     t = show(detector, t, 10.0)  # the move
     show(detector, t, 0.2, NEAR)  # one image after it
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 def test_a_face_gone_during_a_move_is_lost_a_while_after_it():
@@ -227,8 +227,8 @@ def test_a_face_gone_during_a_move_is_lost_a_while_after_it():
     t = show(detector, 0.0, 1.0, NEAR)
     t = show(detector, t, 10.0)  # the move
     show(detector, t, 2.0)  # nobody there once the move is over
-    assert not facts.is_face_in_view()
-    assert facts.last_face_seen_at() == 0.8
+    assert not facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_seen_at == 0.8
 
 
 def test_a_forgotten_face_is_no_longer_in_view_but_did_not_leave():
@@ -237,9 +237,10 @@ def test_a_forgotten_face_is_no_longer_in_view_but_did_not_leave():
 
     detector.forget()
 
-    assert not facts.is_face_in_view()
-    assert facts.last_face_track() is not None  # kept: where it was last seen
-    assert facts.last_face_loss_confirmed_at() is None  # nobody left: the robot stopped looking
+    assert not facts.snapshot().is_face_in_view
+    assert facts.snapshot().last_face_track is not None  # kept: where it was last seen
+    # nobody left: the robot stopped looking
+    assert facts.snapshot().last_face_loss_confirmed_at is None
 
 
 def test_a_face_glimpsed_before_forgetting_must_be_seen_anew():
@@ -247,7 +248,7 @@ def test_a_face_glimpsed_before_forgetting_must_be_seen_anew():
     t = show(detector, 0.0, 0.2, NEAR)  # one image before the sense is switched off
     detector.forget()
     show(detector, t + 10.0, 0.2, NEAR)  # one image once it is back on
-    assert not facts.is_face_in_view()
+    assert not facts.snapshot().is_face_in_view
 
 
 # From the image to the world
@@ -298,8 +299,8 @@ def test_the_face_in_view_is_tracked_since_the_latest_image():
 
     show(detector, 0.0, 1.0, NEAR)
 
-    assert facts.last_face_track().perceived_at == 0.8
-    assert facts.last_face_track().velocity_world_m_s == pytest.approx((0.0, 0.0, 0.0))
+    assert facts.snapshot().last_face_track.perceived_at == 0.8
+    assert facts.snapshot().last_face_track.velocity_world_m_s == pytest.approx((0.0, 0.0, 0.0))
 
 
 def test_the_tracking_starts_over_after_a_move():
@@ -311,7 +312,7 @@ def test_the_tracking_starts_over_after_a_move():
     show(detector, t, 0.2, far_aside)
 
     # taken as seen, not skipped
-    assert facts.last_face_track().position_world_m == in_world(far_aside)
+    assert facts.snapshot().last_face_track.position_world_m == in_world(far_aside)
 
 
 # FaceFilter, alone: fed with a face seen 5 times per second

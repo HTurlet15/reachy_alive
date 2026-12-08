@@ -122,23 +122,3 @@ class VisionFacts:
         """Record that no face is in view, none seen leaving: the sense stopped looking."""
         with self._lock:
             self._snapshot = replace(self._snapshot, is_face_in_view=False)
-
-    def is_face_in_view(self) -> bool:
-        """Return whether a face is in view now (see VisionSnapshot)."""
-        return self.snapshot().is_face_in_view
-
-    def last_face_appeared_at(self) -> float | None:
-        """Return when the last face to appear appeared (see VisionSnapshot)."""
-        return self.snapshot().last_face_appeared_at
-
-    def last_face_seen_at(self) -> float | None:
-        """Return when a face was last seen (see VisionSnapshot)."""
-        return self.snapshot().last_face_seen_at
-
-    def last_face_loss_confirmed_at(self) -> float | None:
-        """Return when the detector was last sure a face had left (see VisionSnapshot)."""
-        return self.snapshot().last_face_loss_confirmed_at
-
-    def last_face_track(self) -> FaceTrack | None:
-        """Return the track of the face last seen (see VisionSnapshot)."""
-        return self.snapshot().last_face_track

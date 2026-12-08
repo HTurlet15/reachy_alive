@@ -104,7 +104,7 @@ def test_a_sudden_noise_is_dated_when_its_frame_was_perceived():
     detector.update(quiet)
     detector.update(clap)
 
-    assert facts.last_sudden_noise_at() == 10.02  # t, not the sound's clock
+    assert facts.snapshot().last_sudden_noise_at == 10.02  # t, not the sound's clock
 
 
 def test_a_clap_in_a_louder_room_still_counts():
@@ -287,7 +287,7 @@ def test_a_room_that_got_louder_while_forgotten_is_no_sudden_noise():
     detector.forget()  # hearing switched off; meanwhile, the vacuum is switched on
     listen(detector, steady(-10.0, 10.0), start_s=t)
 
-    assert facts.last_sudden_noise_at() is None
+    assert facts.snapshot().last_sudden_noise_at is None
 
 
 def test_forgetting_keeps_the_last_sudden_noise():
@@ -297,7 +297,7 @@ def test_forgetting_keeps_the_last_sudden_noise():
 
     detector.forget()
 
-    assert facts.last_sudden_noise_at() == 2.0
+    assert facts.snapshot().last_sudden_noise_at == 2.0
 
 
 # A recording from the robot's microphones (sprint B, through WebRTC from a

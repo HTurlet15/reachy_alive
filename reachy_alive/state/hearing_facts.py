@@ -48,10 +48,6 @@ class HearingFacts:
         with self._lock:
             self._snapshot = replace(self._snapshot, last_sudden_noise_at=at)
 
-    def last_sudden_noise_at(self) -> float | None:
-        """Return when the last sudden noise started (time.monotonic()), or None if none yet."""
-        return self.snapshot().last_sudden_noise_at
-
     # Speech. Written by SpeechDetector.
 
     def record_speech_started(self, at: float) -> None:
@@ -63,14 +59,3 @@ class HearingFacts:
         """Record that nobody speaks anymore."""
         with self._lock:
             self._snapshot = replace(self._snapshot, is_speaking=False)
-
-    def is_speaking(self) -> bool:
-        """Return whether someone speaks now."""
-        return self.snapshot().is_speaking
-
-    def last_speech_started_at(self) -> float | None:
-        """Return when the last speech started (time.monotonic()), or None if none yet.
-
-        It stays once the speech ends: is_speaking() says whether it goes on.
-        """
-        return self.snapshot().last_speech_started_at
