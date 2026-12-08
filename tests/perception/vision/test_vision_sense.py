@@ -59,21 +59,33 @@ def test_an_object_half_as_wide_is_twice_as_far():
 # One face, as the face finder found it
 
 
-def face_box(left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9) -> ScoredFace:
-    """A square face box, as the face finder (YuNet) gives it; the eyes don't matter."""
+def face_box(
+    left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9, right_eye=(0.0, 0.0), left_eye=(0.0, 0.0)
+) -> ScoredFace:
+    """A square face box, as the face finder (YuNet) gives it."""
     return ScoredFace(
         bbox=(left_px, top_px, width_px, width_px),
-        right_eye=(0.0, 0.0),
-        left_eye=(0.0, 0.0),
+        right_eye=right_eye,
+        left_eye=left_eye,
         nose=nose,
         score=score,
     )
 
 
-def test_a_face_is_described_by_its_nose_and_its_width():
-    face = VisionSense.to_face_detection(face_box(100, 50, 20, nose=(108, 62), score=0.7))
+def test_a_face_is_described_by_its_box_eyes_nose_and_score():
+    found = face_box(
+        100, 50, 20, nose=(108, 62), score=0.7, right_eye=(104, 56), left_eye=(112, 56)
+    )
 
-    assert face == FaceDetection(nose_image_px=(108, 62), width_image_px=20, score=0.7)
+    face = VisionSense.to_face_detection(found)
+
+    assert face == FaceDetection(
+        box_image_px=(100, 50, 20, 20),
+        nose_image_px=(108, 62),
+        right_eye_image_px=(104, 56),
+        left_eye_image_px=(112, 56),
+        score=0.7,
+    )
 
 
 # Whole images, from a made-up camera and face detector
@@ -140,7 +152,7 @@ def test_faces_come_widest_first_so_nearest_first():
 
     measurements = sense.perceive(now=0.0)
 
-    assert [face.width_image_px for face in measurements.faces] == [40, 10]
+    assert [face.box_image_px[2] for face in measurements.faces] == [40, 10]
 
 
 def test_no_image_yet_gives_no_measurements():
@@ -205,8 +217,17 @@ class CropFaceFinder:
         if not self.found:
             return []
         height_px, width_px = image.shape[:2]
-        middle = (width_px / 2, height_px / 2)
-        return [face_box(middle[0] - 10, middle[1] - 10, 20, nose=middle)]
+        x_px, y_px = width_px / 2, height_px / 2
+        return [
+            face_box(
+                x_px - 10,
+                y_px - 10,
+                20,
+                nose=(x_px, y_px),
+                right_eye=(x_px - 5, y_px - 4),
+                left_eye=(x_px + 5, y_px - 4),
+            )
+        ]
 
 
 def tracking(found=True):
@@ -263,3 +284,36 @@ def test_a_crop_with_no_face_falls_back_to_the_whole_image():
 
     assert len(finder.image_shapes) == 2
     assert finder.image_shapes[-1] == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
+
+
+def test_the_whole_image_is_the_region_of_interest_with_no_face_in_view():
+    sense, _, _ = make_sense()
+
+    measurements = sense.perceive(now=0.0)
+
+    assert measurements.roi_image_px == (0.0, 0.0, IMAGE_WIDTH_PX, IMAGE_HEIGHT_PX)
+
+
+def test_the_crop_is_the_region_of_interest_and_holds_the_face_found():
+    sense, _ = tracking()
+
+    measurements = sense.perceive(now=0.0)
+
+    left_px, top_px, width_px, height_px = measurements.roi_image_px
+    assert width_px == height_px < IMAGE_HEIGHT_PX
+    nose_x_px, nose_y_px = measurements.faces[0].nose_image_px
+    assert left_px < nose_x_px < left_px + width_px
+    assert top_px < nose_y_px < top_px + height_px
+
+
+def test_the_eyes_found_in_the_crop_are_placed_back_beside_the_nose():
+    sense, _ = tracking()
+
+    face = sense.perceive(now=0.0).faces[0]
+
+    nose_x_px, nose_y_px = face.nose_image_px
+    right_x_px, right_y_px = face.right_eye_image_px
+    left_x_px, _ = face.left_eye_image_px
+    assert right_x_px < nose_x_px < left_x_px
+    assert right_y_px < nose_y_px
+    assert abs(left_x_px - right_x_px) < 20  # in the analysed image, not the crop's pixels

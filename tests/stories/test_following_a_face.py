@@ -51,12 +51,14 @@ def seen_from(head_pose: np.ndarray, nose_world_m) -> FaceDetection | None:
     x_m, y_m, z_m = (T_camera_world @ np.append(nose_world_m, 1.0))[:3]
     if z_m <= 0.0:
         return None
+    nose_x_px = CAMERA.focal_px * x_m / z_m + CAMERA.width_px / 2
+    nose_y_px = CAMERA.focal_px * y_m / z_m + CAMERA.height_px / 2
+    width_px = CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / z_m
     return FaceDetection(
-        nose_image_px=(
-            CAMERA.focal_px * x_m / z_m + CAMERA.width_px / 2,
-            CAMERA.focal_px * y_m / z_m + CAMERA.height_px / 2,
-        ),
-        width_image_px=CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / z_m,
+        box_image_px=(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
+        nose_image_px=(nose_x_px, nose_y_px),
+        right_eye_image_px=(nose_x_px - width_px / 4, nose_y_px - width_px / 6),
+        left_eye_image_px=(nose_x_px + width_px / 4, nose_y_px - width_px / 6),
         score=0.9,
     )
 
@@ -116,7 +118,8 @@ class Robot:
             VisionMeasurements(
                 perceived_at=self.now,
                 camera=CAMERA,
-                faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
+                roi_image_px=(0.0, 0.0, float(CAMERA.width_px), float(CAMERA.height_px)),
+                faces=tuple(sorted(faces, key=lambda face: face.box_image_px[2], reverse=True)),
             )
         )
 

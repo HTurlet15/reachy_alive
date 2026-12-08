@@ -11,11 +11,14 @@ in view, from a crop around it, shrunk to about `CROP_PX`, as often as
 only if the crop has no face. It describes the image, never the room:
 
 - `faces`: every face in view, widest (nearest) first. Each `FaceDetection`
-  is in pixels of the image: its nose (`nose_image_px`), its box's width
-  (`width_image_px`); and its `score`, how sure the face finder is that it is
-  a face (0 to 1). The sense reports every
+  is in pixels of the image: its box (`box_image_px`: left, top, width,
+  height), its nose and eyes (`nose_image_px`, `right_eye_image_px`,
+  `left_eye_image_px`); and its `score`, how sure the face finder is that it
+  is a face (0 to 1). The sense reports every
   face down to `MIN_FACE_SCORE`, below which it is noise: detectors decide
   which ones count.
+- `roi_image_px`: the region of interest searched, the crop around the face
+  in view or the whole image: a face touching its edge may be cut.
 - `camera`: a `CameraInfo`, a pinhole camera (the ROS name). It turns a
   width into a distance; `frames.image_to_camera` turns a pixel at a
   distance into a point in the camera frame.
