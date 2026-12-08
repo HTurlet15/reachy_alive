@@ -13,6 +13,7 @@ from reachy_alive.decision.reflexes.face_following_reflex import (
     FaceFollowingReflex,
     HeadAim,
 )
+from reachy_alive.frames import direction_of
 from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import FaceTrack
 
@@ -126,14 +127,14 @@ def test_it_looks_down_at_a_face_below_the_center(state):
     assert proposal.look_at.pitch_world_rad == pytest.approx(math.radians(10) + BELOW_FACE)
 
 
-def test_the_log_says_left_or_right_and_up_or_down(state, caplog):
+def test_the_log_says_where_it_looks_in_signed_degrees(state, caplog):
     face_up_and_right = face_at(yaw_deg=-45, pitch_deg=-20)
     state.vision.record_face_appeared(1.0, face_up_and_right)
 
     with caplog.at_level(logging.INFO):
         reflex_of(state).propose(now=1.1)
 
-    assert "looking 45° right, 10° up" in caplog.text
+    assert "looking at yaw -45°, pitch -10°" in caplog.text
 
 
 # Letting go
@@ -425,8 +426,90 @@ def test_the_aim_moves_only_past_the_follow_threshold():
     aim = HeadAim()
     aim.start(face_at(15.0))
 
-    assert aim.follow(face_at(15.0 + HeadAim.FOLLOW_THRESHOLD_DEG - 0.5)) is None
-    assert aim.follow(face_at(15.0 + HeadAim.FOLLOW_THRESHOLD_DEG + 0.5)) is not None
+    assert aim.follow(face_at(15.0 + HeadAim.FOLLOW_THRESHOLD_DEG - 0.5), None, now=0.0) is None
+    assert aim.follow(face_at(15.0 + HeadAim.FOLLOW_THRESHOLD_DEG + 0.5), None, now=0.0) is not None
+
+
+# Coasting: a face unseen for a moment is looked for along its path
+
+
+# An image taken after the face's last sighting, and without it.
+IMAGE_WITHOUT_THE_FACE_AT = 1.2
+
+
+def rising_face(up_m_s):
+    """A face seen straight ahead, 1 m away, at 1.0 s, rising at up_m_s."""
+    return FaceTrack(
+        perceived_at=1.0, position_world_m=(1.0, 0.0, 0.0), velocity_world_m_s=(0.0, 0.0, up_m_s)
+    )
+
+
+def coasted_pitch_world_rad(last_face_track, unseen_s):
+    """Return the pitch HeadAim looks at once the face is unseen_s along its path."""
+    _, pitch_world_rad = direction_of(
+        last_face_track.position_world_m_at(last_face_track.perceived_at + unseen_s)
+    )
+    return pitch_world_rad + BELOW_FACE
+
+
+def test_face_following_coasts_a_face_that_rises_out_of_the_image(state):
+    face_following = reflex_of(state)
+    state.vision.record_face_appeared(1.0, rising_face(up_m_s=0.5))
+    face_following.propose(now=1.0)  # turns toward it
+    state.vision.record_image_judged(IMAGE_WITHOUT_THE_FACE_AT)
+
+    look_at = face_following.propose(now=1.4).look_at  # unseen 0.4 s, still in view
+
+    assert look_at.pitch_world_rad < BELOW_FACE  # it looks up, where the face went
+
+
+def test_a_face_missing_from_one_image_is_aimed_where_it_was_seen():
+    aim, last_face_track = HeadAim(), rising_face(up_m_s=1.0)
+    aim.start(last_face_track)
+
+    assert (
+        aim.follow(last_face_track, IMAGE_WITHOUT_THE_FACE_AT, now=1.0 + HeadAim.COAST_AFTER_S)
+        is None
+    )
+
+
+def test_a_face_still_in_the_last_image_is_not_coasted_while_it_is_being_found():
+    aim, last_face_track = HeadAim(), rising_face(up_m_s=1.0)
+    aim.start(last_face_track)
+
+    # Older than COAST_AFTER_S, but only because the next image is not judged yet.
+    assert aim.follow(last_face_track, last_face_track.perceived_at, now=1.4) is None
+
+
+def test_a_face_unseen_longer_is_looked_for_along_its_path():
+    aim, last_face_track = HeadAim(), rising_face(up_m_s=0.5)
+    aim.start(last_face_track)
+
+    look_at = aim.follow(last_face_track, IMAGE_WITHOUT_THE_FACE_AT, now=1.4)
+
+    assert look_at.pitch_world_rad == pytest.approx(coasted_pitch_world_rad(last_face_track, 0.4))
+    assert look_at.pitch_world_rad < BELOW_FACE  # it looks up, where the face went
+
+
+def test_coasting_follows_the_path_for_coast_s_at_most():
+    aim, last_face_track = HeadAim(), rising_face(up_m_s=0.5)
+    aim.start(last_face_track)
+
+    look_at = aim.follow(last_face_track, IMAGE_WITHOUT_THE_FACE_AT, now=3.0)  # unseen 2 s
+
+    assert look_at.pitch_world_rad == pytest.approx(
+        coasted_pitch_world_rad(last_face_track, HeadAim.COAST_S)
+    )
+
+
+def test_coasting_never_aims_farther_than_coast_max_deg_from_the_last_sighting():
+    aim, last_face_track = HeadAim(), rising_face(up_m_s=5.0)
+    aim.start(last_face_track)
+
+    look_at = aim.follow(last_face_track, IMAGE_WITHOUT_THE_FACE_AT, now=1.0 + HeadAim.COAST_S)
+
+    coasted_deg = math.degrees(BELOW_FACE - look_at.pitch_world_rad)
+    assert coasted_deg == pytest.approx(HeadAim.COAST_MAX_DEG)
 
 
 def test_letting_go_looks_back_over_the_body_level():

@@ -104,7 +104,7 @@ breathing) last as long as their cause and propose only when it changes;
   `FaceAttention` decides **when** (the face holds the attention while in
   view, and each sign of interest, speech while the face is in view, renews
   it); `HeadAim` decides **where** (a little below the face, re-aimed only
-  once it moved enough).
+  once it moved enough, and along its path for a moment once it is unseen).
 - **`IdleManager`** (`decision/`): once the robot has been idle for a
   while (breathing, and face following not running), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in the settings.
@@ -273,6 +273,10 @@ test: `tests/stories/test_following_a_face.py`.
    returns a `LookAt(yaw_world_rad, pitch_world_rad, duration_s)`. The
    `FaceFollowingReflex` wraps it in a `Proposal`. On later ticks, it
    proposes again only once the face moved more than `FOLLOW_THRESHOLD_DEG`.
+   If the face goes unseen for `COAST_AFTER_S` while still in view (it
+   rose out of the image, say), `HeadAim` aims along its path, with the
+   speed perception estimated (`FaceTrack.position_world_m_at`): this is
+   coasting.
 5. **`decision/action_selector.py`**: no move playing, no reflex, no page
    request: it chooses the proposal.
 6. **`control/motion_generator.py`**: the `LookAt` goes to the

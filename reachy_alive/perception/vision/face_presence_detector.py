@@ -80,10 +80,11 @@ class FacePresenceDetector(Detector):
                 if self._angle_deg(nose, predicted_world_m) <= self.SAME_FACE_DEG
             ]
             noses_world_m.sort(key=lambda nose: self._angle_deg(nose, predicted_world_m))
-        if not noses_world_m:
+        if noses_world_m:
+            self._on_face_seen(perceived_at, noses_world_m[0])
+        else:
             self._on_no_face(perceived_at)
-            return
-        self._on_face_seen(perceived_at, noses_world_m[0])
+        self._facts.record_image_judged(perceived_at)
 
     @staticmethod
     def _angle_deg(nose_world_m, other_world_m) -> float:
