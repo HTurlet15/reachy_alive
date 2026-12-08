@@ -16,7 +16,7 @@ def state_with_every_part_written():
     """A State where every part holds something, so that every field is checked."""
     state = State()
     state.vision.record_face_appeared(1.0, FACE)
-    state.vision.record_face_lost(at=3.0, last_seen_at=2.0)
+    state.vision.record_face_lost(at=3.0)
     state.hearing.record_sudden_noise(1.0)
     state.hearing.record_speech_started(2.0)
     state.touch.record_antenna_push_started("right", 1.0)
@@ -77,7 +77,7 @@ def test_one_write_changes_its_fields_together():
     state = State()
     state.vision.record_face_appeared(1.0, FACE)
 
-    state.vision.record_face_lost(at=3.0, last_seen_at=2.0)
+    state.vision.record_face_lost(at=3.0)
 
     vision = state.snapshot().vision
     assert not vision.is_face_in_view

@@ -60,7 +60,6 @@ def test_no_face_at_first():
     vision = State().vision
     assert vision.snapshot().last_face_appeared_at is None
     assert not vision.snapshot().is_face_in_view
-    assert vision.snapshot().last_face_seen_at is None
     assert vision.snapshot().last_face_track is None
 
 
@@ -80,19 +79,17 @@ def test_the_face_moves_but_stays_seen_since_it_appeared():
 
     assert vision.snapshot().last_face_appeared_at == 10.0
     assert vision.snapshot().last_face_track == FACE_MOVED
-    assert vision.snapshot().last_face_seen_at == FACE_MOVED.perceived_at  # each sighting counts
 
 
 def test_a_lost_face_keeps_its_last_track():
     vision = State().vision
     vision.record_face_appeared(at=10.0, face=FACE)
 
-    vision.record_face_lost(at=16.0, last_seen_at=15.0)
+    vision.record_face_lost(at=16.0)
 
     assert vision.snapshot().last_face_appeared_at == 10.0  # nothing is cleared: what last happened
     assert not vision.snapshot().is_face_in_view
     assert vision.snapshot().last_face_track == FACE
-    assert vision.snapshot().last_face_seen_at == 15.0
     assert vision.snapshot().last_face_loss_confirmed_at == 16.0
 
 

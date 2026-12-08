@@ -103,7 +103,7 @@ One clock: every time that crosses from one part to another is a raw
   evidence), never when the detector became sure: a face appeared at its
   first sighting, not 0.4 s later. When a reflex needs the moment the
   detector became sure, the detector writes it as a second fact, named for
-  it (`last_face_loss_confirmed_at` next to `last_face_seen_at`).
+  it (`last_face_loss_confirmed_at` next to `last_face_track.perceived_at`).
 
 ## Frames
 

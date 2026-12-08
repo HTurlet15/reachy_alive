@@ -286,7 +286,7 @@ test: `tests/stories/test_following_a_face.py`.
 When they leave, two waits follow one another, each in its layer:
 
 ```
-3.0 s  last image with the face        fact: last_face_seen_at = 3.0
+3.0 s  last image with the face        fact: last_face_track.perceived_at = 3.0
 3.2 s  first image without it          the detector starts counting
 4.2 s  unseen for DISAPPEAR_AFTER_S    fact: last_face_loss_confirmed_at = 4.2 (perception: "I am sure")
        + HOLD_AFTER_FACE_LOST_S (0)    the attention ends (decision: "I stop looking")

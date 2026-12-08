@@ -113,7 +113,7 @@ def test_a_face_gone_for_long_is_lost_when_it_was_last_seen():
     show(detector, t, 2.0)
     assert not facts.snapshot().is_face_in_view
     assert facts.snapshot().last_face_track is not None  # kept: where it was last seen
-    assert facts.snapshot().last_face_seen_at == t - FRAME_PERIOD_S
+    assert facts.snapshot().last_face_track.perceived_at == t - FRAME_PERIOD_S
 
 
 def test_a_lost_face_is_confirmed_disappear_after_s_after_the_first_image_without_it():
@@ -228,7 +228,7 @@ def test_a_face_gone_during_a_move_is_lost_a_while_after_it():
     t = show(detector, t, 10.0)  # the move
     show(detector, t, 2.0)  # nobody there once the move is over
     assert not facts.snapshot().is_face_in_view
-    assert facts.snapshot().last_face_seen_at == 0.8
+    assert facts.snapshot().last_face_track.perceived_at == 0.8
 
 
 def test_a_forgotten_face_is_no_longer_in_view_but_did_not_leave():

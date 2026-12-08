@@ -18,10 +18,12 @@ INTERVAL_URL = "/settings/idle-move-interval"
 SENSES_URL = "/settings/senses"
 
 
-def still_face_at(x_m):
-    """A still face, x_m ahead of the robot."""
+def still_face_at(x_m, perceived_at=0.0):
+    """A still face, x_m ahead of the robot, last seen at perceived_at."""
     return FaceTrack(
-        perceived_at=0.0, position_world_m=(x_m, 0.0, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
+        perceived_at=perceived_at,
+        position_world_m=(x_m, 0.0, 0.0),
+        velocity_world_m_s=(0.0, 0.0, 0.0),
     )
 
 
@@ -202,9 +204,9 @@ def test_senses_are_sent_as_seconds_before_the_request(client, state):
 
 def test_a_lost_face_has_no_distance_and_a_time_since_it_left(client, state):
     state.vision.record_face_appeared(
-        time.monotonic() - 5.0, still_face_at(x_m=1.2)
+        time.monotonic() - 5.0, still_face_at(x_m=1.2, perceived_at=time.monotonic() - 2.0)
     )
-    state.vision.record_face_lost(time.monotonic() - 1.0, last_seen_at=time.monotonic() - 2.0)
+    state.vision.record_face_lost(time.monotonic() - 1.0)
 
     vision = client.get("/senses").json()["vision"]
 

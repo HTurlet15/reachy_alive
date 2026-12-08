@@ -180,16 +180,18 @@ def _hearing_report(hearing: HearingSnapshot, now: float) -> HearingReport:
 
 def _vision_report(vision: VisionSnapshot, now: float) -> VisionReport:
     """Read the vision facts, as ages, and the distance of the face in view."""
+    track = vision.last_face_track
+    last_face_seen_s_ago = None if track is None else now - track.perceived_at
     if not vision.is_face_in_view:
         return VisionReport(
             face_seen_for_s=None,
             face_distance_m=None,
-            last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at, now),
+            last_face_seen_s_ago=last_face_seen_s_ago,
         )
     return VisionReport(
         face_seen_for_s=_seconds_since(vision.last_face_appeared_at, now),
-        face_distance_m=vision.last_face_track.distance_m,
-        last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at, now),
+        face_distance_m=track.distance_m,
+        last_face_seen_s_ago=last_face_seen_s_ago,
     )
 
 

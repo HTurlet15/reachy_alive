@@ -53,7 +53,6 @@ class FacePresenceDetector(Detector):
         """Forget the face in view, without recording that it left: the robot stopped looking."""
         self._in_view = False
         self._first_seen_at: float | None = None
-        self._last_seen_at: float | None = None
         self._unseen_started_at: float | None = None
         self._filter.forget()
         self._facts.record_face_out_of_view()
@@ -121,7 +120,6 @@ class FacePresenceDetector(Detector):
         """Note a face seen at perceived_at: it appears once seen long enough, then is tracked."""
         if self._first_seen_at is None:
             self._first_seen_at = perceived_at
-        self._last_seen_at = perceived_at
         self._unseen_started_at = None
         tracked = self._filter.update(nose_world_m, perceived_at)
         seen_long_enough = perceived_at - self._first_seen_at >= self.APPEAR_AFTER_S
@@ -150,7 +148,7 @@ class FacePresenceDetector(Detector):
             self._first_seen_at = None
             self._unseen_started_at = None
             self._filter.forget()
-            self._facts.record_face_lost(perceived_at, last_seen_at=self._last_seen_at)
+            self._facts.record_face_lost(perceived_at)
             logger.info("Face lost")
 
 
