@@ -32,7 +32,8 @@ the **state** (`state/`): a face in view, when the last move ended.
 
 Read the map from left to right, like one tick:
 
-1. the decision-makers read the facts and **propose** what to do;
+1. the decision-makers read one **snapshot** of the facts, taken once at the
+   start of the tick, and **propose** what to do;
 2. the selector **chooses** one proposal;
 3. the generator **generates** this tick's command from it;
 4. the controller **sends** the command to the robot;
@@ -97,14 +98,15 @@ breathing) last as long as their cause and propose only when it changes;
   yet: the first is the grumble when an antenna is pushed.
 - **Face following** (`decision/reflexes/face_following_reflex.py`): the
   `FaceFollowingReflex` looks at a face that appears, and follows it for as
-  long as it holds the robot's attention. Two parts, one job each:
+  long as it holds the robot's attention. Being continuous, it is **ticked**:
+  each tick it returns a `TickResult`, its order if any and whether it is
+  running, the first step toward behaviour-tree nodes. Two parts, one job each:
   `FaceAttention` decides **when** (the face holds the attention while in
   view, and each sign of interest, speech while the face is in view, renews
   it); `HeadAim` decides **where** (a little below the face, re-aimed only
-  once it moved enough). It tells whether someone **holds the robot's
-  attention**.
+  once it moved enough).
 - **`IdleManager`** (`decision/`): once the robot has been idle for a
-  while (breathing, with nobody holding its attention), it proposes an idle move, such as a yawn. The delay is drawn from
+  while (breathing, and face following not running), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in the settings.
 - **The app's page**: it proposes the move someone clicked. Its routes
   (`routes.py`) run in the web server's own thread: they put the proposal in
@@ -119,19 +121,19 @@ The **`ActionSelector`** (`decision/`) picks one proposal per
 tick, or none:
 
 - while a move or its way back to neutral is playing, it picks nothing, and
-  asks nobody. Face following's clocks keep running meanwhile: if its
+  asks nobody. Face following's timers compare times, not ticks: if its
   attention ends during a move, it lets go on the first tick after;
 - otherwise, it picks by priority: a reflex first, then the page, then
-  face following, then `IdleManager`, which it doesn't ask while someone
-  holds the robot's attention. Face following is a continuous reflex: it
-  gets its own slot, below the page.
+  face following, then `IdleManager`, which it doesn't ask while face
+  following is running. Face following is a continuous reflex: it gets its
+  own slot, below the page.
 
 It only chooses: it never builds a pose. To choose, it asks the generator
 two questions: is a move playing (`MotionGenerator.is_move_playing`, exact
 at now; the senses read another flag, `RobotState.is_move_playing`,
 recorded as poses are sent), and how long has the robot been breathing. With
-how long nobody has held the robot's attention, that tells how long the robot
-has been idle, which `IdleManager` needs.
+how long face following has not been running (its `TickResult.idle_for_s`),
+that tells how long the robot has been idle, which `IdleManager` needs.
 
 ## 3 · Generate
 
@@ -162,7 +164,8 @@ time does to it, and its part in the command.
 The **`RobotController`** (`control/`) runs the loop, in its own
 thread. On every tick, it:
 
-1. asks the `ActionSelector` for a proposal;
+1. takes one **snapshot** of the state (`state.snapshot()`), next to `now`,
+   and asks the `ActionSelector` for a proposal with it;
 2. hands it to the `MotionGenerator`, which returns this tick's command;
 3. sends the pose to the robot, and the sounds to the `SoundPlayer`;
 4. records the pose sent in the robot's state: the **commanded pose** (`CommandedPose`).
@@ -193,9 +196,11 @@ to faces and speech; the reflexes come next. How a sense, its measurements and i
 
 ## State
 
-What the robot knows now, in `state/`: one part per writer. `main.py`
-builds the `State` box and hands each component only the parts it reads or
-writes, so a constructor lists its dependencies.
+What the robot knows now, in `state/`: one part per writer. Each part keeps
+its values in one frozen record, and a write builds a new one, so a reader
+holds a picture that never changes. The writers (the detectors, the
+`RobotController`, the routes) get the part they write; decision gets a
+`StateSnapshot`, taken once per tick, as a PLC reads its inputs once per scan.
 
 | Part | Holds | Written by |
 |---|---|---|
@@ -220,7 +225,7 @@ the settings (20 to 30 s by default, adjustable from the app's page), and
 picks a move when it is due, say a yawn. Its sounds are already on the
 robot: the app uploads every move's sounds once, when it starts. Once the
 robot has been idle for that delay (breathing, as the `MotionGenerator`
-counts it, with nobody holding its attention), it proposes the yawn.
+counts it, and face following not running), it proposes the yawn.
 
 The `ActionSelector` chooses the yawn, and the `MotionGenerator` cuts it into
 ticks: each one carries its pose and the sounds due then, and the
@@ -259,11 +264,12 @@ test: `tests/stories/test_following_a_face.py`.
    (`position_world_m`, `velocity_world_m_s`). Once a face is in view, only
    the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
    held nearer doesn't take over.
-3. **`state/vision_facts.py`**: the detector writes `is_face_in_view()`,
-   `last_face_appeared_at()` and `last_face_track()`, the `FaceTrack`.
+3. **`state/vision_facts.py`**: the detector writes a new `VisionSnapshot`:
+   `is_face_in_view`, `last_face_appeared_at` and `last_face_track`, the
+   `FaceTrack`.
 4. **`decision/reflexes/face_following_reflex.py`**, on the next tick, in the
-   loop's thread: `FaceAttention` sees a new appearance, and the attention
-   starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
+   loop's thread, from that tick's snapshot: `FaceAttention` sees a new
+   appearance, and the attention starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
    returns a `LookAt(yaw_world_rad, pitch_world_rad, duration_s)`. The
    `FaceFollowingReflex` wraps it in a `Proposal`. On later ticks, it
    proposes again only once the face moved more than `FOLLOW_THRESHOLD_DEG`.

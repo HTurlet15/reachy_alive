@@ -8,6 +8,7 @@ from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.decision.proposal import Proposal
 from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
+from reachy_alive.state.state import StateSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +45,9 @@ class ActionSelector:
 
         Args:
             reflex_manager: Proposes what a reflex reacts with, if any.
-            face_following: Proposes where to look when it changes, and tells
-                whether someone holds the robot's attention, and since when
-                nobody has.
+            face_following: Ticked each free tick: proposes where to look
+                when it changes, and says whether it is active, and since
+                when it is not.
             idle_manager: Proposes an idle move now and then.
             move_requests: The app's page's proposals, in the order clicked.
             motion_generator: Asked whether a move is playing, and how long the robot has
@@ -58,7 +59,7 @@ class ActionSelector:
         self._move_requests = move_requests
         self._motion_generator = motion_generator
 
-    def choose(self, now: float) -> Proposal | None:
+    def choose(self, snapshot: StateSnapshot, now: float) -> Proposal | None:
         """Return the proposal chosen this tick, highest priority first; None if there is none.
 
         An order for this tick only: the control loop hands it to the
@@ -66,6 +67,7 @@ class ActionSelector:
         whether a move is playing, and chooses again only once none is.
 
         Args:
+            snapshot: The state at this tick, handed to every decision-maker.
             now: This tick's time.monotonic() reading.
         """
         # 1. A move, or its way back to neutral, is playing: it goes on to its end.
@@ -73,7 +75,7 @@ class ActionSelector:
             return None
 
         # 2. A reflex reacts to what the senses just perceived.
-        proposal = self._reflex_manager.propose(now)
+        proposal = self._reflex_manager.propose(snapshot, now)
         if proposal is not None:
             logger.info("Reacting: %s", proposal)
             return proposal
@@ -85,19 +87,17 @@ class ActionSelector:
             return proposal
 
         # 4. Following a face: the head looks somewhere else.
-        proposal = self._face_following.propose(now)
-        if proposal is not None:
-            return proposal
+        face_following = self._face_following.tick(snapshot, now)
+        if face_following.proposal is not None:
+            return face_following.proposal
 
-        # 5. Its attention is off any face, and it has been idle long enough
-        # (breathing, and off any face): an idle move, otherwise None to breathe.
-        if self._face_following.is_on_face(now):
+        # 5. Face following is not active, and the robot has been idle long
+        # enough (breathing, and face following inactive): an idle move,
+        # otherwise None to breathe.
+        if face_following.is_running:
             return None
-        idle_for_s = min(
-            self._motion_generator.breathing_for_s(now),
-            self._face_following.off_face_for_s(now),
-        )
-        return self._idle_manager.propose(idle_for_s)
+        idle_for_s = min(self._motion_generator.breathing_for_s(now), face_following.idle_for_s)
+        return self._idle_manager.propose(snapshot, idle_for_s)
 
     def _latest_page_proposal(self) -> Proposal | None:
         """Empty the page's queue and return its latest proposal, if any."""

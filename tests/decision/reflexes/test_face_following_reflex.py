@@ -51,9 +51,26 @@ def lose_face(state, at):
     state.vision.record_face_lost(at, last_seen_at=at - FacePresenceDetector.DISAPPEAR_AFTER_S)
 
 
+class Ticked:
+    """The face-following reflex, ticked with a snapshot of ``state`` taken at each call.
+
+    As the RobotController does: one snapshot per tick.
+    """
+
+    def __init__(self, state):
+        self.state = state
+        self.reflex = FaceFollowingReflex()
+
+    def tick(self, now):
+        return self.reflex.tick(self.state.snapshot(), now)
+
+    def propose(self, now):
+        return self.tick(now).proposal
+
+
 def reflex_of(state):
     """The face-following reflex, reading the faces, speech and the robot's state from ``state``."""
-    return FaceFollowingReflex(state.vision, state.hearing, state.robot)
+    return Ticked(state)
 
 
 def test_without_a_face_it_proposes_nothing(state):
@@ -352,60 +369,57 @@ def test_it_no_longer_follows_once_it_let_go(state):
 # Attention
 
 
-def test_nobody_holds_its_attention_before_a_face(state):
-    assert not reflex_of(state).is_on_face(now=1.0)
+def test_it_is_not_running_before_a_face(state):
+    assert not reflex_of(state).tick(now=1.0).is_running
 
 
-def test_a_face_it_looks_at_holds_its_attention_while_interest_lasts(state):
+def test_it_runs_while_the_face_keeps_its_interest(state):
     face_following = looking_at_a_face(state)
 
-    assert face_following.is_on_face(now=SILENT_FACE_DONE_AT - 0.1)
+    assert face_following.tick(now=SILENT_FACE_DONE_AT - 0.1).is_running
 
 
-def test_attention_is_released_once_interest_faded(state):
+def test_the_tick_that_lets_go_proposes_the_way_back_and_stops_running(state):
     face_following = looking_at_a_face(state)
 
-    assert not face_following.is_on_face(now=SILENT_FACE_DONE_AT)
+    result = face_following.tick(now=SILENT_FACE_DONE_AT)
+
+    assert result.proposal is not None  # back over the body
+    assert not result.is_running
 
 
-def test_asking_about_attention_changes_nothing(state):
-    face_following = looking_at_a_face(state)
-    face_following.is_on_face(now=SILENT_FACE_DONE_AT)  # interest faded, but it only asks
-
-    assert face_following.propose(now=SILENT_FACE_DONE_AT) is not None  # still lets go
+def test_it_has_been_idle_forever_before_a_face(state):
+    assert reflex_of(state).tick(now=1.0).idle_for_s == math.inf
 
 
-def test_nobody_has_held_its_attention_before_a_face(state):
-    assert reflex_of(state).off_face_for_s(now=1.0) == math.inf
-
-
-def test_it_is_never_off_face_while_its_attention_is_on_one(state):
+def test_it_is_never_idle_while_running(state):
     face_following = looking_at_a_face(state)
 
-    assert face_following.off_face_for_s(now=SILENT_FACE_DONE_AT - 0.1) == 0.0
+    assert face_following.tick(now=SILENT_FACE_DONE_AT - 0.1).idle_for_s == 0.0
 
 
-def test_it_counts_off_face_time_from_when_it_let_go(state):
+def test_it_counts_idle_time_from_when_it_let_go(state):
     face_following = looking_at_a_face(state)
-    face_following.propose(now=SILENT_FACE_DONE_AT)  # lets go
+    face_following.tick(now=SILENT_FACE_DONE_AT)  # lets go
 
-    assert face_following.off_face_for_s(now=SILENT_FACE_DONE_AT + 3.0) == pytest.approx(3.0)
+    assert face_following.tick(now=SILENT_FACE_DONE_AT + 3.0).idle_for_s == pytest.approx(3.0)
 
 
 # Each part alone: FaceAttention says when, HeadAim says where
 
 
 def test_attention_starts_once_for_a_face_that_appears_then_ends_once(state):
-    attention = FaceAttention(state.vision, state.hearing)
+    attention = FaceAttention()
     state.vision.record_face_appeared(1.0, face_at(15.0))
 
-    assert attention.update(now=1.1) is AttentionChange.STARTED
-    assert attention.update(now=1.2) is None  # the same face: nothing changes
+    assert attention.update(state.snapshot(), now=1.1) is AttentionChange.STARTED
+    assert attention.update(state.snapshot(), now=1.2) is None  # the same face: nothing changes
 
     lose_face(state, at=1.5)
 
-    assert attention.update(now=1.5 + FaceAttention.HOLD_AFTER_FACE_LOST_S) is AttentionChange.ENDED
-    assert attention.update(now=3.0) is None
+    ended_at = 1.5 + FaceAttention.HOLD_AFTER_FACE_LOST_S
+    assert attention.update(state.snapshot(), now=ended_at) is AttentionChange.ENDED
+    assert attention.update(state.snapshot(), now=3.0) is None
 
 
 def test_the_aim_moves_only_past_the_follow_threshold():

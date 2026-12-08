@@ -44,3 +44,24 @@ class Proposal:
     source: str
     move_to_start: Move | None = None
     look_at: LookAt | None = None
+
+
+@dataclass(frozen=True)
+class TickResult:
+    """What a continuous behaviour says on one tick: its order, if any, and whether it is active.
+
+    An order is rare, sent only when what the behaviour wants changes, so
+    "no order" does not mean "not active": is_running says that. The first
+    step toward behaviour-tree nodes, whose tick returns a status.
+
+    Attributes:
+        proposal: A new order, or None.
+        is_running: Whether the behaviour is active this tick; while it is,
+            no idle move plays.
+        idle_for_s: How long since it was last active; 0 while it is,
+            infinite before it ever was.
+    """
+
+    proposal: Proposal | None
+    is_running: bool
+    idle_for_s: float
