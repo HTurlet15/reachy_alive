@@ -79,4 +79,5 @@ def test_record_commanded_pose_keeps_the_latest():
     robot.record_commanded_pose(first)
     robot.record_commanded_pose(second)
 
-    assert robot.last_commanded_pose() is second
+    assert robot.last_commanded_pose().at == 2.0
+    assert np.array_equal(robot.last_commanded_pose().antennas_rad, np.ones(2))

@@ -136,8 +136,8 @@ def test_robot_command_records_the_pose_it_sends(fake_reachy_mini):
     run_one_tick(RobotCommand(T_world_head=head, antennas_rad=antennas), fake_reachy_mini, robot)
 
     pose = robot.last_commanded_pose()
-    assert pose.T_world_head is head
-    assert pose.antennas_rad is antennas
+    assert np.array_equal(pose.T_world_head, head)
+    assert np.array_equal(pose.antennas_rad, antennas)
     assert pose.at >= before
 
 

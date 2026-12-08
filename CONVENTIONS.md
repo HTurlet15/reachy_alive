@@ -68,6 +68,7 @@ A new sense picks its types from this list; a new reflex adds none.
 | One thing, one reading | `<Thing>Detection` | found once, in one reading | `FaceDetection` |
 | One thing, over time | `<Thing>Track` | tracked over several readings: position and speed | `FaceTrack` |
 | What decision reads | `<Sense>Facts` | the store of one sense | `VisionFacts` |
+| One part at one moment | `<Part>Snapshot` | a frozen record of one part of the state; the store writes a new one, `snapshot()` hands it out | `VisionSnapshot`, `StateSnapshot` |
 | An order | `Proposal`, `LookAt`, a `Move` | shared, never redefined | |
 | What was sent | `RobotCommand`, `CommandedPose` | shared, never redefined | |
 
