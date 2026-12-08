@@ -15,7 +15,7 @@ One `TouchMeasurements` 50 times a second, each value for both antennas, in
 - Like every sense: `perceived_at`, when the sense asked its sensor.
 
 Where the antennas were sent isn't measured: a detector reads it from the
-robot's state, `robot.last_commanded_pose()`, with when it was sent (`.at`).
+robot's state, `robot.last_commanded_pose`, with when it was sent (`.at`).
 
 Details in [`touch_measurements.py`](touch_measurements.py).
 

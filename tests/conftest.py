@@ -117,8 +117,12 @@ def play(fake_reachy_mini):
         controller = RobotController(selector, generator, sounds)
         commands = []
         now = 0.0
-        while (command := generator.tick(now, selector.choose(state.snapshot(), now))).from_move:
-            controller._execute(command, fake_reachy_mini, state.robot)
+        while True:
+            snapshot = state.snapshot()
+            command = generator.tick(now, selector.choose(snapshot, now))
+            if not command.from_move:
+                break
+            controller._execute(command, fake_reachy_mini, state.robot, snapshot)
             commands.append(command)
             now += tick_s
         return commands

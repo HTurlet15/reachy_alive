@@ -9,8 +9,11 @@ from pydantic import BaseModel, Field
 
 from reachy_alive.decision.proposal import Proposal
 from reachy_alive.moves.base import Move
+from reachy_alive.state.hearing_facts import HearingSnapshot
+from reachy_alive.state.inertial_facts import InertialSnapshot
 from reachy_alive.state.state import State
-from reachy_alive.state.touch_facts import TouchFacts
+from reachy_alive.state.touch_facts import TouchSnapshot
+from reachy_alive.state.vision_facts import VisionSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +109,7 @@ def create_router(
 
     @router.get("/settings/idle-move-interval")
     def get_idle_move_interval() -> IdleMoveInterval:
-        min_s, max_s = state.settings.idle_move_interval_range_s()
+        min_s, max_s = state.settings.snapshot().idle_move_interval_range_s
         return IdleMoveInterval(min_s=min_s, max_s=max_s)
 
     @router.put("/settings/idle-move-interval")
@@ -118,7 +121,8 @@ def create_router(
 
     @router.get("/settings/senses")
     def get_senses_enabled() -> dict[str, bool]:
-        return {name: state.settings.is_sense_enabled(name) for name in available_sense_names}
+        settings = state.settings.snapshot()
+        return {name: settings.is_sense_enabled(name) for name in available_sense_names}
 
     @router.put("/settings/senses/{name}")
     def set_sense_enabled(name: str, switch: SenseSwitch) -> SenseSwitch:
@@ -130,60 +134,62 @@ def create_router(
 
     @router.get("/senses")
     def get_senses() -> SensesReport:
-        now = time.monotonic()  # one reading, so every age is measured from the same instant
+        # One clock reading and one snapshot: every age is measured from the
+        # same instant, and every fact comes from the same moment.
+        now = time.monotonic()
+        snapshot = state.snapshot()
         return SensesReport(
-            inertial=_inertial_report(state, now),
-            touch=_touch_report(state, now),
-            hearing=_hearing_report(state, now),
-            vision=_vision_report(state, now),
+            inertial=_inertial_report(snapshot.inertial, now),
+            touch=_touch_report(snapshot.touch, now),
+            hearing=_hearing_report(snapshot.hearing, now),
+            vision=_vision_report(snapshot.vision, now),
         )
 
     return router
 
 
-def _inertial_report(state: State, now: float) -> InertialReport:
+def _inertial_report(inertial: InertialSnapshot, now: float) -> InertialReport:
     """Read the inertial facts, as ages."""
     return InertialReport(
-        last_bump_s_ago=_seconds_since(state.inertial.last_bump_at(), now),
+        last_bump_s_ago=_seconds_since(inertial.last_bump_at, now),
     )
 
 
-def _touch_report(state: State, now: float) -> TouchReport:
+def _touch_report(touch: TouchSnapshot, now: float) -> TouchReport:
     """Read the touch facts, as ages."""
-    touch = state.touch
     return TouchReport(
         right_pushed_for_s=_pushed_for_s(touch, "right", now),
         left_pushed_for_s=_pushed_for_s(touch, "left", now),
     )
 
 
-def _pushed_for_s(touch: TouchFacts, side: str, now: float) -> float | None:
+def _pushed_for_s(touch: TouchSnapshot, side: str, now: float) -> float | None:
     """Return how long an antenna has been pushed, or None if it isn't."""
-    if not touch.is_antenna_pushed(side):
+    antenna = touch.antenna(side)
+    if not antenna.is_pushed:
         return None
-    return _seconds_since(touch.last_antenna_push_started_at(side), now)
+    return _seconds_since(antenna.last_push_started_at, now)
 
 
-def _hearing_report(state: State, now: float) -> HearingReport:
+def _hearing_report(hearing: HearingSnapshot, now: float) -> HearingReport:
     """Read the hearing facts, as ages."""
     return HearingReport(
-        last_sudden_noise_s_ago=_seconds_since(state.hearing.last_sudden_noise_at(), now),
+        last_sudden_noise_s_ago=_seconds_since(hearing.last_sudden_noise_at, now),
     )
 
 
-def _vision_report(state: State, now: float) -> VisionReport:
+def _vision_report(vision: VisionSnapshot, now: float) -> VisionReport:
     """Read the vision facts, as ages, and the distance of the face in view."""
-    vision = state.vision
-    if not vision.is_face_in_view():
+    if not vision.is_face_in_view:
         return VisionReport(
             face_seen_for_s=None,
             face_distance_m=None,
-            last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
+            last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at, now),
         )
     return VisionReport(
-        face_seen_for_s=_seconds_since(vision.last_face_appeared_at(), now),
-        face_distance_m=vision.last_face_track().distance_m,
-        last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at(), now),
+        face_seen_for_s=_seconds_since(vision.last_face_appeared_at, now),
+        face_distance_m=vision.last_face_track.distance_m,
+        last_face_seen_s_ago=_seconds_since(vision.last_face_seen_at, now),
     )
 
 

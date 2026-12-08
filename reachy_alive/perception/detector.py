@@ -8,7 +8,7 @@ detectors that spot what stands out from it.
 import math
 from abc import ABC, abstractmethod
 
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 
 
 class Detector(ABC):
@@ -36,15 +36,25 @@ class Detector(ABC):
         self._robot = robot
 
     def update(self, measurements) -> None:
-        """Read the measurements of one reading of the sense."""
-        if self._robot.is_moving_itself_at(measurements.perceived_at):
-            self._on_disturbed(measurements)
+        """Read the measurements of one reading of the sense.
+
+        Reads the robot's state once, as a snapshot, and hands it on: the
+        whole reading is judged against one moment.
+        """
+        robot = self._robot.snapshot()
+        if robot.is_moving_itself_at(measurements.perceived_at):
+            self._on_disturbed(measurements, robot)
         else:
-            self._detect(measurements)
+            self._detect(measurements, robot)
 
     @abstractmethod
-    def _detect(self, measurements) -> None:
-        """Read the measurements of an undisturbed reading, and record the facts they show."""
+    def _detect(self, measurements, robot: RobotSnapshot) -> None:
+        """Read the measurements of an undisturbed reading, and record the facts they show.
+
+        Args:
+            measurements: The reading.
+            robot: The robot's state for this reading.
+        """
 
     @abstractmethod
     def forget(self) -> None:
@@ -57,7 +67,7 @@ class Detector(ABC):
         as the last bump: they stay true.
         """
 
-    def _on_disturbed(self, measurements) -> None:
+    def _on_disturbed(self, measurements, robot: RobotSnapshot) -> None:
         """Read the measurements of a reading the robot disturbed. Ignores them by default.
 
         Override it when the detector must keep tracking its sensor even

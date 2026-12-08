@@ -16,10 +16,11 @@ class TouchSense(Sense):
     def _measure(self, perceived_at: float) -> TouchMeasurements:
         """Measure where each antenna is; an antenna switched off from the page isn't read."""
         measured_rad = self._reachy_mini.get_present_antenna_joint_positions()
+        settings = self._settings.snapshot()
         return TouchMeasurements(
             perceived_at=perceived_at,
             measured_rad=tuple(
-                float(position_rad) if self._settings.is_sense_enabled(name) else None
+                float(position_rad) if settings.is_sense_enabled(name) else None
                 for name, position_rad in zip(self.names(), measured_rad, strict=True)
             ),
         )

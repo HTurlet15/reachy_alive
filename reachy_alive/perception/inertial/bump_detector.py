@@ -6,7 +6,7 @@ import math
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ class BumpDetector(Detector):
         """Forget the bump being waited out. The last bump stays: it still happened."""
         self._refractory_ends_at = -math.inf
 
-    def _detect(self, measurements: InertialMeasurements) -> None:
+    def _detect(self, measurements: InertialMeasurements, robot: RobotSnapshot) -> None:
         """Record a bump if one starts on this reading."""
         head_still_rings = measurements.perceived_at < self._refractory_ends_at
         acceleration_norm_m_s2 = math.hypot(*measurements.acceleration_m_s2)
