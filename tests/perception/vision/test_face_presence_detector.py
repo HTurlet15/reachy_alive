@@ -6,7 +6,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from reachy_alive.frames import T_HEAD_CAMERA
+from reachy_alive.control.commands import MeasuredPose
+from reachy_alive.frames import T_HEAD_CAMERA, yaw_rotation
 from reachy_alive.perception.vision.face_presence_detector import (
     FaceFilter,
     FacePresenceDetector,
@@ -16,6 +17,7 @@ from reachy_alive.perception.vision.vision_measurements import (
     FaceDetection,
     VisionMeasurements,
 )
+from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 from tests.perception.fake_robot import STILL_ROBOT, FakeRobot
 
@@ -46,16 +48,14 @@ def make_detector(robot=STILL_ROBOT) -> tuple[FacePresenceDetector, VisionFacts]
     return FacePresenceDetector(facts, robot), facts
 
 
-def seen(t, *faces, head_pose=STRAIGHT_AHEAD) -> VisionMeasurements:
-    """The measurements of one image taken at t, the head measured at head_pose."""
-    return VisionMeasurements(
-        perceived_at=t, camera=CAMERA, T_world_head_measured=head_pose, faces=faces
-    )
+def seen(t, *faces) -> VisionMeasurements:
+    """The measurements of one image taken at t."""
+    return VisionMeasurements(perceived_at=t, camera=CAMERA, faces=faces)
 
 
 def in_world(face: FaceDetection):
     """Where the detector records face, seen with the head straight ahead."""
-    return FacePresenceDetector.nose_world_m(face, seen(0.0, face))
+    return FacePresenceDetector.nose_world_m(face, seen(0.0, face), STRAIGHT_AHEAD)
 
 
 def show(
@@ -261,7 +261,7 @@ def head_turned_left_by(yaw_rad):
 
 
 def test_a_face_at_the_center_of_the_image_is_ahead_of_the_camera():
-    nose_world_m = FacePresenceDetector.nose_world_m(face_at(1.0), seen(0.0))
+    nose_world_m = FacePresenceDetector.nose_world_m(face_at(1.0), seen(0.0), STRAIGHT_AHEAD)
 
     camera_x_m, _, camera_z_m = T_HEAD_CAMERA[:3, 3]
     assert nose_world_m == pytest.approx((camera_x_m + 1.0, 0.0, camera_z_m))
@@ -270,7 +270,7 @@ def test_a_face_at_the_center_of_the_image_is_ahead_of_the_camera():
 def test_a_face_is_placed_from_where_the_head_was_measured():
     head = head_turned_left_by(math.radians(30))
 
-    x_m, y_m, _ = FacePresenceDetector.nose_world_m(face_at(1.0), seen(0.0, head_pose=head))
+    x_m, y_m, _ = FacePresenceDetector.nose_world_m(face_at(1.0), seen(0.0), head)
 
     assert math.degrees(math.atan2(y_m, x_m)) == pytest.approx(30.0)
 
@@ -278,14 +278,14 @@ def test_a_face_is_placed_from_where_the_head_was_measured():
 def test_a_face_left_and_below_in_the_image_is_left_and_below_in_the_world():
     left_and_below = face_at(1.0, nose_x_px=160.0 - 140.0, nose_y_px=90.0 + 140.0)
 
-    _, y_m, z_m = FacePresenceDetector.nose_world_m(left_and_below, seen(0.0))
+    _, y_m, z_m = FacePresenceDetector.nose_world_m(left_and_below, seen(0.0), STRAIGHT_AHEAD)
 
     assert y_m == pytest.approx(1.0)  # one focal length aside, 1 m away: 1 m aside
     assert z_m < 0.0
 
 
 def test_the_distance_comes_from_the_width_of_the_face():
-    x_m, _, _ = FacePresenceDetector.nose_world_m(face_at(1.5), seen(0.0))
+    x_m, _, _ = FacePresenceDetector.nose_world_m(face_at(1.5), seen(0.0), STRAIGHT_AHEAD)
 
     camera_x_m = T_HEAD_CAMERA[0, 3]
     assert x_m == pytest.approx(camera_x_m + 1.5)
@@ -407,3 +407,58 @@ def test_it_predicts_where_the_face_will_be_from_its_speed():
 
     later_y_m = face_filter.predicted_position_world_m_at(0.4)[1]
     assert later_y_m > face_filter.predicted_position_world_m_at(0.2)[1]  # moving left
+
+
+# Each image is placed with the head pose measured when it was taken
+
+
+HEAD_TURNED_LEFT = yaw_rotation(math.radians(90))
+NEAR_AHEAD = face_at(1.0)
+
+
+def robot_measured(*poses: tuple[float, np.ndarray]) -> RobotState:
+    """A robot whose head was measured at these (instant, pose) pairs."""
+    robot = RobotState()
+    for at, T_world_head in poses:
+        robot.record_measured_pose(MeasuredPose(at=at, T_world_head=T_world_head))
+    return robot
+
+
+def test_an_image_is_placed_with_the_head_pose_measured_when_it_was_taken():
+    # Each image: the head was turned left when it was taken, straight ahead 40 ms later.
+    image_times_s = [round(i * FRAME_PERIOD_S, 6) for i in range(4)]
+    robot = robot_measured(
+        *[
+            pose
+            for t in image_times_s
+            for pose in ((t, HEAD_TURNED_LEFT), (t + 0.04, STRAIGHT_AHEAD))
+        ]
+    )
+    facts = VisionFacts()
+    detector = FacePresenceDetector(facts, robot)
+
+    for t in image_times_s:
+        detector.update(seen(t, NEAR_AHEAD))
+
+    _, y_m, _ = facts.snapshot().last_face_track.position_world_m
+    assert y_m > 0.5  # on the left, where the turned head saw it; straight ahead would be y = 0
+
+
+def test_with_no_pose_measured_near_the_image_the_latest_one_places_it():
+    robot = robot_measured((-5.0, HEAD_TURNED_LEFT))  # long before every image
+    facts = VisionFacts()
+    detector = FacePresenceDetector(facts, robot)
+
+    show(detector, 0.0, 1.0, NEAR_AHEAD)
+
+    _, y_m, _ = facts.snapshot().last_face_track.position_world_m
+    assert y_m > 0.5
+
+
+def test_an_image_is_skipped_before_any_pose_is_measured():
+    facts = VisionFacts()
+    detector = FacePresenceDetector(facts, RobotState())
+
+    show(detector, 0.0, 1.0, NEAR_AHEAD)
+
+    assert not facts.snapshot().is_face_in_view

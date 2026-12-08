@@ -1,5 +1,7 @@
 """The vision sense: the faces the camera sees, a few times a second."""
 
+import time
+
 from reachy_mini import ReachyMini
 
 from reachy_alive.perception.sense import Sense
@@ -25,6 +27,9 @@ class VisionSense(Sense):
     ANALYSED_WIDTH_PX = 320
     # Below this, what the face finder reports is noise, not a face it saw.
     MIN_FACE_SCORE = 0.3
+    # How long before it arrives the camera took an image. Tuned on the robot
+    # in the face-tracking spike: 0.05, 0.1 and 0.15 s tried.
+    IMAGE_AGE_S = 0.05
 
     def __init__(
         self,
@@ -50,9 +55,9 @@ class VisionSense(Sense):
         return self._reachy_mini.media.camera is not None
 
     def _measure(self, perceived_at: float) -> VisionMeasurements | None:
-        """Describe the faces in the latest image, or return None if the camera isn't ready yet."""
+        """Describe the faces in the latest image, dated when the camera took it."""
         image = self._reachy_mini.media.get_frame()
-        T_world_head_measured = self._reachy_mini.get_current_head_pose()
+        taken_at = time.monotonic() - self.IMAGE_AGE_S
         camera_matrix = self._reachy_mini.media.camera.K
         if image is None or camera_matrix is None:
             return None
@@ -69,9 +74,8 @@ class VisionSense(Sense):
         found = self._face_finder.detect(small_image)
         faces = [VisionSense.to_face_detection(face) for face in found]
         return VisionMeasurements(
-            perceived_at=perceived_at,
+            perceived_at=taken_at,
             camera=camera,
-            T_world_head_measured=T_world_head_measured,
             faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
         )
 

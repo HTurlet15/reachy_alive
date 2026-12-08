@@ -6,13 +6,13 @@ the camera's 1280x720 images to.
 """
 
 import math
+import time
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from reachy_mini.vision.face_detector import Face, FaceDetector
 
-from reachy_alive.control.commands import CommandedPose
 from reachy_alive.perception.vision.face_finder import (
     FaceFinder,
     ScoredFace,
@@ -101,12 +101,16 @@ def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
     return VisionSense(reachy_mini, state.settings, face_finder), state, face_finder
 
 
-def test_the_measurements_are_timed_by_the_reading():
+def test_the_image_is_dated_when_the_camera_took_it_not_when_it_was_asked_for():
     sense, _, _ = make_sense()
 
+    before = time.monotonic()
     measurements = sense.perceive(now=12.0)
+    after = time.monotonic()
 
-    assert measurements.perceived_at == 12.0
+    # It arrived between before and after; the camera took it IMAGE_AGE_S earlier.
+    assert before - VisionSense.IMAGE_AGE_S <= measurements.perceived_at
+    assert measurements.perceived_at <= after - VisionSense.IMAGE_AGE_S
 
 
 def test_faces_are_found_in_a_shrunk_image():
@@ -133,30 +137,6 @@ def test_faces_come_widest_first_so_nearest_first():
     measurements = sense.perceive(now=0.0)
 
     assert [face.width_image_px for face in measurements.faces] == [40, 10]
-
-
-def test_the_measurements_carry_the_head_pose_measured_as_the_image_was_grabbed():
-    measured = np.diag([1.0, 1.0, 1.0, 1.0])
-    measured[0, 3] = 0.01
-    sense, _, _ = make_sense(head_pose=measured)
-
-    measurements = sense.perceive(now=0.0)
-
-    assert measurements.T_world_head_measured is measured
-
-
-def test_the_pose_sent_does_not_count_only_the_measured_one():
-    # While it moves, the head lags far behind the pose sent (vision README).
-    sense, state, _ = make_sense()
-    sent_head = np.eye(4)
-    sent_head[0, 3] = 0.05
-    state.robot.record_commanded_pose(
-        CommandedPose(at=0.0, T_world_head=sent_head, antennas_rad=np.zeros(2))
-    )
-
-    measurements = sense.perceive(now=0.0)
-
-    assert np.array_equal(measurements.T_world_head_measured, np.eye(4))
 
 
 def test_no_image_yet_gives_no_measurements():

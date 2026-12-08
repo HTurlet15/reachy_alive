@@ -5,8 +5,6 @@ The catalogue for whoever writes a vision detector: everything it can read.
 
 from dataclasses import dataclass
 
-import numpy as np
-
 from reachy_alive.perception.measurements import Measurements
 
 
@@ -51,10 +49,8 @@ class VisionMeasurements(Measurements):
 
     Attributes:
         camera: How the camera sees the image analysed.
-        T_world_head_measured: The head pose in the world frame, measured as the image was grabbed.
         faces: Every face in view, widest first.
     """
 
     camera: CameraInfo
-    T_world_head_measured: np.ndarray
     faces: tuple[FaceDetection, ...]

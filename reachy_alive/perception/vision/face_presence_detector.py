@@ -58,12 +58,18 @@ class FacePresenceDetector(Detector):
         self._facts.record_face_out_of_view()
 
     def _detect(self, measurements: VisionMeasurements, robot: RobotSnapshot) -> None:
-        """Track the face through one image, and record what changed."""
+        """Track the face through one image, placed with the head pose of when it was taken."""
         perceived_at = measurements.perceived_at
+        measured_pose = robot.measured_pose_at(perceived_at)
+        # None near: the latest pose. None at all: before the first tick.
+        if measured_pose is None and robot.measured_poses:
+            measured_pose = robot.measured_poses[-1]
+        if measured_pose is None:
+            return
         min_score = self.END_SCORE if self._in_view else self.START_SCORE
         # Where each face's nose is in the world, nearest first: the sense sorts them.
         noses_world_m = [
-            self.nose_world_m(face, measurements)
+            self.nose_world_m(face, measurements, measured_pose.T_world_head)
             for face in measurements.faces
             if face.score >= min_score
         ]
@@ -93,7 +99,7 @@ class FacePresenceDetector(Detector):
 
     @classmethod
     def nose_world_m(
-        cls, face: FaceDetection, measurements: VisionMeasurements
+        cls, face: FaceDetection, measurements: VisionMeasurements, T_world_head: np.ndarray  # noqa: N803
     ) -> tuple[float, float, float]:
         """Return where the nose of a face found in the image is, in the world frame."""
         camera = measurements.camera
@@ -102,7 +108,7 @@ class FacePresenceDetector(Detector):
         nose_camera_m = image_to_camera(
             nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px
         )
-        nose_world_m = camera_to_world(nose_camera_m, measurements.T_world_head_measured)
+        nose_world_m = camera_to_world(nose_camera_m, T_world_head)
         return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
     def _on_disturbed(self, measurements: VisionMeasurements, robot: RobotSnapshot) -> None:
