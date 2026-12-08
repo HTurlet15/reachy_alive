@@ -59,3 +59,23 @@ class CommandedPose:
     T_world_head: np.ndarray
     antennas_rad: np.ndarray
     body_yaw_world_rad: float | None = None
+
+
+@dataclass(frozen=True)
+class MeasuredPose:
+    """Where the robot's body really was, measured by its motors: the mirror of CommandedPose.
+
+    What the robot measures of itself (its posture, felt by the motors'
+    position sensors), not what the senses measure of the world. The head
+    lags behind the pose sent: this is where it was. RobotController records
+    one on every tick; RobotState keeps the last ones, so a detector can ask
+    where the head was when its sensor read the world.
+
+    Attributes:
+        at: Monotonic clock reading (time.monotonic()) of when it was measured.
+        T_world_head: The head's pose in the world frame (frames.py), 4x4; the
+            body's rotation included.
+    """
+
+    at: float
+    T_world_head: np.ndarray

@@ -6,7 +6,7 @@ import time
 from reachy_mini import ReachyMini
 from websockets.exceptions import ConnectionClosed
 
-from reachy_alive.control.commands import CommandedPose, RobotCommand
+from reachy_alive.control.commands import CommandedPose, MeasuredPose, RobotCommand
 from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
@@ -61,7 +61,8 @@ class RobotController:
         Args:
             reachy_mini: Connected robot instance.
             state: Read once per tick, as a snapshot; its robot part is
-                updated with what the robot is sent and does.
+                updated with where the body was measured, what the robot is
+                sent, and what it does.
             stop_event: Set externally (e.g. on Ctrl+C) to terminate the loop.
         """
         robot = state.robot
@@ -76,11 +77,20 @@ class RobotController:
         try:
             tick_due_at = time.monotonic()
             while not stop_event.is_set():
-                # One clock reading and one snapshot per tick: every decision
-                # in this tick reads the same moment.
                 now = time.monotonic()
+
+                # Step 1 - Read: where the body really is, before the snapshot
+                # so this tick's snapshot holds it.
+                robot.record_measured_pose(
+                    MeasuredPose(at=now, T_world_head=reachy_mini.get_current_head_pose())
+                )
+
+                # Step 2 - Decide: one clock reading and one snapshot per
+                # tick, so every decision in this tick reads the same moment.
                 snapshot = state.snapshot()
                 proposal = self.action_selector.choose(snapshot, now)
+
+                # Step 3 - Write: the order to the robot, and what was sent.
                 command = self.motion_generator.tick(now, proposal)
                 self._execute(command, reachy_mini, robot, snapshot)
                 tick_due_at = self._wait_for_next_tick(tick_due_at + self.TICK_S)

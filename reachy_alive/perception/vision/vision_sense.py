@@ -49,9 +49,7 @@ class VisionSense(Sense):
         """Return whether the robot has a camera to look through."""
         return self._reachy_mini.media.camera is not None
 
-    def _measure(
-        self, perceived_at: float
-    ) -> VisionMeasurements | None:
+    def _measure(self, perceived_at: float) -> VisionMeasurements | None:
         """Describe the faces in the latest image, or return None if the camera isn't ready yet."""
         image = self._reachy_mini.media.get_frame()
         T_world_head_measured = self._reachy_mini.get_current_head_pose()
