@@ -56,12 +56,16 @@ class VisionSnapshot:
             yet, with its last position and speed. Its perceived_at is when a
             face was last seen. Once a face is in view, it stays the one
             tracked, even if a nearer face appears.
+        last_image_at: When the last image the detector judged was taken
+            (time.monotonic()), or None if none yet. Later than
+            last_face_track's perceived_at: that image did not have the face.
     """
 
     is_face_in_view: bool = False
     last_face_appeared_at: float | None = None
     last_face_loss_confirmed_at: float | None = None
     last_face_track: FaceTrack | None = None
+    last_image_at: float | None = None
 
 
 class VisionFacts:
@@ -105,6 +109,15 @@ class VisionFacts:
             self._snapshot = replace(
                 self._snapshot, is_face_in_view=False, last_face_loss_confirmed_at=at
             )
+
+    def record_image_judged(self, at: float) -> None:
+        """Record that the detector judged the image taken at `at` (time.monotonic()).
+
+        Written after what the image showed, so a face seen in it is never
+        read as missing from it.
+        """
+        with self._lock:
+            self._snapshot = replace(self._snapshot, last_image_at=at)
 
     def record_face_out_of_view(self) -> None:
         """Record that no face is in view, none seen leaving: the sense stopped looking."""
