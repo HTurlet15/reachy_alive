@@ -48,7 +48,7 @@ class SenseManager:
         # Each sense with its detectors, found in the sense's folder.
         self._senses = [
             (
-                VisionSense(reachy_mini, settings),
+                VisionSense(reachy_mini, settings, robot, state.vision),
                 self.find_detectors(vision, state.vision, robot),
             ),
             (
@@ -129,7 +129,7 @@ class SenseManager:
         """Run a sense until stop_event is set, handing its measurements to its detectors.
 
         Each turn, while the page has the sense switched on: perceive, hand the
-        measurements to every detector, then wait for the rest of PERIOD_S. Switched
+        measurements to every detector, then wait for the rest of its period_s(). Switched
         off, the sense isn't read, so it costs nothing, and its detectors forget
         what they knew: forgetting again changes nothing. A sense that fails is
         logged and stopped. A detector that fails is switched off, so the sense
@@ -152,7 +152,7 @@ class SenseManager:
                 if measurements is not None:
                     SenseManager._update_detectors(measurements, detectors)
                 elapsed_s = time.monotonic() - started_at
-                stop_event.wait(max(0.0, sense.PERIOD_S - elapsed_s))  # wakes at once on stop
+                stop_event.wait(max(0.0, sense.period_s() - elapsed_s))  # wakes at once on stop
         except Exception:
             logger.exception("%s failed: stopped", type(sense).__name__)
 

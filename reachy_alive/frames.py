@@ -51,6 +51,20 @@ def camera_to_world(point_camera_m: np.ndarray, T_world_head: np.ndarray) -> np.
     return (T_world_camera @ np.append(point_camera_m, 1.0))[:3]
 
 
+def world_to_camera(point_world_m, T_world_head: np.ndarray) -> np.ndarray:
+    """Return a point of the world frame, in the camera frame: camera_to_world's inverse."""
+    T_world_camera = T_world_head @ T_HEAD_CAMERA
+    return (np.linalg.inv(T_world_camera) @ np.append(point_world_m, 1.0))[:3]
+
+
+def camera_to_image(
+    point_camera_m: np.ndarray, width_px: int, height_px: int, focal_px: float
+) -> tuple[float, float]:
+    """Return the pixel a point of the camera frame is seen at: image_to_camera's inverse."""
+    x_m, y_m, z_m = point_camera_m
+    return focal_px * x_m / z_m + width_px / 2, focal_px * y_m / z_m + height_px / 2
+
+
 def direction_of(point_world_m) -> tuple[float, float]:
     """Return the direction of a point from the neutral head: yaw, then pitch, in radians.
 
