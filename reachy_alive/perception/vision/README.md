@@ -5,7 +5,10 @@ detector follows, see [`../README.md`](../README.md).
 
 ## What it gives
 
-One `VisionMeasurements` 5 times a second. It describes the image, never the room:
+One `VisionMeasurements` 5 times a second, from the whole image. Once a face is
+in view, from a crop around it, shrunk to about `CROP_PX`, as often as
+`TRACKING_PERIOD_S` allows (about 9 a second on the robot); the whole image
+only if the crop has no face. It describes the image, never the room:
 
 - `faces`: every face in view, widest (nearest) first. Each `FaceDetection`
   is in pixels of the image: its nose (`nose_image_px`), its box's width

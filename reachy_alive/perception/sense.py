@@ -37,6 +37,10 @@ class Sense(ABC):
         self._reachy_mini = reachy_mini
         self._settings = settings
 
+    def period_s(self) -> float:
+        """Return the time until the next reading: PERIOD_S, unless the sense says otherwise."""
+        return self.PERIOD_S
+
     def is_available(self) -> bool:
         """Return whether the sensor can be read at all. By default, it can."""
         return True

@@ -258,7 +258,9 @@ Someone comes into view, 20° to the left. Seven stops, in the loop's order;
 test: `tests/stories/test_following_a_face.py`.
 
 1. **`perception/vision/vision_sense.py`**, 5 times a second, in the
-   vision thread: the face finder (YuNet) finds the face in the image. The
+   vision thread: the face finder (YuNet) finds the face in the image.
+   Once a face is in view, in a crop around where it is tracked, about 9
+   times a second, and in the whole image only if the crop has no face. The
    sense gives `VisionMeasurements`: the face as a `FaceDetection`
    (`nose_image_px`, `width_image_px`, `score`), the camera (`CameraInfo`),
    all stamped with `perceived_at`: when the camera took the image,
