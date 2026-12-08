@@ -13,7 +13,6 @@ from reachy_alive.decision.reflexes.face_following_reflex import (
     FaceFollowingReflex,
     HeadAim,
 )
-from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
 from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import FaceTrack
 
@@ -47,8 +46,8 @@ def state():
 
 
 def lose_face(state, at):
-    """The detector is sure the face left at `at`, DISAPPEAR_AFTER_S after its last sighting."""
-    state.vision.record_face_lost(at, last_seen_at=at - FacePresenceDetector.DISAPPEAR_AFTER_S)
+    """The detector is sure the face left at `at`."""
+    state.vision.record_face_lost(at)
 
 
 class Ticked:
@@ -195,7 +194,7 @@ def test_after_letting_go_it_does_not_look_again_at_the_same_silent_face(state):
 
 def test_it_lets_go_as_soon_as_the_detector_is_sure_the_face_is_lost(state):
     face_following = looking_at_a_face(state)
-    state.vision.record_face_lost(at=2.7, last_seen_at=1.5)
+    state.vision.record_face_lost(at=2.7)
 
     assert face_following.propose(now=2.7) is not None  # HOLD_AFTER_FACE_LOST_S is 0
 
@@ -205,7 +204,7 @@ def test_the_hold_counts_from_when_the_loss_was_confirmed_not_from_the_last_sigh
 ):
     monkeypatch.setattr(FaceAttention, "HOLD_AFTER_FACE_LOST_S", 1.0)
     face_following = looking_at_a_face(state)
-    state.vision.record_face_lost(at=2.7, last_seen_at=1.5)
+    state.vision.record_face_lost(at=2.7)
 
     assert face_following.propose(now=2.7) is None  # 1.2 s after the last sighting
     assert face_following.propose(now=3.6) is None

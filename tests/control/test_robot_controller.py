@@ -127,10 +127,10 @@ def test_waking_up_counts_as_a_move_playing(fake_reachy_mini):
     playing_during_wake_up = []
     playing_once_awake = []
     fake_reachy_mini.wake_up.side_effect = lambda: playing_during_wake_up.append(
-        robot.is_move_playing()
+        robot.snapshot().is_move_playing
     )
     fake_reachy_mini.set_target.side_effect = lambda **_: playing_once_awake.append(
-        robot.is_move_playing()
+        robot.snapshot().is_move_playing
     )
 
     run_one_tick(
@@ -149,7 +149,7 @@ def test_robot_command_records_the_pose_it_sends(fake_reachy_mini):
 
     run_one_tick(RobotCommand(T_world_head=head, antennas_rad=antennas), fake_reachy_mini, robot)
 
-    pose = robot.last_commanded_pose()
+    pose = robot.snapshot().last_commanded_pose
     assert np.array_equal(pose.T_world_head, head)
     assert np.array_equal(pose.antennas_rad, antennas)
     assert pose.at >= before
@@ -159,7 +159,7 @@ def test_going_to_sleep_counts_as_a_move_playing(fake_reachy_mini):
     robot = RobotState()
     playing_while_going_to_sleep = []
     fake_reachy_mini.goto_sleep.side_effect = lambda: playing_while_going_to_sleep.append(
-    robot.is_move_playing()
+    robot.snapshot().is_move_playing
     )
 
     run_one_tick(
@@ -274,7 +274,7 @@ def test_robot_command_records_the_body_yaw_it_sends(fake_reachy_mini):
         robot,
     )
 
-    assert robot.last_commanded_pose().body_yaw_world_rad == 0.3
+    assert robot.snapshot().last_commanded_pose.body_yaw_world_rad == 0.3
 
 
 def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
@@ -288,7 +288,7 @@ def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
         robot,
     )
 
-    assert robot.is_move_playing() is True
+    assert robot.snapshot().is_move_playing is True
 
 
 def test_the_first_pose_after_a_move_ends_it(fake_reachy_mini):
@@ -298,11 +298,11 @@ def test_the_first_pose_after_a_move_ends_it(fake_reachy_mini):
     breathing = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2))
 
     execute(controller, from_move, fake_reachy_mini, robot)
-    assert robot.last_move_ended_at() is None  # not while the move plays
+    assert robot.snapshot().last_move_ended_at is None  # not while the move plays
     execute(controller, breathing, fake_reachy_mini, robot)
 
-    assert robot.is_move_playing() is False
-    assert robot.last_move_ended_at() is not None
+    assert robot.snapshot().is_move_playing is False
+    assert robot.snapshot().last_move_ended_at is not None
 
 
 def test_breathing_alone_never_ends_a_move(fake_reachy_mini):
@@ -317,4 +317,4 @@ def test_breathing_alone_never_ends_a_move(fake_reachy_mini):
             robot,
         )
 
-    assert robot.last_move_ended_at() is None
+    assert robot.snapshot().last_move_ended_at is None

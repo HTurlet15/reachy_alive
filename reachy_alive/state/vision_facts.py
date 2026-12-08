@@ -49,20 +49,17 @@ class VisionSnapshot:
         is_face_in_view: Whether a face is in view: between its appearance and its loss.
         last_face_appeared_at: When the last face to appear appeared
             (time.monotonic()), or None if none yet.
-        last_face_seen_at: When a face was last seen (time.monotonic()), or
-            None if none yet; while a face is in view, the image it was last
-            seen in.
         last_face_loss_confirmed_at: When the detector was last sure a face
             had left (time.monotonic()), or None; at least DISAPPEAR_AFTER_S
             after the face was last seen.
         last_face_track: The track of the face last seen, or None if none
-            yet, with its last position and speed. Once a face is in view, it
-            stays the one tracked, even if a nearer face appears.
+            yet, with its last position and speed. Its perceived_at is when a
+            face was last seen. Once a face is in view, it stays the one
+            tracked, even if a nearer face appears.
     """
 
     is_face_in_view: bool = False
     last_face_appeared_at: float | None = None
-    last_face_seen_at: float | None = None
     last_face_loss_confirmed_at: float | None = None
     last_face_track: FaceTrack | None = None
 
@@ -94,51 +91,22 @@ class VisionFacts:
                 self._snapshot,
                 is_face_in_view=True,
                 last_face_appeared_at=at,
-                last_face_seen_at=face.perceived_at,
                 last_face_track=face,
             )
 
     def record_face_seen(self, face: FaceTrack) -> None:
         """Record that the face in view was seen again, in the image taken at face.perceived_at."""
         with self._lock:
-            self._snapshot = replace(
-                self._snapshot, last_face_seen_at=face.perceived_at, last_face_track=face
-            )
+            self._snapshot = replace(self._snapshot, last_face_track=face)
 
-    def record_face_lost(self, at: float, last_seen_at: float) -> None:
-        """Record that the face left the view: sure of it at `at`, last seen at last_seen_at.
-
-        Both are time.monotonic() readings.
-        """
+    def record_face_lost(self, at: float) -> None:
+        """Record that the face left the view, sure of it at `at` (time.monotonic())."""
         with self._lock:
             self._snapshot = replace(
-                self._snapshot,
-                is_face_in_view=False,
-                last_face_seen_at=last_seen_at,
-                last_face_loss_confirmed_at=at,
+                self._snapshot, is_face_in_view=False, last_face_loss_confirmed_at=at
             )
 
     def record_face_out_of_view(self) -> None:
         """Record that no face is in view, none seen leaving: the sense stopped looking."""
         with self._lock:
             self._snapshot = replace(self._snapshot, is_face_in_view=False)
-
-    def is_face_in_view(self) -> bool:
-        """Return whether a face is in view now (see VisionSnapshot)."""
-        return self.snapshot().is_face_in_view
-
-    def last_face_appeared_at(self) -> float | None:
-        """Return when the last face to appear appeared (see VisionSnapshot)."""
-        return self.snapshot().last_face_appeared_at
-
-    def last_face_seen_at(self) -> float | None:
-        """Return when a face was last seen (see VisionSnapshot)."""
-        return self.snapshot().last_face_seen_at
-
-    def last_face_loss_confirmed_at(self) -> float | None:
-        """Return when the detector was last sure a face had left (see VisionSnapshot)."""
-        return self.snapshot().last_face_loss_confirmed_at
-
-    def last_face_track(self) -> FaceTrack | None:
-        """Return the track of the face last seen (see VisionSnapshot)."""
-        return self.snapshot().last_face_track

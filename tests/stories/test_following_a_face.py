@@ -138,7 +138,7 @@ def test_following_a_face_from_arrival_to_departure():
     # Someone comes, 20° to the left: seen for 0.4 s, the face appears; the head turns in 1 s.
     person = standing_at(20.0)
     robot.live(2.0, person)
-    assert robot.state.vision.is_face_in_view()
+    assert robot.state.vision.snapshot().is_face_in_view
     assert robot.looks_at_deg() == pytest.approx(20.0, abs=2.0)
 
     # They walk to 10° right, in 1.6 s: the head follows.
@@ -160,10 +160,12 @@ def test_following_a_face_from_arrival_to_departure():
         + HeadAim.TURN_DURATION_S
         + 0.2
     )
-    appeared_at = robot.state.vision.last_face_appeared_at()
+    appeared_at = robot.state.vision.snapshot().last_face_appeared_at
     interest_ends_at = appeared_at + FaceAttention.FACE_INTEREST_MAX_S
     assert robot.now + back_within_s < interest_ends_at  # the leaving lets go, not the cap
     robot.live(back_within_s)
-    assert not robot.state.vision.is_face_in_view()
-    body_yaw_deg = math.degrees(robot.state.robot.last_commanded_pose().body_yaw_world_rad or 0.0)
+    assert not robot.state.vision.snapshot().is_face_in_view
+    body_yaw_deg = math.degrees(
+        robot.state.robot.snapshot().last_commanded_pose.body_yaw_world_rad or 0.0
+    )
     assert robot.looks_at_deg() == pytest.approx(body_yaw_deg, abs=1.0)

@@ -94,16 +94,16 @@ One clock: every time that crosses from one part to another is a raw
 - A time counted from a start is a duration: `_s` (`time_listened_s`, how
   long hearing has listened).
 - `last_` is the past, `is_` is the present. A `last_` fact is never
-  cleared: it says what last happened (`last_speech_started_at()`,
-  `last_bump_at()`, `last_face_track()`), and is None only before the first
-  time. Whether something is going on is a boolean: `is_speaking()`,
-  `is_face_in_view()`. A fact is written by `record_<what happened>`
+  cleared: it says what last happened (`last_speech_started_at`,
+  `last_bump_at`, `last_face_track`), and is None only before the first
+  time. Whether something is going on is a boolean: `is_speaking`,
+  `is_face_in_view`. A fact is written by `record_<what happened>`
   (`record_speech_started(at)`, `record_face_seen(face)`).
 - A fact is dated when it happened in the world (the `perceived_at` of its
   evidence), never when the detector became sure: a face appeared at its
   first sighting, not 0.4 s later. When a reflex needs the moment the
   detector became sure, the detector writes it as a second fact, named for
-  it (`last_face_loss_confirmed_at()` next to `last_face_seen_at()`).
+  it (`last_face_loss_confirmed_at` next to `last_face_track.perceived_at`).
 
 ## Frames
 

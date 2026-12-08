@@ -29,7 +29,7 @@ def bump_times(readings, robot=STILL_ROBOT) -> list[float]:
     times = []
     for t, acceleration_m_s2 in readings:
         detector.update(InertialMeasurements(t, acceleration_m_s2))
-        if facts.last_bump_at() == t:
+        if facts.snapshot().last_bump_at == t:
             times.append(t)
     return times
 
@@ -106,4 +106,4 @@ def test_forgetting_keeps_the_last_bump():
 
     detector.forget()
 
-    assert facts.last_bump_at() == 1.0
+    assert facts.snapshot().last_bump_at == 1.0

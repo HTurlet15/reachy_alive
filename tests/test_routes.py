@@ -18,10 +18,12 @@ INTERVAL_URL = "/settings/idle-move-interval"
 SENSES_URL = "/settings/senses"
 
 
-def still_face_at(x_m):
-    """A still face, x_m ahead of the robot."""
+def still_face_at(x_m, perceived_at=0.0):
+    """A still face, x_m ahead of the robot, last seen at perceived_at."""
     return FaceTrack(
-        perceived_at=0.0, position_world_m=(x_m, 0.0, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
+        perceived_at=perceived_at,
+        position_world_m=(x_m, 0.0, 0.0),
+        velocity_world_m_s=(0.0, 0.0, 0.0),
     )
 
 
@@ -88,21 +90,23 @@ def test_changes_the_idle_move_interval(client, state):
     response = client.put(INTERVAL_URL, json={"min_s": 5, "max_s": 10})
 
     assert response.status_code == 200
-    assert state.settings.idle_move_interval_range_s() == (5.0, 10.0)
+    assert state.settings.snapshot().idle_move_interval_range_s == (5.0, 10.0)
 
 
 def test_rejects_a_min_above_the_max(client, state):
     response = client.put(INTERVAL_URL, json={"min_s": 10, "max_s": 5})
 
     assert response.status_code == 422
-    assert state.settings.idle_move_interval_range_s() == DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S
+    settings = state.settings.snapshot()
+    assert settings.idle_move_interval_range_s == DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S
 
 
 def test_rejects_an_interval_out_of_bounds(client, state):
     response = client.put(INTERVAL_URL, json={"min_s": 1, "max_s": 10})
 
     assert response.status_code == 422
-    assert state.settings.idle_move_interval_range_s() == DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S
+    settings = state.settings.snapshot()
+    assert settings.idle_move_interval_range_s == DEFAULT_IDLE_MOVE_INTERVAL_RANGE_S
 
 
 def test_every_sense_is_on_at_first(client):
@@ -117,7 +121,7 @@ def test_a_sense_switched_off_stays_off(client, state):
 
     assert response.status_code == 200
     assert response.json() == {"enabled": False}
-    assert state.settings.is_sense_enabled("touch") is False
+    assert state.settings.snapshot().is_sense_enabled("touch") is False
     assert client.get(SENSES_URL).json() == {"touch": False, "vision": True}
 
 
@@ -126,7 +130,7 @@ def test_a_sense_switched_back_on_runs_again(client, state):
 
     client.put(f"{SENSES_URL}/touch", json={"enabled": True})
 
-    assert state.settings.is_sense_enabled("touch") is True
+    assert state.settings.snapshot().is_sense_enabled("touch") is True
 
 
 def test_an_unknown_sense_is_404(client):
@@ -140,7 +144,7 @@ def test_a_switch_without_enabled_is_rejected(client, state):
     response = client.put(f"{SENSES_URL}/touch", json={})
 
     assert response.status_code == 422
-    assert state.settings.is_sense_enabled("touch") is True
+    assert state.settings.snapshot().is_sense_enabled("touch") is True
 
 
 def test_a_part_of_a_sense_is_switched_like_a_sense(move_requests, state):
@@ -200,9 +204,9 @@ def test_senses_are_sent_as_seconds_before_the_request(client, state):
 
 def test_a_lost_face_has_no_distance_and_a_time_since_it_left(client, state):
     state.vision.record_face_appeared(
-        time.monotonic() - 5.0, still_face_at(x_m=1.2)
+        time.monotonic() - 5.0, still_face_at(x_m=1.2, perceived_at=time.monotonic() - 2.0)
     )
-    state.vision.record_face_lost(time.monotonic() - 1.0, last_seen_at=time.monotonic() - 2.0)
+    state.vision.record_face_lost(time.monotonic() - 1.0)
 
     vision = client.get("/senses").json()["vision"]
 
