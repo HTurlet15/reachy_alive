@@ -86,7 +86,8 @@ class VisionSense(Sense):
 
         Step 1 - Acquire: the image, when the camera took it, and its lens.
         Step 2 - Process (Shrinking): one pixel in `step` each way, ANALYSED_WIDTH_PX wide.
-        Step 3 - Detect: in a crop around the face in view, else in the whole image.
+        Step 3 - Detect: in a crop around the face in view, else in the whole
+            image; the region searched is the region of interest.
         Step 4 - Describe: each face as a FaceDetection, nearest first.
         """
         # Step 1 - Acquire
@@ -108,25 +109,29 @@ class VisionSense(Sense):
         )
 
         # Step 3 - Detect
-        found = self._faces_in_crop(image, step, camera, taken_at)
-        if found is None:
+        in_crop = self._faces_in_crop(image, step, camera, taken_at)
+        if in_crop is None:
             found = self._face_finder.detect(small_image)
+            roi_image_px = (0.0, 0.0, float(width_px), float(height_px))
+        else:
+            found, roi_image_px = in_crop
 
         # Step 4 - Describe
         faces = [VisionSense.to_face_detection(face) for face in found]
         return VisionMeasurements(
             perceived_at=taken_at,
             camera=camera,
-            faces=tuple(sorted(faces, key=lambda face: face.width_image_px, reverse=True)),
+            roi_image_px=roi_image_px,
+            faces=tuple(sorted(faces, key=lambda face: face.box_image_px[2], reverse=True)),
         )
 
     def _faces_in_crop(self, image, step: int, camera: CameraInfo, taken_at: float):
-        """Return the faces in a crop around the face in view; None to search the whole image.
+        """Return the faces in a crop around the face in view, and the crop; None if none.
 
         Step 1 - Locate: where the face in view projects, with the head pose of the image.
         Step 2 - Cut: a square CROP_FACE_WIDTHS wide, shrunk to about CROP_PX.
         Step 3 - Detect: the faces in the crop; none, and the whole image is searched.
-        Step 4 - Place back: the faces in the analysed image's pixels.
+        Step 4 - Crop to image: the faces and the crop in the analysed image's pixels.
         """
         # Step 1 - Locate
         vision = self._vision.snapshot()
@@ -169,29 +174,32 @@ class VisionSense(Sense):
         if not found:
             return None
 
-        # Step 4 - Place back
+        # Step 4 - Crop to image
         scale = crop_step / step  # crop pixels to analysed pixels
-        return [
+
+        def crop_to_image(point_px):
+            return left_px + point_px[0] * scale, top_px + point_px[1] * scale
+
+        faces = [
             replace(
                 face,
-                bbox=(
-                    left_px + face.bbox[0] * scale,
-                    top_px + face.bbox[1] * scale,
-                    face.bbox[2] * scale,
-                    face.bbox[3] * scale,
-                ),
-                nose=(left_px + face.nose[0] * scale, top_px + face.nose[1] * scale),
+                bbox=(*crop_to_image(face.bbox[:2]), face.bbox[2] * scale, face.bbox[3] * scale),
+                nose=crop_to_image(face.nose),
+                right_eye=crop_to_image(face.right_eye),
+                left_eye=crop_to_image(face.left_eye),
             )
             for face in found
         ]
+        roi_image_px = (float(left_px), float(top_px), float(side_px), float(side_px))
+        return faces, roi_image_px
 
     @staticmethod
     def to_face_detection(face: ScoredFace) -> FaceDetection:
         """Describe a face found by the face finder."""
-        _, _, width_px, _ = face.bbox
-        nose_x_px, nose_y_px = face.nose
         return FaceDetection(
-            nose_image_px=(float(nose_x_px), float(nose_y_px)),
-            width_image_px=float(width_px),
+            box_image_px=tuple(float(value) for value in face.bbox),
+            nose_image_px=(float(face.nose[0]), float(face.nose[1])),
+            right_eye_image_px=(float(face.right_eye[0]), float(face.right_eye[1])),
+            left_eye_image_px=(float(face.left_eye[0]), float(face.left_eye[1])),
             score=face.score,
         )

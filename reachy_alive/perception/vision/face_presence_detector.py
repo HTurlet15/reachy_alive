@@ -103,7 +103,8 @@ class FacePresenceDetector(Detector):
     ) -> tuple[float, float, float]:
         """Return where the nose of a face found in the image is, in the world frame."""
         camera = measurements.camera
-        distance_m = camera.distance_of(face.width_image_px, cls.AVERAGE_FACE_WIDTH_M)
+        _, _, width_px, _ = face.box_image_px
+        distance_m = camera.distance_of(width_px, cls.AVERAGE_FACE_WIDTH_M)
         nose_x_px, nose_y_px = face.nose_image_px
         nose_camera_m = image_to_camera(
             nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px

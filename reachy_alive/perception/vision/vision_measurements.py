@@ -31,15 +31,21 @@ class CameraInfo:
 class FaceDetection:
     """A face found in one image, in pixels of the image analysed.
 
+    Points are (x to the right, y downward), from the image's top-left
+    corner. A face cut by the image's edge, or the crop's, can reach past it.
+
     Attributes:
-        nose_image_px: Its nose: (x to the right, y downward), from the
-            image's top-left corner.
-        width_image_px: Width of its box.
+        box_image_px: Its box: left, top, width, height.
+        nose_image_px: Its nose.
+        right_eye_image_px: Its right eye, on the left of the image.
+        left_eye_image_px: Its left eye.
         score: How sure the face finder is that it is a face: 0 to 1.
     """
 
+    box_image_px: tuple[float, float, float, float]
     nose_image_px: tuple[float, float]
-    width_image_px: float
+    right_eye_image_px: tuple[float, float]
+    left_eye_image_px: tuple[float, float]
     score: float
 
 
@@ -49,8 +55,11 @@ class VisionMeasurements(Measurements):
 
     Attributes:
         camera: How the camera sees the image analysed.
+        roi_image_px: The region of interest searched: the crop around the
+            face in view, or the whole image; left, top, width, height.
         faces: Every face in view, widest first.
     """
 
     camera: CameraInfo
+    roi_image_px: tuple[float, float, float, float]
     faces: tuple[FaceDetection, ...]

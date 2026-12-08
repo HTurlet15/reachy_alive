@@ -262,7 +262,8 @@ test: `tests/stories/test_following_a_face.py`.
    Once a face is in view, in a crop around where it is tracked, about 9
    times a second, and in the whole image only if the crop has no face. The
    sense gives `VisionMeasurements`: the face as a `FaceDetection`
-   (`nose_image_px`, `width_image_px`, `score`), the camera (`CameraInfo`),
+   (`box_image_px`, `nose_image_px`, the eyes, `score`), the region searched
+   (`roi_image_px`), the camera (`CameraInfo`),
    all stamped with `perceived_at`: when the camera took the image,
    `IMAGE_AGE_S` before it arrived.
 2. **`perception/vision/face_presence_detector.py`**: the nose goes from the

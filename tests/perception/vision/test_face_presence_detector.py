@@ -24,6 +24,7 @@ from tests.perception.fake_robot import STILL_ROBOT, FakeRobot
 FRAME_PERIOD_S = 0.2
 CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
 STRAIGHT_AHEAD = np.eye(4)
+WHOLE_IMAGE = (0.0, 0.0, float(CAMERA.width_px), float(CAMERA.height_px))
 
 
 def face_at(
@@ -32,7 +33,11 @@ def face_at(
     """A face distance_m away, its nose at these pixels (the image's center by default)."""
     width_px = CAMERA.focal_px * FacePresenceDetector.AVERAGE_FACE_WIDTH_M / distance_m
     return FaceDetection(
-        nose_image_px=(nose_x_px, nose_y_px), width_image_px=width_px, score=0.9
+        box_image_px=(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
+        nose_image_px=(nose_x_px, nose_y_px),
+        right_eye_image_px=(nose_x_px - width_px / 4, nose_y_px - width_px / 6),
+        left_eye_image_px=(nose_x_px + width_px / 4, nose_y_px - width_px / 6),
+        score=0.9,
     )
 
 
@@ -50,7 +55,7 @@ def make_detector(robot=STILL_ROBOT) -> tuple[FacePresenceDetector, VisionFacts]
 
 def seen(t, *faces) -> VisionMeasurements:
     """The measurements of one image taken at t."""
-    return VisionMeasurements(perceived_at=t, camera=CAMERA, faces=faces)
+    return VisionMeasurements(perceived_at=t, camera=CAMERA, roi_image_px=WHOLE_IMAGE, faces=faces)
 
 
 def in_world(face: FaceDetection):
