@@ -6,7 +6,7 @@ from collections import deque
 
 from reachy_alive.perception.detector import Detector, SchmittTrigger
 from reachy_alive.perception.touch.touch_measurements import ANTENNA_SIDES, TouchMeasurements
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 from reachy_alive.state.touch_facts import TouchFacts
 
 logger = logging.getLogger(__name__)
@@ -53,9 +53,9 @@ class AntennaPushDetector(Detector):
         )
         self._facts.record_antenna_push_ended(side)
 
-    def _detect(self, measurements: TouchMeasurements) -> None:
+    def _detect(self, measurements: TouchMeasurements, robot: RobotSnapshot) -> None:
         """Track both antennas through one reading, and record whether each is pushed."""
-        commanded_pose = self._robot.last_commanded_pose()
+        commanded_pose = robot.last_commanded_pose
         if commanded_pose is None:
             return  # nothing sent yet: where the antennas should be is unknown
         for side, commanded_rad, measured_rad in zip(
@@ -79,7 +79,7 @@ class AntennaPushDetector(Detector):
             elif was_pushed and not push_trigger.is_on():
                 self._facts.record_antenna_push_ended(side)
 
-    def _on_disturbed(self, measurements: TouchMeasurements) -> None:
+    def _on_disturbed(self, measurements: TouchMeasurements, robot: RobotSnapshot) -> None:
         """Forget every push: an antenna pushed before the robot moved may no longer be."""
         self.forget()
 

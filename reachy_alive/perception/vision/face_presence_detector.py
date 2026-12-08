@@ -7,7 +7,7 @@ import numpy as np
 from reachy_alive.frames import angle_between_rad, camera_to_world, image_to_camera
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.vision.vision_measurements import FaceDetection, VisionMeasurements
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 
 logger = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ class FacePresenceDetector(Detector):
         self._filter.forget()
         self._facts.record_face_out_of_view()
 
-    def _detect(self, measurements: VisionMeasurements) -> None:
+    def _detect(self, measurements: VisionMeasurements, robot: RobotSnapshot) -> None:
         """Track the face through one image, and record what changed."""
         perceived_at = measurements.perceived_at
         min_score = self.END_SCORE if self._in_view else self.START_SCORE
@@ -105,7 +105,7 @@ class FacePresenceDetector(Detector):
         nose_world_m = camera_to_world(nose_camera_m, measurements.T_world_head_measured)
         return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
-    def _on_disturbed(self, measurements: VisionMeasurements) -> None:
+    def _on_disturbed(self, measurements: VisionMeasurements, robot: RobotSnapshot) -> None:
         """Count absence, and a face not yet in view, again from scratch once the move is over.
 
         The robot's own move blurs or turns the camera: no evidence either way.

@@ -52,7 +52,8 @@ class Sense(ABC):
 
     def is_enabled(self) -> bool:
         """Return whether the sense should run: until the page switches it off, or all its parts."""
-        return any(self._settings.is_sense_enabled(name) for name in self.names())
+        settings = self._settings.snapshot()
+        return any(settings.is_sense_enabled(name) for name in self.names())
 
     def perceive(self, now: float):
         """Return the measurements of one reading, or None if the sensor gave nothing new.

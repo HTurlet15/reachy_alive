@@ -14,15 +14,15 @@ class FakeRobot:
         """Move itself from each span's start, until just before its end; nothing sent yet."""
         self.moving_during = moving_during
         # The last pose sent: tests set it, as RobotController records it.
-        self.commanded_pose = None
+        self.last_commanded_pose = None
+
+    def snapshot(self):
+        """Return itself: it is both the store and its snapshot, as tests set it."""
+        return self
 
     def is_moving_itself_at(self, perceived_at: float) -> bool:
         """Return whether perceived_at falls in a span when the robot moves itself."""
         return any(start <= perceived_at < end for start, end in self.moving_during)
-
-    def last_commanded_pose(self):
-        """Return the last pose sent, as the test set it."""
-        return self.commanded_pose
 
 
 STILL_ROBOT = FakeRobot()

@@ -11,7 +11,7 @@ from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.state.robot_state import RobotState
-from reachy_alive.state.state import State
+from reachy_alive.state.state import State, StateSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ class RobotController:
                 snapshot = state.snapshot()
                 proposal = self.action_selector.choose(snapshot, now)
                 command = self.motion_generator.tick(now, proposal)
-                self._execute(command, reachy_mini, robot)
+                self._execute(command, reachy_mini, robot, snapshot)
                 tick_due_at = self._wait_for_next_tick(tick_due_at + self.TICK_S)
         finally:
             # Before going to sleep, which plays its own sound.
@@ -101,9 +101,20 @@ class RobotController:
                 )
 
     def _execute(
-        self, command: RobotCommand, reachy_mini: ReachyMini, robot: RobotState
+        self,
+        command: RobotCommand,
+        reachy_mini: ReachyMini,
+        robot: RobotState,
+        snapshot: StateSnapshot,
     ) -> None:
-        """Start the command's sounds, send its pose, and record both what it sent and why."""
+        """Start the command's sounds, send its pose, and record both what it sent and why.
+
+        Args:
+            command: This tick's command.
+            reachy_mini: Connected robot instance.
+            robot: Where to record what was sent.
+            snapshot: The state at this tick.
+        """
         # Each sound is due now: it is only in the command on its tick.
         for sound in command.sounds:
             self.sound_player.play(sound)
@@ -120,12 +131,14 @@ class RobotController:
                 body_yaw_world_rad=command.body_yaw_world_rad,
             )
         )
-        self._record_whether_a_move_plays(command.from_move, robot)
+        self._record_whether_a_move_plays(command.from_move, robot, snapshot)
 
     @staticmethod
-    def _record_whether_a_move_plays(from_move: bool, robot: RobotState) -> None:
+    def _record_whether_a_move_plays(
+        from_move: bool, robot: RobotState, snapshot: StateSnapshot
+    ) -> None:
         """Record when a move starts and ends, as the senses need to know."""
-        if from_move != robot.is_move_playing():
+        if from_move != snapshot.robot.is_move_playing:
             robot.set_move_playing(from_move)
 
     def _wait_for_next_tick(self, due_at: float) -> float:

@@ -6,7 +6,7 @@ import pytest
 
 from reachy_alive.perception.detector import Background, Detector, SchmittTrigger
 from reachy_alive.perception.measurements import Measurements
-from tests.perception.fake_robot import ALWAYS_MOVING_ROBOT, STILL_ROBOT
+from tests.perception.fake_robot import ALWAYS_MOVING_ROBOT, STILL_ROBOT, FakeRobot
 
 READING = Measurements(perceived_at=1.0)
 
@@ -18,7 +18,7 @@ class MinimalDetector(Detector):
         super().__init__(facts, robot)
         self.detected = []
 
-    def _detect(self, measurements: Measurements) -> None:
+    def _detect(self, measurements: Measurements, robot) -> None:
         self.detected.append(measurements)
 
     def forget(self) -> None:
@@ -33,6 +33,27 @@ def test_a_detector_reads_the_measurements_the_robot_did_not_disturb():
     assert detector.detected == [READING]
 
 
+def test_a_reading_is_judged_against_one_snapshot_of_the_robot():
+    class CountingRobot(FakeRobot):
+        snapshots_taken = 0
+
+        def snapshot(self):
+            self.snapshots_taken += 1
+            return super().snapshot()
+
+    class RobotKeepingDetector(MinimalDetector):
+        def _detect(self, measurements: Measurements, robot) -> None:
+            self.robot_seen = robot
+
+    robot = CountingRobot()
+    detector = RobotKeepingDetector(facts="the facts", robot=robot)
+
+    detector.update(READING)
+
+    assert robot.snapshots_taken == 1
+    assert detector.robot_seen is robot.snapshot()
+
+
 def test_measurements_disturbed_by_the_robot_are_ignored_by_default():
     detector = MinimalDetector(facts="the facts", robot=ALWAYS_MOVING_ROBOT)
 
@@ -43,7 +64,7 @@ def test_measurements_disturbed_by_the_robot_are_ignored_by_default():
 
 def test_a_detector_can_follow_the_measurements_disturbed_by_the_robot():
     class FollowingDetector(MinimalDetector):
-        def _on_disturbed(self, measurements: Measurements) -> None:
+        def _on_disturbed(self, measurements: Measurements, robot) -> None:
             self.followed = measurements
 
     detector = FollowingDetector(facts="the facts", robot=ALWAYS_MOVING_ROBOT)
@@ -65,7 +86,7 @@ def test_a_detector_without_detect_cannot_be_built():
 
 def test_a_detector_without_forget_cannot_be_built():
     class ForgetfulDetector(Detector):
-        def _detect(self, measurements) -> None:
+        def _detect(self, measurements, robot) -> None:
             pass
 
     with pytest.raises(TypeError):

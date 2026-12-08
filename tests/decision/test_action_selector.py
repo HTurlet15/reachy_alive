@@ -78,9 +78,10 @@ class Loop:
         return self.selector.choose(self.state.snapshot(), now)
 
     def tick(self, now):
-        proposal = self.selector.choose(self.state.snapshot(), now)
+        snapshot = self.state.snapshot()
+        proposal = self.selector.choose(snapshot, now)
         command = self.generator.tick(now, proposal)
-        self.controller._execute(command, self.fake_reachy_mini, self.state.robot)
+        self.controller._execute(command, self.fake_reachy_mini, self.state.robot, snapshot)
         return command
 
     def ticks(self, start_s, end_s, step_s=0.02):

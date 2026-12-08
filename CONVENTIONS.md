@@ -77,6 +77,9 @@ Measurements hold only what the sensor gave. What the robot itself was doing
 robot's state, given at construction like its facts:
 `Detector(facts, robot)`. A sensor switched off gives no reading: `None`.
 
+A unit of work (a tick, a detection) takes one snapshot at its start and
+passes it down: nothing below reads a store again.
+
 ## Time
 
 One clock: every time that crosses from one part to another is a raw

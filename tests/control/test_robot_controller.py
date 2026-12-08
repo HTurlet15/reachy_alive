@@ -25,6 +25,11 @@ def _state_with(robot):
     return state
 
 
+def execute(controller, command, reachy_mini, robot) -> None:
+    """Execute command as the loop does, with a snapshot of robot taken at this tick."""
+    controller._execute(command, reachy_mini, robot, _state_with(robot).snapshot())
+
+
 def run_one_tick(command, reachy_mini, robot=None) -> None:
     """Run RobotController's loop for exactly one tick, executing ``command``."""
     stop_event = threading.Event()
@@ -232,7 +237,7 @@ def test_robot_command_hands_its_sounds_to_the_sound_player(fake_reachy_mini):
     controller = RobotController(MagicMock(), MagicMock(), sound_player)
     command = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), sounds=(sneeze,))
 
-    controller._execute(command, fake_reachy_mini, RobotState())
+    execute(controller, command, fake_reachy_mini, RobotState())
 
     sound_player.play.assert_called_once_with(sneeze)
     fake_reachy_mini.media.play_sound.assert_not_called()  # never from the loop
@@ -276,7 +281,8 @@ def test_a_pose_from_a_move_counts_as_a_move_playing(fake_reachy_mini):
     robot = RobotState()
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
 
-    controller._execute(
+    execute(
+        controller,
         RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), from_move=True),
         fake_reachy_mini,
         robot,
@@ -291,9 +297,9 @@ def test_the_first_pose_after_a_move_ends_it(fake_reachy_mini):
     from_move = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2), from_move=True)
     breathing = RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2))
 
-    controller._execute(from_move, fake_reachy_mini, robot)
+    execute(controller, from_move, fake_reachy_mini, robot)
     assert robot.last_move_ended_at() is None  # not while the move plays
-    controller._execute(breathing, fake_reachy_mini, robot)
+    execute(controller, breathing, fake_reachy_mini, robot)
 
     assert robot.is_move_playing() is False
     assert robot.last_move_ended_at() is not None
@@ -304,8 +310,11 @@ def test_breathing_alone_never_ends_a_move(fake_reachy_mini):
     controller = RobotController(MagicMock(), MagicMock(), MagicMock())
 
     for _ in range(3):
-        controller._execute(
-            RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)), fake_reachy_mini, robot
+        execute(
+            controller,
+            RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)),
+            fake_reachy_mini,
+            robot,
         )
 
     assert robot.last_move_ended_at() is None

@@ -6,7 +6,7 @@ import math
 from reachy_alive.perception.detector import Background, Detector, SchmittTrigger
 from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.state.hearing_facts import HearingFacts
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +59,7 @@ class SuddenNoiseDetector(Detector):
             lasts_s=self.HABITUATION_S, much_louder_db=self.MUCH_LOUDER_DB
         )
 
-    def _detect(self, measurements: HearingMeasurements) -> None:
+    def _detect(self, measurements: HearingMeasurements, robot: RobotSnapshot) -> None:
         """Track the sound through one frame, and record a sudden noise if one starts on it."""
         # Judged before the sound is tracked and remembered, since both move what it
         # is judged against: the background (a sound would shrink its own jump), the
@@ -74,7 +74,7 @@ class SuddenNoiseDetector(Detector):
             self._facts.record_sudden_noise(measurements.perceived_at)
             logger.info("Sudden noise")
 
-    def _on_disturbed(self, measurements: HearingMeasurements) -> None:
+    def _on_disturbed(self, measurements: HearingMeasurements, robot: RobotSnapshot) -> None:
         """Track the sound through one frame, without judging it: it is the robot's.
 
         The background and the loud sound going on stay up to date for when

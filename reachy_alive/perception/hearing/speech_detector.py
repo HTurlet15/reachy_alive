@@ -5,7 +5,7 @@ import logging
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.state.hearing_facts import HearingFacts
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ class SpeechDetector(Detector):
         self._voice_gone_frame: HearingMeasurements | None = None
         self._facts.record_speech_ended()
 
-    def _detect(self, measurements: HearingMeasurements) -> None:
+    def _detect(self, measurements: HearingMeasurements, robot: RobotSnapshot) -> None:
         """Track the voice probability through one frame, and record speech that starts or ends."""
         if self._speaking:
             self._wait_for_silence(measurements)

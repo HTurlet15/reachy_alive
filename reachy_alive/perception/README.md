@@ -50,11 +50,12 @@ the detector it holds, and hands it the measurements of every reading:
 
 1. to `_detect`, the method you write, while the robot is still;
 2. to `_on_disturbed` while it plays a move, or has just ended one: the
-   robot then perceives itself. The detector asks the robot's state
-   (`state.robot`, given at construction), by the reading's `perceived_at`.
-   By default, those readings are ignored;
+   robot then perceives itself. By default, those readings are ignored;
 3. while the page has the sense switched off, it calls your `forget`
    instead.
+
+Both methods also get `robot`, the robot's state for that reading: read
+once, as a snapshot, so the whole reading is judged against one moment.
 
 So you never read a sensor, start a thread or register anything: drop the
 file in the right folder.
@@ -90,7 +91,7 @@ writer: say so in a comment above the methods, as the others do.
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 
 
 class YourDetector(Detector):
@@ -106,11 +107,11 @@ class YourDetector(Detector):
         """Forget what is going on. Past events stay: they still happened."""
         ...
 
-    def _detect(self, measurements: InertialMeasurements) -> None:
+    def _detect(self, measurements: InertialMeasurements, robot: RobotSnapshot) -> None:
         """Record your fact if this reading shows it."""
         ...
 
-    def _on_disturbed(self, measurements: InertialMeasurements) -> None:
+    def _on_disturbed(self, measurements: InertialMeasurements, robot: RobotSnapshot) -> None:
         """Optional. The robot perceives itself now: ignored by default.
 
         Override it only to keep something up to date, such as a background
@@ -139,7 +140,7 @@ from unittest.mock import MagicMock
 from reachy_alive.perception.inertial.bump_detector import BumpDetector
 from reachy_alive.perception.inertial.inertial_measurements import InertialMeasurements
 from reachy_alive.state.inertial_facts import InertialFacts
-from reachy_alive.state.robot_state import RobotState
+from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 
 
 def test_a_knock_is_a_bump():
