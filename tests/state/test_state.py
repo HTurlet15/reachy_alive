@@ -65,7 +65,7 @@ def test_no_face_at_first():
 
 def test_a_face_appears_with_its_position():
     vision = State().vision
-    vision.record_face_appeared(at=10.0, face=FACE)
+    vision.record_face_appeared(at=10.0, track=FACE)
     assert vision.snapshot().last_face_appeared_at == 10.0
     assert vision.snapshot().is_face_in_view
     assert vision.snapshot().last_face_track == FACE
@@ -73,7 +73,7 @@ def test_a_face_appears_with_its_position():
 
 def test_the_face_moves_but_stays_seen_since_it_appeared():
     vision = State().vision
-    vision.record_face_appeared(at=10.0, face=FACE)
+    vision.record_face_appeared(at=10.0, track=FACE)
 
     vision.record_face_seen(FACE_MOVED)
 
@@ -83,7 +83,7 @@ def test_the_face_moves_but_stays_seen_since_it_appeared():
 
 def test_a_lost_face_keeps_its_last_track():
     vision = State().vision
-    vision.record_face_appeared(at=10.0, face=FACE)
+    vision.record_face_appeared(at=10.0, track=FACE)
 
     vision.record_face_lost(at=16.0)
 
@@ -95,7 +95,7 @@ def test_a_lost_face_keeps_its_last_track():
 
 def test_a_face_out_of_view_leaves_no_departure_behind():
     vision = State().vision
-    vision.record_face_appeared(at=10.0, face=FACE)
+    vision.record_face_appeared(at=10.0, track=FACE)
 
     vision.record_face_out_of_view()
 
