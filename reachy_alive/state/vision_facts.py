@@ -88,20 +88,20 @@ class VisionFacts:
 
     # Face presence. Written by FacePresenceDetector.
 
-    def record_face_appeared(self, at: float, face: FaceTrack) -> None:
+    def record_face_appeared(self, at: float, track: FaceTrack) -> None:
         """Record that a face appeared at `at` (time.monotonic()), and its track."""
         with self._lock:
             self._snapshot = replace(
                 self._snapshot,
                 is_face_in_view=True,
                 last_face_appeared_at=at,
-                last_face_track=face,
+                last_face_track=track,
             )
 
-    def record_face_seen(self, face: FaceTrack) -> None:
-        """Record that the face in view was seen again, in the image taken at face.perceived_at."""
+    def record_face_seen(self, track: FaceTrack) -> None:
+        """Record that the face in view was seen again, in the image taken at track.perceived_at."""
         with self._lock:
-            self._snapshot = replace(self._snapshot, last_face_track=face)
+            self._snapshot = replace(self._snapshot, last_face_track=track)
 
     def record_face_lost(self, at: float) -> None:
         """Record that the face left the view, sure of it at `at` (time.monotonic())."""

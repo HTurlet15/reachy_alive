@@ -35,8 +35,10 @@ found into where its nose is in the world (`nose_world_m`).
 ## Tracking a face
 
 A face's position jitters from image to image, and now and then an image
-is wild. The `FacePresenceDetector` passes the face's nose to a `FaceFilter`,
-an **alpha-beta filter**: it predicts where the face should be from its
+is wild. The `FacePresenceDetector` passes the noses seen to a `FaceTracker`
+([`face_tracker.py`](face_tracker.py)), which runs the textbook tracking loop:
+predict where the face should be, associate the face seen that is it,
+correct the track. Its `FaceFilter` is an **alpha-beta filter**: it predicts where the face should be from its
 speed, then corrects the position by `ALPHA` of the gap to the face seen,
 and the speed by `BETA`. A face farther than `GATE_M` from the prediction
 is skipped once; seen there again, the filter starts over from it. It also
