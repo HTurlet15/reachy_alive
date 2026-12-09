@@ -19,7 +19,7 @@ from reachy_alive.perception.vision.face_finder import (
     FaceFinder,
     ScoredFace,
 )
-from reachy_alive.perception.vision.vision_measurements import CameraInfo, FaceDetection
+from reachy_alive.perception.vision.vision_measurements import CameraInfo, FaceDetection, ImageBox
 from reachy_alive.perception.vision.vision_sense import VisionSense
 from reachy_alive.state.state import State
 from reachy_alive.state.vision_facts import FaceTrack
@@ -80,7 +80,7 @@ def test_a_face_is_described_by_its_box_eyes_nose_and_score():
     face = VisionSense.to_face_detection(found)
 
     assert face == FaceDetection(
-        box_image_px=(100, 50, 20, 20),
+        box=ImageBox(100, 50, 20, 20),
         nose_image_px=(108, 62),
         right_eye_image_px=(104, 56),
         left_eye_image_px=(112, 56),
@@ -152,7 +152,7 @@ def test_faces_come_widest_first_so_nearest_first():
 
     measurements = sense.perceive(now=0.0)
 
-    assert [face.box_image_px[2] for face in measurements.faces] == [40, 10]
+    assert [face.box.width_px for face in measurements.faces] == [40, 10]
 
 
 def test_no_image_yet_gives_no_measurements():
@@ -291,7 +291,7 @@ def test_the_whole_image_is_the_region_of_interest_with_no_face_in_view():
 
     measurements = sense.perceive(now=0.0)
 
-    assert measurements.roi_image_px == (0.0, 0.0, IMAGE_WIDTH_PX, IMAGE_HEIGHT_PX)
+    assert measurements.roi == ImageBox(0.0, 0.0, IMAGE_WIDTH_PX, IMAGE_HEIGHT_PX)
 
 
 def test_the_crop_is_the_region_of_interest_and_holds_the_face_found():
@@ -299,11 +299,11 @@ def test_the_crop_is_the_region_of_interest_and_holds_the_face_found():
 
     measurements = sense.perceive(now=0.0)
 
-    left_px, top_px, width_px, height_px = measurements.roi_image_px
-    assert width_px == height_px < IMAGE_HEIGHT_PX
+    roi = measurements.roi
+    assert roi.width_px == roi.height_px < IMAGE_HEIGHT_PX
     nose_x_px, nose_y_px = measurements.faces[0].nose_image_px
-    assert left_px < nose_x_px < left_px + width_px
-    assert top_px < nose_y_px < top_px + height_px
+    assert roi.left_px < nose_x_px < roi.left_px + roi.width_px
+    assert roi.top_px < nose_y_px < roi.top_px + roi.height_px
 
 
 def test_the_eyes_found_in_the_crop_are_placed_back_beside_the_nose():

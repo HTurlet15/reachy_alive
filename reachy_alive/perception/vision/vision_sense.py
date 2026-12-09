@@ -3,7 +3,6 @@
 import time
 from dataclasses import replace
 
-import numpy as np
 from reachy_mini import ReachyMini
 
 from reachy_alive.frames import camera_to_image, world_to_camera
@@ -12,10 +11,11 @@ from reachy_alive.perception.vision.face_finder import (
     FaceFinder,
     ScoredFace,
 )
-from reachy_alive.perception.vision.face_presence_detector import FacePresenceDetector
 from reachy_alive.perception.vision.vision_measurements import (
+    AVERAGE_FACE_WIDTH_M,
     CameraInfo,
     FaceDetection,
+    ImageBox,
     VisionMeasurements,
 )
 from reachy_alive.state.robot_state import RobotState
@@ -112,17 +112,17 @@ class VisionSense(Sense):
         in_crop = self._faces_in_crop(image, step, camera, taken_at)
         if in_crop is None:
             found = self._face_finder.detect(small_image)
-            roi_image_px = (0.0, 0.0, float(width_px), float(height_px))
+            roi = ImageBox.whole(camera)
         else:
-            found, roi_image_px = in_crop
+            found, roi = in_crop
 
         # Step 4 - Describe
         faces = [VisionSense.to_face_detection(face) for face in found]
         return VisionMeasurements(
             perceived_at=taken_at,
             camera=camera,
-            roi_image_px=roi_image_px,
-            faces=tuple(sorted(faces, key=lambda face: face.box_image_px[2], reverse=True)),
+            roi=roi,
+            faces=tuple(sorted(faces, key=lambda face: face.box.width_px, reverse=True)),
         )
 
     def _faces_in_crop(self, image, step: int, camera: CameraInfo, taken_at: float):
@@ -131,7 +131,7 @@ class VisionSense(Sense):
         Step 1 - Locate: where the face in view projects, with the head pose of the image.
         Step 2 - Cut: a square CROP_FACE_WIDTHS wide, shrunk to about CROP_PX.
         Step 3 - Detect: the faces in the crop; none, and the whole image is searched.
-        Step 4 - Crop to image: the faces and the crop in the analysed image's pixels.
+        Step 4 - Crop to image: the faces in the analysed image's pixels.
         """
         # Step 1 - Locate
         vision = self._vision.snapshot()
@@ -149,8 +149,7 @@ class VisionSense(Sense):
         )
 
         # Step 2 - Cut
-        face_width_m = FacePresenceDetector.AVERAGE_FACE_WIDTH_M
-        face_width_px = camera.focal_px * face_width_m / face_camera_m[2]
+        face_width_px = camera.focal_px * AVERAGE_FACE_WIDTH_M / face_camera_m[2]
         side_px = int(
             min(
                 max(self.CROP_FACE_WIDTHS * face_width_px, self.MIN_CROP_SIDE_PX),
@@ -158,16 +157,9 @@ class VisionSense(Sense):
                 camera.height_px,
             )
         )
-        left_px = int(np.clip(x_px - side_px / 2, 0, camera.width_px - side_px))
-        top_px = int(np.clip(y_px - side_px / 2, 0, camera.height_px - side_px))
+        roi = ImageBox.square_around(x_px, y_px, side_px, camera)
         # Cut from the camera's whole image, sharper than the analysed one.
-        crop_step = max(1, (side_px * step) // self.CROP_PX)
-        crop = np.ascontiguousarray(
-            image[
-                top_px * step : (top_px + side_px) * step : crop_step,
-                left_px * step : (left_px + side_px) * step : crop_step,
-            ]
-        )
+        crop, scale = roi.cut(image, step, self.CROP_PX)
 
         # Step 3 - Detect
         found = self._face_finder.detect(crop)
@@ -175,29 +167,27 @@ class VisionSense(Sense):
             return None
 
         # Step 4 - Crop to image
-        scale = crop_step / step  # crop pixels to analysed pixels
-
-        def crop_to_image(point_px):
-            return left_px + point_px[0] * scale, top_px + point_px[1] * scale
-
         faces = [
             replace(
                 face,
-                bbox=(*crop_to_image(face.bbox[:2]), face.bbox[2] * scale, face.bbox[3] * scale),
-                nose=crop_to_image(face.nose),
-                right_eye=crop_to_image(face.right_eye),
-                left_eye=crop_to_image(face.left_eye),
+                bbox=(
+                    *roi.crop_to_image(face.bbox[:2], scale),
+                    face.bbox[2] * scale,
+                    face.bbox[3] * scale,
+                ),
+                nose=roi.crop_to_image(face.nose, scale),
+                right_eye=roi.crop_to_image(face.right_eye, scale),
+                left_eye=roi.crop_to_image(face.left_eye, scale),
             )
             for face in found
         ]
-        roi_image_px = (float(left_px), float(top_px), float(side_px), float(side_px))
-        return faces, roi_image_px
+        return faces, roi
 
     @staticmethod
     def to_face_detection(face: ScoredFace) -> FaceDetection:
         """Describe a face found by the face finder."""
         return FaceDetection(
-            box_image_px=tuple(float(value) for value in face.bbox),
+            box=ImageBox(*(float(value) for value in face.bbox)),
             nose_image_px=(float(face.nose[0]), float(face.nose[1])),
             right_eye_image_px=(float(face.right_eye[0]), float(face.right_eye[1])),
             left_eye_image_px=(float(face.left_eye[0]), float(face.left_eye[1])),
