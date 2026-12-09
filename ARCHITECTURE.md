@@ -269,7 +269,9 @@ test: `tests/stories/test_following_a_face.py`.
 2. **`perception/vision/face_presence_detector.py`**: the nose goes from the
    image to the world (`frames.image_to_camera`, then `frames.camera_to_world`
    with the head pose measured when the image was taken). Seen without a
-   break for `APPEAR_AFTER_S` (0.4 s), the face appears. Its `FaceFilter` smooths it into a `FaceTrack`
+   break for `APPEAR_AFTER_S` (0.4 s), the face appears. Its `FaceTracker`
+   (`face_tracker.py`) predicts, associates and corrects: its `FaceFilter`
+   smooths the face into a `FaceTrack`
    (`position_world_m`, `velocity_world_m_s`). Once a face is in view, only
    the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
    held nearer doesn't take over.
