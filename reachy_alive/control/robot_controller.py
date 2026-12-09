@@ -10,6 +10,7 @@ from reachy_alive.control.commands import CommandedPose, MeasuredPose, RobotComm
 from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
+from reachy_alive.recorder import NullRecorder, Recorder
 from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.state import State, StateSnapshot
 
@@ -42,18 +43,22 @@ class RobotController:
         action_selector: ActionSelector,
         motion_generator: MotionGenerator,
         sound_player: SoundPlayer,
+        recorder: Recorder | NullRecorder | None = None,
     ) -> None:
-        """Keep who chooses, who plays, and what starts the sounds.
+        """Keep who chooses, who plays, what starts the sounds, and what records.
 
         Args:
             action_selector: Chooses the move to start, each tick.
             motion_generator: Plays it, and returns each tick's command.
             sound_player: Starts each command's sounds in its own thread;
                 started and stopped with the control loop.
+            recorder: Records the poses measured and sent, and the moves;
+                records nothing by default.
         """
         self.action_selector = action_selector
         self.motion_generator = motion_generator
         self.sound_player = sound_player
+        self.recorder = recorder or NullRecorder()
 
     def run(self, reachy_mini: ReachyMini, state: State, stop_event) -> None:
         """Run the control loop until stop_event is set.
@@ -67,11 +72,11 @@ class RobotController:
         """
         robot = state.robot
         reachy_mini.enable_motors()
-        robot.set_move_playing(True)
+        self._set_move_playing(robot, True)
         try:
             reachy_mini.wake_up()
         finally:
-            robot.set_move_playing(False)
+            self._set_move_playing(robot, False)
 
         self.sound_player.start()
         try:
@@ -81,9 +86,11 @@ class RobotController:
 
                 # Step 1 - Read: where the body really is, before the snapshot
                 # so this tick's snapshot holds it.
-                robot.record_measured_pose(
-                    MeasuredPose(at=now, T_world_head=reachy_mini.get_current_head_pose())
+                measured_pose = MeasuredPose(
+                    at=now, T_world_head=reachy_mini.get_current_head_pose()
                 )
+                robot.record_measured_pose(measured_pose)
+                self.recorder.record("measured_pose", measured_pose)
 
                 # Step 2 - Decide: one clock reading and one snapshot per
                 # tick, so every decision in this tick reads the same moment.
@@ -97,7 +104,7 @@ class RobotController:
         finally:
             # Before going to sleep, which plays its own sound.
             self.sound_player.stop()
-            robot.set_move_playing(True)
+            self._set_move_playing(robot, True)
             # With the connection to the daemon lost, both calls fail too: one
             # log line, so the error that stopped the loop stays the last printed.
             # The SDK reports a lost connection two ways: ConnectionError once it
@@ -133,23 +140,27 @@ class RobotController:
             antennas=command.antennas_rad,
             body_yaw=command.body_yaw_world_rad,
         )
-        robot.record_commanded_pose(
-            CommandedPose(
-                at=time.monotonic(),
-                T_world_head=command.T_world_head,
-                antennas_rad=command.antennas_rad,
-                body_yaw_world_rad=command.body_yaw_world_rad,
-            )
+        commanded_pose = CommandedPose(
+            at=time.monotonic(),
+            T_world_head=command.T_world_head,
+            antennas_rad=command.antennas_rad,
+            body_yaw_world_rad=command.body_yaw_world_rad,
         )
+        robot.record_commanded_pose(commanded_pose)
+        self.recorder.record("commanded_pose", commanded_pose)
         self._record_whether_a_move_plays(command.from_move, robot, snapshot)
 
-    @staticmethod
     def _record_whether_a_move_plays(
-        from_move: bool, robot: RobotState, snapshot: StateSnapshot
+        self, from_move: bool, robot: RobotState, snapshot: StateSnapshot
     ) -> None:
         """Record when a move starts and ends, as the senses need to know."""
         if from_move != snapshot.robot.is_move_playing:
-            robot.set_move_playing(from_move)
+            self._set_move_playing(robot, from_move)
+
+    def _set_move_playing(self, robot: RobotState, playing: bool) -> None:
+        """Record whether a move plays, in the robot's state and the recording."""
+        robot.set_move_playing(playing)
+        self.recorder.record("move", {"at": time.monotonic(), "is_move_playing": playing})
 
     def _wait_for_next_tick(self, due_at: float) -> float:
         """Sleep until the next tick is due, and return when it was due.

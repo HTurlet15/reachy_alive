@@ -21,6 +21,7 @@ from reachy_alive.moves.sneezing import Sneezing
 from reachy_alive.moves.stretching import Stretching
 from reachy_alive.moves.yawning import Yawning
 from reachy_alive.perception.sense_manager import SenseManager
+from reachy_alive.recorder import recorder_from_environment
 from reachy_alive.routes import create_router
 from reachy_alive.state.state import State
 
@@ -59,7 +60,11 @@ class ReachyAlive(ReachyMiniApp):
         # The senses, each in its own thread: they read the robot and write
         # facts to state, never driving it. Built before the routes,
         # which need their names; started after.
-        sense_manager = SenseManager(reachy_mini, state)
+        # Records what the robot perceives and does, if REACHY_ALIVE_RECORD
+        # names a recording: scripts/replay.py replays it without the robot.
+        recorder = recorder_from_environment()
+        recorder.start()
+        sense_manager = SenseManager(reachy_mini, state, recorder)
 
         # The page's routes run in the web server's thread: they only drop
         # their proposals in this queue and read the facts or change the settings,
@@ -85,7 +90,7 @@ class ReachyAlive(ReachyMiniApp):
             reflex_manager, face_following, idle_manager, move_requests, motion_generator
         )
         robot_controller = RobotController(
-            action_selector, motion_generator, SoundPlayer(reachy_mini, uploaded_names)
+            action_selector, motion_generator, SoundPlayer(reachy_mini, uploaded_names), recorder
         )
 
         # The control loop, in this thread, until the app stops. The senses
@@ -95,6 +100,7 @@ class ReachyAlive(ReachyMiniApp):
         finally:
             stop_event.set()
             sense_manager.join()
+            recorder.stop()
 
     def _build_idle_moves(self) -> list[Move]:
         """Build the moves the idle manager picks from."""
