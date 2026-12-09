@@ -337,3 +337,36 @@ def test_each_tick_reads_where_the_head_is_before_deciding(fake_reachy_mini):
 
     snapshot, _ = action_selector.choose.call_args.args
     assert snapshot.robot.measured_poses[-1].T_world_head[0, 3] == 0.03
+
+
+class ListRecorder:
+    """Keeps what it is asked to record."""
+
+    def __init__(self) -> None:
+        self.events: list = []
+
+    def record(self, kind, event) -> None:
+        self.events.append((kind, event))
+
+
+def test_the_loop_records_the_poses_measured_and_sent_and_the_moves(fake_reachy_mini):
+    fake_reachy_mini.get_current_head_pose.return_value = np.eye(4)
+    recorder = ListRecorder()
+    stop_event = threading.Event()
+    motion_generator = MagicMock()
+    motion_generator.tick.side_effect = lambda *args: stop_event.set() or RobotCommand(
+        T_world_head=np.eye(4), antennas_rad=np.zeros(2)
+    )
+
+    RobotController(MagicMock(), motion_generator, MagicMock(), recorder).run(
+        fake_reachy_mini, State(), stop_event
+    )
+
+    kinds = [kind for kind, _ in recorder.events]
+    # Waking up, one tick read then written, going to sleep.
+    assert kinds == ["move", "move", "measured_pose", "commanded_pose", "move"]
+    assert [event["is_move_playing"] for kind, event in recorder.events if kind == "move"] == [
+        True,
+        False,
+        True,
+    ]

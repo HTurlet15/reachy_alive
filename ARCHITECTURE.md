@@ -321,6 +321,18 @@ Nothing calls a move directly, and no thread but the loop's drives the
 robot. Sources only propose; one component chooses; one executes. That is
 what lets reflexes and deliberation join later without touching the rest.
 
+### Recording a session, replaying it
+
+`REACHY_ALIVE_RECORD=<name> python -m reachy_alive.main` writes
+`recordings/<name>.jsonl`: every sense's measurements (in `SenseManager`),
+and the poses measured and sent and the moves (in `RobotController`), one
+JSON object per line, written by the recorder's own thread so the loop never
+waits for the disk. `python -m reachy_alive.scripts.replay recordings/<name>.jsonl`
+feeds it to a real `FacePresenceDetector`, without the robot, and writes one
+CSV row per image and a summary. Open loop: it judges what the detector
+makes of the images the robot saw, not where a different detector would
+have turned the head.
+
 ## Vocabulary
 
 - **Tick**: one pass of the control loop, 50 per second.
@@ -378,6 +390,7 @@ reachy_alive/
 ├── main.py               Builds every part and wires them together; lists the idle moves.
 ├── routes.py             HTTP routes behind the app's page: moves, settings, and what the senses perceive.
 ├── frames.py             Frame conversions (camera to world, and back), numbers only; every layer may use it.
+├── recorder.py           Records a session (measurements, poses, moves) to replay it offline, like a ROS bag.
 ├── perception/           The senses and their detectors: sensor readings into facts. Its README: how to add a detector.
 ├── state/                What the robot knows now: the senses' facts (one *_facts.py each), RobotState, Settings, and State, the box that holds them.
 ├── decision/             Proposing and choosing: the reflexes (reflexes/, face following among them), IdleManager, the ActionSelector.
@@ -385,7 +398,7 @@ reachy_alive/
 ├── moves/                The Move contract (base.py), the coded moves, and the guides to write one.
 ├── static/               The app's page: HTML, JavaScript, CSS.
 ├── assets/sounds/        Move sounds, next to the presets that made them.
-└── scripts/              Developer tools, such as try-move.
+└── scripts/              Developer tools: try-move, and replay (a recording through the vision detector).
 tests/                    Mirrors the package. Runs without a robot, on every pull request.
 ```
 

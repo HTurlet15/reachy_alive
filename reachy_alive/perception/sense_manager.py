@@ -22,6 +22,7 @@ from reachy_alive.perception.inertial.inertial_sense import InertialSense
 from reachy_alive.perception.sense import Sense
 from reachy_alive.perception.touch.touch_sense import TouchSense
 from reachy_alive.perception.vision.vision_sense import VisionSense
+from reachy_alive.recorder import NullRecorder, Recorder
 from reachy_alive.state.robot_state import RobotState
 from reachy_alive.state.state import State
 
@@ -36,14 +37,22 @@ class SenseManager:
     # How often a sense switched off checks whether the page switched it back on.
     OFF_CHECK_S = 0.2
 
-    def __init__(self, reachy_mini: ReachyMini, state: State) -> None:
+    def __init__(
+        self,
+        reachy_mini: ReachyMini,
+        state: State,
+        recorder: Recorder | NullRecorder | None = None,
+    ) -> None:
         """Build every sense, and find the detectors of each.
 
         Args:
             reachy_mini: Connected robot instance, only read.
             state: Each sense reads the settings; each detector reads the
                 robot's state and writes its sense's facts.
+            recorder: Records every sense's measurements, under the sense's
+                name; records nothing by default.
         """
+        self._recorder = recorder or NullRecorder()
         robot, settings = state.robot, state.settings
         # Each sense with its detectors, found in the sense's folder.
         self._senses = [
@@ -88,7 +97,7 @@ class SenseManager:
             logger.info("%s detectors: %s", sense_name, [type(d).__name__ for d in detectors])
             thread = threading.Thread(
                 target=SenseManager.run_sense,
-                args=(sense, detectors, stop_event),
+                args=(sense, detectors, stop_event, self._recorder),
                 name=sense_name,
                 daemon=True,
             )
@@ -125,7 +134,12 @@ class SenseManager:
         return detectors
 
     @staticmethod
-    def run_sense(sense: Sense, detectors: list, stop_event: threading.Event) -> None:
+    def run_sense(
+        sense: Sense,
+        detectors: list,
+        stop_event: threading.Event,
+        recorder: Recorder | NullRecorder | None = None,
+    ) -> None:
         """Run a sense until stop_event is set, handing its measurements to its detectors.
 
         Each turn, while the page has the sense switched on: perceive, hand the
@@ -139,7 +153,9 @@ class SenseManager:
             sense: The sense to run.
             detectors: Each has update(measurements) and forget().
             stop_event: Set externally to stop the sense.
+            recorder: Records each measurement, under the sense's name.
         """
+        recorder = recorder or NullRecorder()
         try:
             while not stop_event.is_set():
                 if not sense.is_enabled():
@@ -150,6 +166,7 @@ class SenseManager:
                 started_at = time.monotonic()
                 measurements = sense.perceive(started_at)
                 if measurements is not None:
+                    recorder.record(sense.NAME, measurements)
                     SenseManager._update_detectors(measurements, detectors)
                 elapsed_s = time.monotonic() - started_at
                 stop_event.wait(max(0.0, sense.period_s() - elapsed_s))  # wakes at once on stop

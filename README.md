@@ -115,6 +115,14 @@ uv run python reachy_alive/main.py
 While the app runs, its page is at `http://localhost:8042`. When it runs on
 the robot, open `http://reachy-mini.local:8042` from your computer.
 
+Record a session on the robot, then replay it through the vision detector on
+your computer, without the robot (how it works: [ARCHITECTURE.md](./ARCHITECTURE.md#recording-a-session-replaying-it)):
+
+```bash
+REACHY_ALIVE_RECORD=crouch-fast uv run python reachy_alive/main.py   # writes recordings/crouch-fast.jsonl
+uv run python -m reachy_alive.scripts.replay recordings/crouch-fast.jsonl   # a summary, and a CSV
+```
+
 ## License
 
 [Apache-2.0](./LICENSE).

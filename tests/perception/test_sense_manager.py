@@ -342,3 +342,23 @@ def test_a_sense_switched_off_from_the_start_is_never_read(running):
     time.sleep(0.05)
 
     assert running.detector.measurements == []
+
+
+class ListRecorder:
+    """Keeps what it is asked to record."""
+
+    def __init__(self) -> None:
+        self.events: list = []
+
+    def record(self, kind, event) -> None:
+        self.events.append((kind, event))
+
+
+def test_each_measurement_is_recorded_under_the_sense_name():
+    stop_event = threading.Event()
+    sense = ScriptedSense(["measurements 1", None, "measurements 2"], stop_event)
+    recorder = ListRecorder()
+
+    SenseManager.run_sense(sense, [RecordingDetector()], stop_event, recorder)
+
+    assert recorder.events == [("scripted", "measurements 1"), ("scripted", "measurements 2")]
