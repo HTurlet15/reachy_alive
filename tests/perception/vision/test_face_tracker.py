@@ -48,10 +48,16 @@ def nose_at(y_m: float) -> tuple[float, float, float]:
     return (1.0, y_m, 0.0)
 
 
+def see(face_filter: FaceFilter, nose_world_m, perceived_at: float) -> FaceTrack:
+    """Show the filter one face, with its own prediction, as the tracker does."""
+    predicted_world_m = face_filter.predicted_position_world_m_at(perceived_at)
+    return face_filter.update(nose_world_m, predicted_world_m, perceived_at)
+
+
 def follow(face_filter: FaceFilter, ys_m: list[float], start_s: float = 0.0) -> FaceTrack:
     """Show the filter one face per image, at these y; return where it tracks the last one."""
     for i, y_m in enumerate(ys_m):
-        tracked = face_filter.update(nose_at(y_m), start_s + i * FRAME_PERIOD_S)
+        tracked = see(face_filter, nose_at(y_m), start_s + i * FRAME_PERIOD_S)
     return tracked
 
 
@@ -83,7 +89,7 @@ def test_a_jittering_face_is_tracked_steadier_than_seen():
     face_filter = FaceFilter()
 
     tracked_m = [
-        face_filter.update(nose_at(y_m), i * FRAME_PERIOD_S).position_world_m[1]
+        see(face_filter, nose_at(y_m), i * FRAME_PERIOD_S).position_world_m[1]
         for i, y_m in enumerate(jitter_m)
     ]
 
@@ -94,7 +100,7 @@ def test_one_face_far_from_the_prediction_is_skipped():
     face_filter = FaceFilter()
     follow(face_filter, [0.2] * 5)
 
-    tracked = face_filter.update(nose_at(0.2 + 2 * FaceFilter.GATE_M), 5 * FRAME_PERIOD_S)
+    tracked = see(face_filter, nose_at(0.2 + 2 * FaceFilter.GATE_M), 5 * FRAME_PERIOD_S)
 
     assert tracked.position_world_m[1] == pytest.approx(0.2)
 
@@ -115,7 +121,7 @@ def test_a_forgotten_face_starts_over():
     follow(face_filter, [0.04 * i for i in range(10)])
 
     face_filter.forget()
-    tracked = face_filter.update(nose_at(-0.5), 10.0)
+    tracked = see(face_filter, nose_at(-0.5), 10.0)
 
     assert tracked.position_world_m == nose_at(-0.5)
     assert tracked.velocity_world_m_s == (0.0, 0.0, 0.0)
@@ -127,8 +133,8 @@ def test_without_a_face_it_predicts_nothing():
 
 def test_it_predicts_where_the_face_will_be_from_its_speed():
     face_filter = FaceFilter()
-    face_filter.update((1.0, 0.0, 0.0), perceived_at=0.0)
-    face_filter.update((1.0, 0.1, 0.0), perceived_at=0.2)
+    see(face_filter, (1.0, 0.0, 0.0), 0.0)
+    see(face_filter, (1.0, 0.1, 0.0), 0.2)
 
     later_y_m = face_filter.predicted_position_world_m_at(0.4)[1]
     assert later_y_m > face_filter.predicted_position_world_m_at(0.2)[1]  # moving left

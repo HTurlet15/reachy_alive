@@ -47,13 +47,11 @@ class FaceTracker:
             is_confirmed: Whether the face tracked is in view: only then must
                 a face be the same one to be taken.
         """
-        # Step 1 - Predict
-        predicted_world_m = (
-            self._filter.predicted_position_world_m_at(perceived_at) if is_confirmed else None
-        )
+        # Step 1 - Predict: once, for both steps below.
+        predicted_world_m = self._filter.predicted_position_world_m_at(perceived_at)
 
         # Step 4 - Associate
-        if predicted_world_m is not None:
+        if is_confirmed and predicted_world_m is not None:
             noses_world_m = sorted(
                 (
                     nose
@@ -66,7 +64,7 @@ class FaceTracker:
             return None
 
         # Step 5 - Correct
-        return self._filter.update(noses_world_m[0], perceived_at)
+        return self._filter.update(noses_world_m[0], predicted_world_m, perceived_at)
 
     @staticmethod
     def _angle_deg(nose_world_m, other_world_m) -> float:
@@ -101,11 +99,23 @@ class FaceFilter:
         """Return where the face tracked should be at `at`, in the world frame, or None."""
         return None if self._track is None else self._track.position_world_m_at(at)
 
-    def update(self, nose_world_m: tuple[float, float, float], perceived_at: float) -> FaceTrack:
-        """Take in the face seen in the image taken at perceived_at, and return its track."""
+    def update(
+        self,
+        nose_world_m: tuple[float, float, float],
+        predicted_world_m: tuple[float, float, float] | None,
+        perceived_at: float,
+    ) -> FaceTrack:
+        """Take in the face seen in the image taken at perceived_at, and return its track.
+
+        Args:
+            nose_world_m: Where the face seen is, in the world frame.
+            predicted_world_m: Where the face tracked should be at perceived_at,
+                from predicted_position_world_m_at; None if no face is tracked.
+            perceived_at: When the image was taken (time.monotonic()).
+        """
         if self._track is None:
             return self._start(nose_world_m, perceived_at)
-        predicted_world_m = np.array(self._track.position_world_m_at(perceived_at))
+        predicted_world_m = np.array(predicted_world_m)
         residual_m = np.array(nose_world_m) - predicted_world_m
         if np.linalg.norm(residual_m) > self.GATE_M:
             return self._skip_or_restart(nose_world_m, perceived_at)
