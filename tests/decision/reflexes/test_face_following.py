@@ -1,4 +1,4 @@
-"""Unit tests for FaceFollowingReflex: looking at a face, for as long as it holds attention."""
+"""Unit tests for FaceFollowing: looking at a face, for as long as it holds attention."""
 
 import logging
 import math
@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 
 from reachy_alive.control.commands import CommandedPose
-from reachy_alive.decision.reflexes.face_following_reflex import (
+from reachy_alive.decision.reflexes.face_following import (
     AttentionChange,
     FaceAttention,
-    FaceFollowingReflex,
+    FaceFollowing,
     HeadAim,
 )
 from reachy_alive.frames import direction_of
@@ -52,14 +52,14 @@ def lose_face(state, at):
 
 
 class Ticked:
-    """The face-following reflex, ticked with a snapshot of ``state`` taken at each call.
+    """The face following, ticked with a snapshot of ``state`` taken at each call.
 
     As the RobotController does: one snapshot per tick.
     """
 
     def __init__(self, state):
         self.state = state
-        self.reflex = FaceFollowingReflex()
+        self.reflex = FaceFollowing()
 
     def tick(self, now):
         return self.reflex.tick(self.state.snapshot(), now)
@@ -69,7 +69,7 @@ class Ticked:
 
 
 def reflex_of(state):
-    """The face-following reflex, reading the faces, speech and the robot's state from ``state``."""
+    """The face following, reading the faces, speech and the robot's state from ``state``."""
     return Ticked(state)
 
 

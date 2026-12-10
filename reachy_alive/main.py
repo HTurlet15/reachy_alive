@@ -13,7 +13,7 @@ from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.decision.proposal import Proposal
-from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
+from reachy_alive.decision.reflexes.face_following import FaceFollowing
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import LibraryMove, Move
 from reachy_alive.moves.robot_sounds import upload_sounds
@@ -83,7 +83,7 @@ class ReachyAlive(ReachyMiniApp):
 
         # Most urgent first. None yet: the first comes with the antenna grumble.
         reflex_manager = ReflexManager([])
-        face_following = FaceFollowingReflex()
+        face_following = FaceFollowing()
         idle_manager = IdleManager(idle_moves)
         motion_generator = MotionGenerator()
         action_selector = ActionSelector(

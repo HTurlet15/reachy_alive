@@ -6,7 +6,7 @@ import queue
 from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.decision.proposal import Proposal
-from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
+from reachy_alive.decision.reflexes.face_following import FaceFollowing
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.state.state import StateSnapshot
 
@@ -36,7 +36,7 @@ class ActionSelector:
     def __init__(
         self,
         reflex_manager: ReflexManager,
-        face_following: FaceFollowingReflex,
+        face_following: FaceFollowing,
         idle_manager: IdleManager,
         move_requests: queue.Queue,
         motion_generator: MotionGenerator,

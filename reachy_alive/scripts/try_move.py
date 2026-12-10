@@ -25,7 +25,7 @@ from reachy_alive.control.robot_controller import RobotController
 from reachy_alive.control.sound_player import SoundPlayer
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.decision.proposal import Proposal
-from reachy_alive.decision.reflexes.face_following_reflex import FaceFollowingReflex
+from reachy_alive.decision.reflexes.face_following import FaceFollowing
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import LibraryMove
 from reachy_alive.moves.robot_sounds import upload_sounds
@@ -110,7 +110,7 @@ def main() -> None:
         # Nothing is perceived here: no face is ever followed.
         selector = ActionSelector(
             ReflexManager([]),
-            FaceFollowingReflex(),
+            FaceFollowing(),
             _NoIdleMoves(),
             requests,
             motion_generator,

@@ -50,7 +50,7 @@ flowchart LR
         direction LR
         page["the app's page"]
         idle["IdleManager<br/>decision"]
-        face_following["FaceFollowingReflex<br/>decision/reflexes"]
+        face_following["FaceFollowing<br/>decision/reflexes"]
         reflexes["reflexes<br/>decision/reflexes"]
         deliberation["deliberation<br/>decision/deliberation"]:::later
     end
@@ -96,8 +96,8 @@ breathing) last as long as their cause and propose only when it changes;
 - **The reflexes** (`decision/reflexes/`): the `ReflexManager` asks
   each brief reflex, most urgent first, whether it reacts to a fact. None
   yet: the first is the grumble when an antenna is pushed.
-- **Face following** (`decision/reflexes/face_following_reflex.py`): the
-  `FaceFollowingReflex` looks at a face that appears, and follows it for as
+- **Face following** (`decision/reflexes/face_following.py`): the
+  `FaceFollowing` looks at a face that appears, and follows it for as
   long as it holds the robot's attention. Being continuous, it is **ticked**:
   each tick it returns a `TickResult`, its order if any and whether it is
   running, the first step toward behaviour-tree nodes. Two parts, one job each:
@@ -278,11 +278,11 @@ test: `tests/stories/test_following_a_face.py`.
 3. **`state/vision_facts.py`**: the detector writes a new `VisionSnapshot`:
    `is_face_in_view`, `last_face_appeared_at` and `last_face_track`, the
    `FaceTrack`.
-4. **`decision/reflexes/face_following_reflex.py`**, on the next tick, in the
+4. **`decision/reflexes/face_following.py`**, on the next tick, in the
    loop's thread, from that tick's snapshot: `FaceAttention` sees a new
    appearance, and the attention starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
    returns a `LookAt(yaw_world_rad, pitch_world_rad, duration_s)`. The
-   `FaceFollowingReflex` wraps it in a `Proposal`. On later ticks, it
+   `FaceFollowing` wraps it in a `Proposal`. On later ticks, it
    proposes again only once the face moved more than `FOLLOW_THRESHOLD_DEG`.
    If the face goes unseen for `COAST_AFTER_S` while still in view (it
    rose out of the image, say), `HeadAim` aims along its path, with the
@@ -345,7 +345,7 @@ have turned the head.
 - **Breathing**: the continuous motion between moves. It is not a move: it
   never ends.
 - **Decision-maker**: a module that proposes what the robot should do.
-  Today, `IdleManager` and the `FaceFollowingReflex`; later, more reflexes and
+  Today, `IdleManager` and the `FaceFollowing`; later, more reflexes and
   deliberation. The app's page proposes too, through its routes.
 - **Continuous and brief behaviours**: a continuous behaviour lasts as long
   as its cause, like breathing or following a face; a brief one reacts once
