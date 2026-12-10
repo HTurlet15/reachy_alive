@@ -2,7 +2,7 @@
 
 The real parts, wired as main.py wires them, minus the robot: the face
 presence detector reads images seen from where the head was sent, the
-face-following reflex proposes, the ActionSelector chooses, the
+face following proposes, the ActionSelector chooses, the
 MotionGenerator turns the head. Read top to bottom, it is the walkthrough
 "Following a face" of ARCHITECTURE.md, run.
 """
@@ -16,9 +16,9 @@ import pytest
 from reachy_alive.control.commands import CommandedPose, MeasuredPose
 from reachy_alive.control.motion_generator import MotionGenerator
 from reachy_alive.decision.action_selector import ActionSelector
-from reachy_alive.decision.reflexes.face_following_reflex import (
+from reachy_alive.decision.reflexes.face_following import (
     FaceAttention,
-    FaceFollowingReflex,
+    FaceFollowing,
     HeadAim,
 )
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
@@ -79,7 +79,7 @@ class Robot:
         self.generator = MotionGenerator()
         self.selector = ActionSelector(
             ReflexManager([]),
-            FaceFollowingReflex(),
+            FaceFollowing(),
             NoIdleMoves(),
             queue.Queue(),
             self.generator,

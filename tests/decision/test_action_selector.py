@@ -13,9 +13,9 @@ from reachy_alive.control.robot_controller import RobotController
 from reachy_alive.decision.action_selector import ActionSelector
 from reachy_alive.decision.idle_manager import IdleManager
 from reachy_alive.decision.proposal import LookAt, Proposal, TickResult
-from reachy_alive.decision.reflexes.face_following_reflex import (
+from reachy_alive.decision.reflexes.face_following import (
     FaceAttention,
-    FaceFollowingReflex,
+    FaceFollowing,
 )
 from reachy_alive.decision.reflexes.reflex_manager import ReflexManager
 from reachy_alive.moves.base import NEUTRAL_ANTENNAS_RAD, SoundCue
@@ -27,7 +27,7 @@ SNEEZE = Path("/local/sneeze.wav")
 
 
 class FakeFaceFollowing:
-    """A FaceFollowingReflex proposing ``proposal`` on every tick, maybe running."""
+    """A FaceFollowing proposing ``proposal`` on every tick, maybe running."""
 
     def __init__(self, proposal=None, is_running=False, idle_for_s=math.inf) -> None:
         self.proposal = proposal
@@ -315,7 +315,7 @@ def test_no_idle_move_right_after_face_following_lets_go(fake_reachy_mini):
     face = FaceTrack(
         perceived_at=20.0, position_world_m=(1.0, 0.3, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
     )
-    face_following = FaceFollowingReflex()
+    face_following = FaceFollowing()
     idle_manager = IdleManager([StillMove()])
     loop = Loop(idle_manager, fake_reachy_mini, state=state, face_following=face_following)
     loop.ticks(0.0, 20.0)  # 20 s of breathing: an idle move plays at 5 s, then the robot rests

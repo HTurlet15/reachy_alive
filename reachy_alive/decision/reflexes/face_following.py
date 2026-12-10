@@ -7,7 +7,7 @@ Three classes, one job each:
 - HeadAim decides where: a little below the face, re-aimed only when
   the face moved more than its jitter, and along its path for a moment
   once it is unseen.
-- FaceFollowingReflex puts them together into a Proposal on every tick.
+- FaceFollowing puts them together into a Proposal on every tick.
 
 Every value says in its comment how it was chosen, most of them on the
 robot. ARCHITECTURE.md walks through one face, file by file, and
@@ -34,7 +34,7 @@ class AttentionChange(Enum):
     ENDED = "ended"
 
 
-class FaceFollowingReflex:
+class FaceFollowing:
     """Looks at a face when it appears, follows it, and lets go once attention ends.
 
     A continuous behaviour: the ActionSelector ticks it on every tick the
