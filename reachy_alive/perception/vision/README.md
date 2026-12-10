@@ -38,11 +38,20 @@ A face's position jitters from image to image, and now and then an image
 is wild. The `FacePresenceDetector` passes the noses seen to a `FaceTracker`
 ([`face_tracker.py`](face_tracker.py)), which runs the textbook tracking loop:
 predict where the face should be, associate the face seen that is it,
-correct the track. Its `FaceFilter` is an **alpha-beta filter**: it predicts where the face should be from its
-speed, then corrects the position by `ALPHA` of the gap to the face seen,
-and the speed by `BETA`. A face farther than `GATE_M` from the prediction
-is skipped once; seen there again, the filter starts over from it. It also
-starts over after a move of the robot's own, and when the face leaves. The
+correct the track. Its `FaceFilter` is a **Kalman filter** on the face's
+position and speed: it predicts where the face should be, and how sure it is;
+then it moves toward the face seen by a gain that weighs both uncertainties.
+A nose seen is noisier in depth (read from the face's width) than sideways,
+and more so farther away: `FaceTracker.nose_measurement` gives each one its
+noise, turned into the world frame with the head pose. A face outside the
+filter's `GATE` is not the face tracked; the longer the filter goes without a
+correction, the wider its gate. It starts over after a move of the robot's
+own, and when the face leaves.
+
+A known limit: from positions alone, another face near where the tracked
+one vanished looks like the same face moving, and takes over within a few
+images. Telling faces apart needs their appearance (as DeepSORT adds to
+SORT). The
 fact is a `FaceTrack` (one image gives a detection, several give a track):
 where the face is (`position_world_m`), how fast it moves
 (`velocity_world_m_s`), and `position_world_m_at(at)`.

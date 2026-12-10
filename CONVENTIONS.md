@@ -166,8 +166,8 @@ underscore for "per": `_m_s`, `_rad_s`, `_m_s2`.
 - One word per idea. A pair of thresholds that starts and ends something is
   `START_<quantity>` and `END_<quantity>` (`START_GAP_DEG`, `END_GAP_DEG`);
   a hook the base class calls on an event is `_on_<event>` (`_on_disturbed`).
-- When the field has a word, use it: `ALPHA`, `BETA`, `GATE_M` and
-  `residual_m` in the alpha-beta filter, Silero's `CONTEXT_SAMPLES`.
+- When the field has a word, use it: `transition`, `process_noise`, `gain`,
+  `GATE` and `residual_m` in the Kalman filter, Silero's `CONTEXT_SAMPLES`.
 - Name what a condition checks: `head_still_rings = ...`, then
   `if strays_from_gravity and not head_still_rings:`. Keep methods that
   answer (`would_turn_on`, `is_expected`) apart from methods that change

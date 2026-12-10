@@ -2,16 +2,9 @@
 
 import logging
 
-import numpy as np
-
-from reachy_alive.frames import camera_to_world, image_to_camera
 from reachy_alive.perception.detector import Detector
 from reachy_alive.perception.vision.face_tracker import FaceTracker
-from reachy_alive.perception.vision.vision_measurements import (
-    AVERAGE_FACE_WIDTH_M,
-    FaceDetection,
-    VisionMeasurements,
-)
+from reachy_alive.perception.vision.vision_measurements import VisionMeasurements
 from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 from reachy_alive.state.vision_facts import FaceTrack, VisionFacts
 
@@ -38,9 +31,6 @@ class FacePresenceDetector(Detector):
     # score drops. Tuned on the robot.
     START_SCORE = 0.6
     END_SCORE = 0.35
-    # Farther faces are ignored. Measured on the robot: beyond 2 m, the distance
-    # read from the face's width is no longer reliable.
-    MAX_FACE_DISTANCE_M = 2.0
 
     def __init__(self, facts: VisionFacts, robot: RobotState) -> None:
         """Start with no face in view."""
@@ -66,35 +56,14 @@ class FacePresenceDetector(Detector):
         if measured_pose is None:
             return
         min_score = self.END_SCORE if self._in_view else self.START_SCORE
-        # Where each face's nose is in the world, nearest first: the sense sorts them.
-        noses_world_m = [
-            self.nose_world_m(face, measurements, measured_pose.T_world_head)
-            for face in measurements.faces
-            if face.score >= min_score
-        ]
-        noses_world_m = [
-            nose for nose in noses_world_m if np.linalg.norm(nose) <= self.MAX_FACE_DISTANCE_M
-        ]
-        track = self._tracker.track(noses_world_m, perceived_at, self._in_view)
+        # Nearest first: the sense sorts them.
+        faces = [face for face in measurements.faces if face.score >= min_score]
+        track = self._tracker.track(faces, measurements, measured_pose.T_world_head, self._in_view)
         if track is not None:
             self._on_face_seen(perceived_at, track)
         else:
             self._on_no_face(perceived_at)
         self._facts.record_image_judged(perceived_at)
-
-    @classmethod
-    def nose_world_m(
-        cls, face: FaceDetection, measurements: VisionMeasurements, T_world_head: np.ndarray  # noqa: N803
-    ) -> tuple[float, float, float]:
-        """Return where the nose of a face found in the image is, in the world frame."""
-        camera = measurements.camera
-        distance_m = camera.distance_of(face.box.width_px, AVERAGE_FACE_WIDTH_M)
-        nose_x_px, nose_y_px = face.nose_image_px
-        nose_camera_m = image_to_camera(
-            nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px
-        )
-        nose_world_m = camera_to_world(nose_camera_m, T_world_head)
-        return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
     def _on_disturbed(self, measurements: VisionMeasurements, robot: RobotSnapshot) -> None:
         """Count absence, and a face not yet in view, again from scratch once the move is over.
