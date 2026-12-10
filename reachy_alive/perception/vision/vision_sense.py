@@ -3,6 +3,7 @@
 import time
 from dataclasses import replace
 
+import numpy as np
 from reachy_mini import ReachyMini
 
 from reachy_alive.frames import camera_to_image, world_to_camera
@@ -86,8 +87,8 @@ class VisionSense(Sense):
 
         Step 1 - Acquire: the image, when the camera took it, and its lens.
         Step 2 - Process (Shrinking): one pixel in `step` each way, ANALYSED_WIDTH_PX wide.
-        Step 3 - Detect: in a crop around the face in view, else in the whole
-            image; the region searched is the region of interest.
+        Step 3 - Track: the tracking loop's first steps, predict, search and
+            detect; the region searched is the region of interest.
         Step 4 - Describe: each face as a FaceDetection, nearest first.
         """
         # Step 1 - Acquire
@@ -108,13 +109,10 @@ class VisionSense(Sense):
             focal_px=float(camera_matrix[0, 0]) * width_px / full_width_px,
         )
 
-        # Step 3 - Detect
-        in_crop = self._faces_in_crop(image, step, camera, taken_at)
-        if in_crop is None:
-            found = self._face_finder.detect(small_image)
-            roi = ImageBox.whole(camera)
-        else:
-            found, roi = in_crop
+        # Step 3 - Track
+        face_camera_m = self._predict(taken_at)
+        roi = self._search(face_camera_m, camera)
+        found, roi = self._detect(image, small_image, step, roi, camera)
 
         # Step 4 - Describe
         faces = [VisionSense.to_face_detection(face) for face in found]
@@ -125,18 +123,15 @@ class VisionSense(Sense):
             faces=tuple(sorted(faces, key=lambda face: face.box.width_px, reverse=True)),
         )
 
-    def _faces_in_crop(self, image, step: int, camera: CameraInfo, taken_at: float):
-        """Return the faces in a crop around the face in view, and the crop; None if none.
+    def _predict(self, taken_at: float) -> np.ndarray | None:
+        """Predict where the face in view is, in the camera frame of the image taken at taken_at.
 
-        Step 1 - Locate: where the face in view projects, with the head pose of the image.
-        Step 2 - Cut: a square CROP_FACE_WIDTHS wide, shrunk to about CROP_PX.
-        Step 3 - Detect: the faces in the crop; none, and the whole image is searched.
-        Step 4 - Crop to image: the faces in the analysed image's pixels.
+        Where it was last seen: between two images, a face moves less than a
+        crop. Placed with the head pose of the image. None if no face is in
+        view, or it is behind the camera.
         """
-        # Step 1 - Locate
         vision = self._vision.snapshot()
-        robot = self._robot.snapshot()
-        measured_pose = robot.measured_pose_at(taken_at)
+        measured_pose = self._robot.snapshot().measured_pose_at(taken_at)
         if not vision.is_face_in_view or measured_pose is None:
             return None
         face_camera_m = world_to_camera(
@@ -144,11 +139,15 @@ class VisionSense(Sense):
         )
         if face_camera_m[2] < 0.1:
             return None  # behind the camera
+        return face_camera_m
+
+    def _search(self, face_camera_m: np.ndarray | None, camera: CameraInfo) -> ImageBox:
+        """Return where to look: a square around the face predicted, else the whole image."""
+        if face_camera_m is None:
+            return ImageBox.whole(camera)
         x_px, y_px = camera_to_image(
             face_camera_m, camera.width_px, camera.height_px, camera.focal_px
         )
-
-        # Step 2 - Cut
         face_width_px = camera.focal_px * AVERAGE_FACE_WIDTH_M / face_camera_m[2]
         side_px = int(
             min(
@@ -157,31 +156,35 @@ class VisionSense(Sense):
                 camera.height_px,
             )
         )
-        roi = ImageBox.square_around(x_px, y_px, side_px, camera)
-        # Cut from the camera's whole image, sharper than the analysed one.
-        crop, scale = roi.cut(image, step, self.CROP_PX)
+        return ImageBox.square_around(x_px, y_px, side_px, camera)
 
-        # Step 3 - Detect
-        found = self._face_finder.detect(crop)
-        if not found:
-            return None
+    def _detect(self, image, small_image, step: int, roi: ImageBox, camera: CameraInfo):
+        """Return the faces found in the region, in the analysed image, and the region searched.
 
-        # Step 4 - Crop to image
-        faces = [
-            replace(
-                face,
-                bbox=(
-                    *roi.crop_to_image(face.bbox[:2], scale),
-                    face.bbox[2] * scale,
-                    face.bbox[3] * scale,
-                ),
-                nose=roi.crop_to_image(face.nose, scale),
-                right_eye=roi.crop_to_image(face.right_eye, scale),
-                left_eye=roi.crop_to_image(face.left_eye, scale),
-            )
-            for face in found
-        ]
-        return faces, roi
+        A crop, CROP_FACE_WIDTHS wide, is cut from the camera's whole image,
+        sharper than the analysed one, and shrunk to about CROP_PX. A crop with
+        no face, and the whole image is searched.
+        """
+        whole = ImageBox.whole(camera)
+        if roi != whole:
+            crop, scale = roi.cut(image, step, self.CROP_PX)
+            found = self._face_finder.detect(crop)
+            if found:
+                return [
+                    replace(
+                        face,
+                        bbox=(
+                            *roi.crop_to_image(face.bbox[:2], scale),
+                            face.bbox[2] * scale,
+                            face.bbox[3] * scale,
+                        ),
+                        nose=roi.crop_to_image(face.nose, scale),
+                        right_eye=roi.crop_to_image(face.right_eye, scale),
+                        left_eye=roi.crop_to_image(face.left_eye, scale),
+                    )
+                    for face in found
+                ], roi
+        return self._face_finder.detect(small_image), whole
 
     @staticmethod
     def to_face_detection(face: ScoredFace) -> FaceDetection:
