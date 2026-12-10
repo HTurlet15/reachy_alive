@@ -27,9 +27,10 @@ E (deliberation), F (arbitration).
 
 ## Decisions and internals
 
-The decisions not to re-litigate, and the internals the other docs don't
-cover, are public: [ARCHITECTURE.md](./ARCHITECTURE.md), sections
-"Decisions" and "Internals". Read them before proposing a change.
+The decisions not to re-litigate are public: [ARCHITECTURE.md](./ARCHITECTURE.md),
+section "Decisions". How a part works where its code doesn't say it lives in
+the README next to that code ("Watch out for"), and in the root README's
+"Good to know". Read them before proposing a change.
 
 ## Environment
 

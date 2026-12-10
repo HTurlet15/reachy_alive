@@ -123,6 +123,19 @@ REACHY_ALIVE_RECORD=crouch-fast uv run python reachy_alive/main.py   # writes re
 uv run python -m reachy_alive.scripts.replay recordings/crouch-fast.jsonl   # a summary, and a CSV
 ```
 
+### Good to know
+
+- **Startup order.** The SDK starts the web server, then connects to the
+  robot, then calls `run()`, where the routes are registered. The app's page
+  is served before its routes exist, so it retries `GET /moves` (like
+  `untilReady` in Pollen's conversation app).
+- **Logging.** In SDK 1.11 to 1.13, only the daemon configures logging.
+  `main.py`'s `__main__` block calls `basicConfig` (no `force`) and sets the
+  `reachy_alive` logger to INFO; Reachy Mini Control never runs that block.
+  Don't override other libraries' logging config.
+- **Launcher logs.** Reachy Mini Control labels anything on stderr as ERROR,
+  including uv's "Using Python … environment" lines. Not an error.
+
 ## License
 
 [Apache-2.0](./LICENSE).
