@@ -7,14 +7,16 @@ from reachy_alive.state.vision_facts import FaceTrack
 
 
 class FaceTracker:
-    """Tracks one face from image to image: predict, associate, correct.
+    """Tracks one face from image to image: associate, correct.
 
     The textbook tracking loop, for each image:
-    Step 1 - Predict: where the face tracked should be when the image was taken.
-    Step 2 - Search: where in the image to look (VisionSense).
-    Step 3 - Detect: the faces in that region (VisionSense, with the FaceFinder).
-    Step 4 - Associate: which face seen is the one tracked.
-    Step 5 - Correct: the track moved toward that face, by its FaceFilter.
+    Step 1 - Predict: where the face was last seen (VisionSense._predict): it
+        moves less than a crop between two images.
+    Step 2 - Search: a crop around it, or the whole image (VisionSense._search).
+    Step 3 - Detect: the faces in that region (VisionSense._detect, with the FaceFinder).
+    Step 4 - Associate: where the face tracked should be now, from its speed;
+        a face seen near it is the same face (FaceTracker._associate).
+    Step 5 - Correct: the track moved toward that face (FaceFilter.update).
 
     Until the face is confirmed (in view), it takes the nearest face; then
     only the one within SAME_FACE_DEG of the prediction: another face is not it.
@@ -47,10 +49,21 @@ class FaceTracker:
             is_confirmed: Whether the face tracked is in view: only then must
                 a face be the same one to be taken.
         """
-        # Step 1 - Predict: once, for both steps below.
-        predicted_world_m = self._filter.predicted_position_world_m_at(perceived_at)
-
         # Step 4 - Associate
+        predicted_world_m = self._filter.predicted_position_world_m_at(perceived_at)
+        nose_world_m = self._associate(noses_world_m, predicted_world_m, is_confirmed)
+        if nose_world_m is None:
+            return None
+
+        # Step 5 - Correct
+        return self._filter.update(nose_world_m, predicted_world_m, perceived_at)
+
+    def _associate(self, noses_world_m, predicted_world_m, is_confirmed: bool):
+        """Return the nose seen that is the face tracked, or None.
+
+        Until the face is confirmed, the nearest; then the one nearest where it
+        should be now, within SAME_FACE_DEG.
+        """
         if is_confirmed and predicted_world_m is not None:
             noses_world_m = sorted(
                 (
@@ -60,11 +73,7 @@ class FaceTracker:
                 ),
                 key=lambda nose: self._angle_deg(nose, predicted_world_m),
             )
-        if not noses_world_m:
-            return None
-
-        # Step 5 - Correct
-        return self._filter.update(noses_world_m[0], predicted_world_m, perceived_at)
+        return noses_world_m[0] if noses_world_m else None
 
     @staticmethod
     def _angle_deg(nose_world_m, other_world_m) -> float:
