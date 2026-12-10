@@ -10,7 +10,7 @@ Three classes, one job each:
 - FaceFollowing puts them together into a Proposal on every tick.
 
 Every value says in its comment how it was chosen, most of them on the
-robot. ARCHITECTURE.md walks through one face, file by file, and
+robot. decision/reflexes/README.md walks through one face, file by file, and
 tests/stories/test_following_a_face.py runs that walk-through.
 """
 

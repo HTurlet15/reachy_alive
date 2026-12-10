@@ -4,7 +4,7 @@ The real parts, wired as main.py wires them, minus the robot: the face
 presence detector reads images seen from where the head was sent, the
 face following proposes, the ActionSelector chooses, the
 MotionGenerator turns the head. Read top to bottom, it is the walkthrough
-"Following a face" of ARCHITECTURE.md, run.
+"One face, file by file" of decision/reflexes/README.md, run.
 """
 
 import math

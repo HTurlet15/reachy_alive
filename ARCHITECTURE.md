@@ -96,15 +96,10 @@ breathing) last as long as their cause and propose only when it changes;
 - **The reflexes** (`decision/reflexes/`): the `ReflexManager` asks
   each brief reflex, most urgent first, whether it reacts to a fact. None
   yet: the first is the grumble when an antenna is pushed.
-- **Face following** (`decision/reflexes/face_following.py`): the
-  `FaceFollowing` looks at a face that appears, and follows it for as
-  long as it holds the robot's attention. Being continuous, it is **ticked**:
-  each tick it returns a `TickResult`, its order if any and whether it is
-  running, the first step toward behaviour-tree nodes. Two parts, one job each:
-  `FaceAttention` decides **when** (the face holds the attention while in
-  view, and each sign of interest, speech while the face is in view, renews
-  it); `HeadAim` decides **where** (a little below the face, re-aimed only
-  once it moved enough, and along its path for a moment once it is unseen).
+- **Face following** (`decision/reflexes/`): `FaceFollowing` looks at a
+  face that appears, and follows it while it holds the robot's attention.
+  Being continuous, it is ticked: each tick it returns a `TickResult`. How
+  it works: [its README](reachy_alive/decision/reflexes/README.md).
 - **`IdleManager`** (`decision/`): once the robot has been idle for a
   while (breathing, and face following not running), it proposes an idle move, such as a yawn. The delay is drawn from
   the interval kept in the settings.
@@ -218,7 +213,7 @@ Orders never go there: a proposal is passed on and used once (see rule 4).
 
 ## Through the loop
 
-Three stories, each followed file by file.
+Three stories, followed through the loop.
 
 ### Breathing, then an idle move
 
@@ -251,71 +246,14 @@ neutral, and the robot's idle time starts again from zero.
 - From there, it goes like an idle move: played, its end recorded, then
   breathing again.
 
-### Following a face, file by file
+### Following a face
 
-Someone comes into view, 20° to the left. Seven stops, in the loop's order;
-`frames.py` does the geometry for three of them. The same story runs as a
-test: `tests/stories/test_following_a_face.py`.
-
-1. **`perception/vision/vision_sense.py`**, 5 times a second, in the
-   vision thread: the face finder (YuNet) finds the face in the image.
-   Once a face is in view, in a crop around where it is tracked, about 9
-   times a second, and in the whole image only if the crop has no face. The
-   sense gives `VisionMeasurements`: the face as a `FaceDetection`
-   (`box`, `nose_image_px`, the eyes, `score`), the region searched
-   (`roi`), the camera (`CameraInfo`),
-   all stamped with `perceived_at`: when the camera took the image,
-   `IMAGE_AGE_S` before it arrived.
-2. **`perception/vision/face_presence_detector.py`**: the nose goes from the
-   image to the world (`frames.image_to_camera`, then `frames.camera_to_world`
-   with the head pose measured when the image was taken). Seen without a
-   break for `APPEAR_AFTER_S` (0.4 s), the face appears. Its `FaceTracker`
-   (`face_tracker.py`) predicts, associates and corrects: its `FaceFilter`
-   smooths the face into a `FaceTrack`
-   (`position_world_m`, `velocity_world_m_s`). Once a face is in view, only
-   the face within `SAME_FACE_DEG` of where it is tracked counts: a phone
-   held nearer doesn't take over.
-3. **`state/vision_facts.py`**: the detector writes a new `VisionSnapshot`:
-   `is_face_in_view`, `last_face_appeared_at` and `last_face_track`, the
-   `FaceTrack`.
-4. **`decision/reflexes/face_following.py`**, on the next tick, in the
-   loop's thread, from that tick's snapshot: `FaceAttention` sees a new
-   appearance, and the attention starts. `HeadAim` aims 10° below the face (`frames.direction_of`), and
-   returns a `LookAt(yaw_world_rad, pitch_world_rad, duration_s)`. The
-   `FaceFollowing` wraps it in a `Proposal`. On later ticks, it
-   proposes again only once the face moved more than `FOLLOW_THRESHOLD_DEG`.
-   If the face goes unseen for `COAST_AFTER_S` while still in view (it
-   rose out of the image, say), `HeadAim` aims along its path, with the
-   speed perception estimated (`FaceTrack.position_world_m_at`): this is
-   coasting.
-5. **`decision/action_selector.py`**: no move playing, no reflex, no page
-   request: it chooses the proposal.
-6. **`control/motion_generator.py`**: the `LookAt` goes to the
-   `HeadTrajectory`, which turns toward it smoothly (`control/turn.py`).
-   Each tick, the head pose is the breathing offset turned toward where the
-   head looks (`frames.head_pose_world`); past the body's dead zone, the
-   `BodyTrajectory` follows. The result is a `RobotCommand`.
-7. **`control/robot_controller.py`**: it sends the command, and records the
-   `CommandedPose` in `state.robot`; each tick, it also records the
-   `MeasuredPose`, where the detector of step 2 finds the head pose of the
-   image's instant (`robot.measured_pose_at(perceived_at)`).
-
-When they leave, two waits follow one another, each in its layer:
-
-```
-3.0 s  last image with the face        fact: last_face_track.perceived_at = 3.0
-3.2 s  first image without it          the detector starts counting
-4.2 s  unseen for DISAPPEAR_AFTER_S    fact: last_face_loss_confirmed_at = 4.2 (perception: "I am sure")
-       + HOLD_AFTER_FACE_LOST_S (0)    the attention ends (decision: "I stop looking")
-```
-
-`HeadAim` then sends the head back over the body, level. The loss has two
-facts, each with its own time: when the face was last seen, and when the
-detector was sure it had left (CONVENTIONS, Time).
-
-If they stay in silence, the attention ends anyway `FACE_INTEREST_MAX_S`
-(10 s) after the face **appeared**, not after the head turned: the robot
-looks about 9.6 s. Speech with the face in view renews it.
+Someone comes into view: perception finds and tracks the face, the facts
+say it appeared, `FaceFollowing` proposes where to look, the
+`ActionSelector` chooses it, the `MotionGenerator` turns the head, and the
+`RobotController` sends it. File by file, with a diagram:
+[`decision/reflexes/README.md`](reachy_alive/decision/reflexes/README.md#one-face-file-by-file).
+The same story runs as a test: `tests/stories/test_following_a_face.py`.
 
 ### What never happens
 
@@ -493,39 +431,6 @@ question asked again.
 - **`SuddenNoiseDetector.START_HEIGHT_DB` stays at 30 dB.** Checked on
   recordings (quiet room, TV, speech; `spike/senses`, `spike/NOTES.md`): no
   threshold separates a clap from a TV scene change or a first word.
-
-## Internals
-
-How some parts work, and why, where the code alone doesn't say it.
-
-- **Sound upload.** When the app runs on a laptop against the Wireless robot
-  (WebRTC backend), playing a local file uploads it over HTTP first, freezing
-  the move. On the robot itself, the local backend has no `upload_sound` and
-  reads files from disk. So the app makes every sound playable once, at
-  startup: `upload_sounds()` (`moves/robot_sounds.py`) returns a table from
-  each local path to what `play_sound()` takes, and the `SoundPlayer`
-  (`control/sound_player.py`) holds it. `play_sound()` returns only once the
-  sound has started (20 to 45 ms on the robot, 55 to 85 ms from a laptop,
-  #82): the `SoundPlayer` calls it from its own thread, never the loop.
-  Moves never upload: they only list their `sound_cues`. The daemon
-  keeps uploads in `/tmp/reachy_mini_sounds/`, by file name alone, until it
-  restarts (its `routers/media.py`, SDK 1.13): no two moves may share a sound
-  file name (a test checks it). A failed upload stops the app at startup.
-- **Startup order.** The SDK starts the web server, then connects to the
-  robot, then calls `run()`, where the routes are registered. The app's page
-  is served before its routes exist, so it retries `GET /moves` (like
-  `untilReady` in Pollen's conversation app).
-- **Hearing never stops recording.** Over WebRTC, the SDK's
-  `stop_recording()` does nothing (pollen-robotics/reachy_mini#1508), so
-  `HearingSense` starts recording at its first reading and never stops. A gap
-  of more than 0.5 s between readings means the page switched hearing off:
-  the sound queued meanwhile is dropped, or it would read as a sudden noise.
-- **Logging.** In SDK 1.11 to 1.13, only the daemon configures logging. `main.py`'s
-  `__main__` block calls `basicConfig` (no `force`) and sets the
-  `reachy_alive` logger to INFO; Reachy Mini Control never runs that block.
-  Don't override other libraries' logging config.
-- **Launcher logs.** Reachy Mini Control labels anything on stderr as ERROR,
-  including uv's "Using Python … environment" lines. Not an error.
 
 ## Where it's going
 

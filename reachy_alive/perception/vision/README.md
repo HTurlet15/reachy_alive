@@ -34,18 +34,55 @@ found into where its nose is in the world (`nose_world_m`).
 
 ## Tracking a face
 
-A face's position jitters from image to image, and now and then an image
-is wild. The `FacePresenceDetector` passes the noses seen to a `FaceTracker`
-([`face_tracker.py`](face_tracker.py)), which runs the textbook tracking loop:
-predict where the face should be, associate the face seen that is it,
-correct the track. Its `FaceFilter` is an **alpha-beta filter**: it predicts where the face should be from its
-speed, then corrects the position by `ALPHA` of the gap to the face seen,
-and the speed by `BETA`. A face farther than `GATE_M` from the prediction
-is skipped once; seen there again, the filter starts over from it. It also
-starts over after a move of the robot's own, and when the face leaves. The
-fact is a `FaceTrack` (one image gives a detection, several give a track):
-where the face is (`position_world_m`), how fast it moves
-(`velocity_world_m_s`), and `position_world_m_at(at)`.
+The camera is in the head, and the head moves: the same face lands
+somewhere else in the image every time the head turns. So the sense stamps
+each image with when it was taken, and the detector places each face with
+the head pose measured at that instant (`robot.measured_pose_at(perceived_at)`),
+never the pose sent: in the world frame, a still face stays still while the
+head turns. From there, one image goes through the textbook tracking loop;
+the sense does what one image is enough for, the tracker what needs the
+past images:
+
+```mermaid
+flowchart LR
+    facts[("VisionFacts<br/>the face last seen")] --> predict
+    subgraph sense["VisionSense: one image"]
+        predict["1 · Predict<br/>_predict<br/>where the face<br/>was last seen"] --> search
+        search["2 · Search<br/>_search<br/>a crop around it,<br/>or the whole image"] --> detect
+        detect["3 · Detect<br/>_detect, with FaceFinder<br/>(YuNet)"]
+    end
+    detect -->|"VisionMeasurements"| score
+    subgraph presence["FacePresenceDetector: across images"]
+        score["keeps the faces<br/>that score enough,<br/>places each<br/>in the world"] --> associate
+        subgraph tracker["FaceTracker"]
+            associate["4 · Associate<br/>_associate<br/>where the face should<br/>be now, from its speed;<br/>the same face if within<br/>SAME_FACE_DEG"] --> correct
+            correct["5 · Correct<br/>FaceFilter.update<br/>a FaceTrack:<br/>position, speed"]
+        end
+        correct --> appear["appears after<br/>APPEAR_AFTER_S,<br/>lost after<br/>DISAPPEAR_AFTER_S"]
+    end
+    appear --> facts
+```
+
+Two predictions, each simple enough for its job. **Search** only needs
+the face last seen: between two images a face moves less than the crop,
+2.5 face widths wide (on the recordings, the gap to the last position is
+under 10 cm half the time, the crop about ±18 cm at 1 m). **Associate**
+needs more: in a fast move, the face goes farther than `SAME_FACE_DEG`
+from where it was, and only its speed brings the guess close enough
+(checked on the recordings: matching against the last position instead
+lost the face 13 times instead of 8).
+
+The `FaceFilter` is an **alpha-beta filter**: it predicts where the face
+should be from its speed, then corrects the position by `ALPHA` of the gap
+to the face seen, and the speed by `BETA`. A face farther than `GATE_M`
+from the prediction is skipped once; seen there again, the filter starts
+over from it. It also starts over after a move of the robot's own, and when
+the face leaves. The fact is a `FaceTrack` (one image gives a detection,
+several give a track): where the face is (`position_world_m`), how fast it
+moves (`velocity_world_m_s`), and `position_world_m_at(at)`.
+
+What the robot then does with the face, from the facts to the head:
+[`decision/reflexes/`](../../decision/reflexes/README.md).
 
 ## Watch out for
 

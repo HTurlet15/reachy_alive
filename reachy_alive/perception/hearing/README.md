@@ -32,6 +32,11 @@ Details in [`hearing_measurements.py`](hearing_measurements.py).
 - **A loud sound doesn't say what it was.** A clap, the first word after a
   silence and a TV changing scene all jump 30 dB or more above the
   background.
+- **Hearing never stops recording.** Over WebRTC, the SDK's
+  `stop_recording()` does nothing (pollen-robotics/reachy_mini#1508), so
+  `HearingSense` starts recording at its first reading and never stops. A gap
+  of more than 0.5 s between readings means the page switched hearing off:
+  the sound queued meanwhile is dropped, or it would read as a sudden noise.
 
 ## Detectors
 

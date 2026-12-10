@@ -4,6 +4,21 @@ How the robot perceives: four senses read the sensors, and detectors turn
 what they read into facts that decision reads. The first part of
 this page shows how it works; the second, how to add a detector.
 
+## What's in here
+
+| File or folder | What it is |
+|---|---|
+| [`sense.py`](sense.py) | The contract every sense follows |
+| [`measurements.py`](measurements.py) | What every sense's measurements start with: `perceived_at` |
+| [`detector.py`](detector.py) | The contract every detector follows, and the tools detectors share |
+| [`sense_manager.py`](sense_manager.py) | Runs each sense in its own thread, and hands its measurements to its detectors |
+| [`hearing/`](hearing/README.md) | The microphones: how loud, whether someone speaks |
+| [`inertial/`](inertial/README.md) | The inertial unit in the head: bumps |
+| [`touch/`](touch/README.md) | The antennas: pushed or not |
+| [`vision/`](vision/README.md) | The camera: faces, and tracking one |
+
+What the facts are then used for: [`decision/`](../decision/README.md).
+
 ## How the senses work
 
 ```mermaid
