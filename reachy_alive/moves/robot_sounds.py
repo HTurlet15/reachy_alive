@@ -1,11 +1,8 @@
 """The moves' sounds, made playable by the robot once, when the app starts.
 
-When the app runs on the robot, the robot plays a sound straight from its
-own disk. When it runs on a laptop against a Wireless robot, the robot can't
-read the laptop's disk: each file is uploaded first, and played from its
-copy. The daemon keeps that copy in /tmp/reachy_mini_sounds/, named after the
-file, until it restarts (its routers/media.py, SDK 1.13): no two of our
-sounds may share a file name, which a test checks.
+On the robot, a sound plays straight from the disk. From a laptop, it is
+uploaded first. The daemon names its copy after the file: no two of our sounds
+may share a file name, which a test checks.
 """
 
 import logging
@@ -22,8 +19,7 @@ logger = logging.getLogger(__name__)
 def upload_sounds(moves: list[Move], reachy_mini: ReachyMini) -> dict[Path, str]:
     """Return what the robot's play_sound() takes, for every sound of every move.
 
-    Uploads each sound first when the app runs on a laptop. A failed upload
-    stops the app: it can't play its moves without their sounds.
+    A failed upload stops the app: it can't play its moves without their sounds.
 
     Args:
         moves: Every move the app may play.

@@ -43,22 +43,17 @@ class FaceTrack:
 class VisionSnapshot:
     """What the robot sees, at one moment.
 
-    Nothing is cleared: each time and the face's track say what last happened.
+    Times are time.monotonic() readings, never cleared; None if it never happened.
 
     Attributes:
         is_face_in_view: Whether a face is in view: between its appearance and its loss.
-        last_face_appeared_at: When the last face to appear appeared
-            (time.monotonic()), or None if none yet.
-        last_face_loss_confirmed_at: When the detector was last sure a face
-            had left (time.monotonic()), or None; at least DISAPPEAR_AFTER_S
-            after the face was last seen.
-        last_face_track: The track of the face last seen, or None if none
-            yet, with its last position and speed. Its perceived_at is when a
-            face was last seen. Once a face is in view, it stays the one
-            tracked, even if a nearer face appears.
-        last_image_at: When the last image the detector judged was taken
-            (time.monotonic()), or None if none yet. Later than
-            last_face_track's perceived_at: that image did not have the face.
+        last_face_appeared_at: When the last face to appear appeared.
+        last_face_loss_confirmed_at: When the detector was last sure a face had
+            left, DISAPPEAR_AFTER_S or more after it was last seen.
+        last_face_track: The track of the face last seen, or None. Its
+            perceived_at is when a face was last seen.
+        last_image_at: When the last image the detector judged was taken. Later
+            than last_face_track's perceived_at: that image did not have the face.
     """
 
     is_face_in_view: bool = False
@@ -69,12 +64,7 @@ class VisionSnapshot:
 
 
 class VisionFacts:
-    """What the robot sees, as facts. Read it as `state.vision`.
-
-    Each write builds a new VisionSnapshot under the lock, whole: a reader
-    never sees a face that appeared without its track. snapshot() hands out
-    the current one, which never changes afterwards.
-    """
+    """What the robot sees, as facts. Read it as `state.vision`."""
 
     def __init__(self) -> None:
         """Start with no face seen."""
@@ -113,13 +103,13 @@ class VisionFacts:
     def record_image_judged(self, at: float) -> None:
         """Record that the detector judged the image taken at `at` (time.monotonic()).
 
-        Written after what the image showed, so a face seen in it is never
-        read as missing from it.
+        Call it after recording what the image showed, or a face seen in it
+        would read as missing from it.
         """
         with self._lock:
             self._snapshot = replace(self._snapshot, last_image_at=at)
 
     def record_face_out_of_view(self) -> None:
-        """Record that no face is in view, none seen leaving: the sense stopped looking."""
+        """Record that no face is in view, without a loss: the sense stopped looking."""
         with self._lock:
             self._snapshot = replace(self._snapshot, is_face_in_view=False)

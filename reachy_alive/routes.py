@@ -66,9 +66,8 @@ class VisionReport(BaseModel):
 class SensesReport(BaseModel):
     """The facts of every sense, as the app's page shows them.
 
-    Facts are dated with time.monotonic(), a clock that means nothing outside
-    this process: they are sent as ages, in seconds. None means it never
-    happened, or isn't happening now.
+    Sent as ages, in seconds: time.monotonic() means nothing outside this
+    process. None: it never happened, or isn't happening now.
     """
 
     inertial: InertialReport
@@ -134,8 +133,7 @@ def create_router(
 
     @router.get("/senses")
     def get_senses() -> SensesReport:
-        # One clock reading and one snapshot: every age is measured from the
-        # same instant, and every fact comes from the same moment.
+        # One clock reading and one snapshot: every age is measured from the same instant.
         now = time.monotonic()
         snapshot = state.snapshot()
         return SensesReport(

@@ -8,15 +8,12 @@ from dataclasses import dataclass, replace
 class HearingSnapshot:
     """What the robot hears, at one moment.
 
-    Times are never cleared: each says when that last happened.
+    Times are time.monotonic() readings, never cleared; None if it never happened.
 
     Attributes:
-        last_sudden_noise_at: When the last sudden noise started
-            (time.monotonic()), or None if none yet.
+        last_sudden_noise_at: When the last sudden noise started.
         is_speaking: Whether someone speaks.
-        last_speech_started_at: When the last speech started
-            (time.monotonic()), or None if none yet. It stays once the
-            speech ends.
+        last_speech_started_at: When the last speech started, even if it is over.
     """
 
     last_sudden_noise_at: float | None = None
@@ -25,11 +22,7 @@ class HearingSnapshot:
 
 
 class HearingFacts:
-    """What the robot hears, as facts. Read it as `state.hearing`.
-
-    Each write builds a new HearingSnapshot under the lock; snapshot() hands
-    out the current one, which never changes afterwards.
-    """
+    """What the robot hears, as facts. Read it as `state.hearing`."""
 
     def __init__(self) -> None:
         """Start with no sudden noise heard, and nobody speaking."""

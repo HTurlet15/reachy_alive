@@ -14,22 +14,17 @@ class RobotSnapshot:
     """What the robot is doing itself, at one moment.
 
     Attributes:
-        is_move_playing: Whether the last pose RobotController sent belonged
-            to a move. Recorded as each pose is sent, so one tick behind the
-            MotionGenerator, and waking up and going to sleep count as moves:
-            what the senses need to know they may feel the robot itself. The
-            ActionSelector asks MotionGenerator.is_move_playing instead.
+        is_move_playing: Whether the last pose sent belonged to a move, waking
+            up and going to sleep included. For the senses: the ActionSelector
+            asks MotionGenerator.is_move_playing, one tick ahead.
         last_move_ended_at: When the last move ended (time.monotonic()), or
             None if none did yet.
-        last_commanded_pose: The last pose RobotController sent, or None if
-            none yet. Its arrays are read-only.
-        measured_poses: The poses measured on the last MEASURED_POSES_KEPT
-            ticks, oldest first; their arrays are read-only. Read through
-            measured_pose_at.
+        last_commanded_pose: The last pose sent, or None if none yet.
+        measured_poses: The last MEASURED_POSES_KEPT poses measured, oldest
+            first. Read them through measured_pose_at.
     """
 
-    # How long after a move the robot may still perceive itself: the head
-    # still rings, the antennas still settle.
+    # After a move, the head still rings and the antennas still settle.
     SETTLE_AFTER_MOVE_S = 0.5
     # 3 s at 50 ticks a second: far more than a sensor is ever late.
     MEASURED_POSES_KEPT = 150
@@ -42,9 +37,7 @@ class RobotSnapshot:
     measured_poses: tuple[MeasuredPose, ...] = ()
 
     def is_moving_itself_at(self, perceived_at: float) -> bool:
-        """Return whether the sensors may feel the robot's own motion in a reading.
-
-        True while a move plays, and until SETTLE_AFTER_MOVE_S after it ended.
+        """Return whether the sensors may feel the robot's own move: during it, and just after.
 
         Args:
             perceived_at: When the reading was taken, on time.monotonic()'s clock.
@@ -58,9 +51,8 @@ class RobotSnapshot:
     def measured_pose_at(self, at: float) -> MeasuredPose | None:
         """Return the pose measured nearest `at`; None if none within MEASURED_POSE_MAX_GAP_S.
 
-        The nearest one, not a blend of the two around `at`: a tick is 20 ms,
-        so at most 10 ms of motion apart, less than how well an image's age
-        is known (VisionSense.IMAGE_AGE_S).
+        No blend of the two around `at`: it is at most 10 ms off, less than how
+        well an image's age is known.
 
         Args:
             at: When a sensor read the world, on time.monotonic()'s clock.
@@ -74,14 +66,9 @@ class RobotSnapshot:
 
 
 class RobotState:
-    """What the robot is doing itself, kept so the senses can tell it from the world.
+    """What the robot is doing itself, so the senses can tell it from the world.
 
-    And where its body was over the last seconds, so a sense can place what
-    it read with the head's pose of that moment.
-
-    Written by RobotController only; anyone may read it. Each write builds a
-    new RobotSnapshot under the lock; snapshot() hands out the current one,
-    which never changes afterwards.
+    Written by RobotController only; anyone may read it.
     """
 
     def __init__(self) -> None:
@@ -95,9 +82,7 @@ class RobotState:
             return self._snapshot
 
     def set_move_playing(self, playing: bool) -> None:
-        """Record whether RobotController is playing a move, and when the last one ended.
-
-        Waking the robot up counts as a move.
+        """Record whether a move plays, waking up included, and when the last one ended.
 
         Args:
             playing: True when a move starts, False once it has ended.
@@ -111,11 +96,7 @@ class RobotState:
                 )
 
     def record_commanded_pose(self, pose: CommandedPose) -> None:
-        """Record the pose RobotController just sent to the robot.
-
-        Its arrays are copied and made read-only: a reader can never change a
-        pose another reader holds.
-        """
+        """Record the pose just sent, its arrays copied and made read-only."""
         frozen_pose = replace(
             pose,
             T_world_head=_read_only_copy(pose.T_world_head),
@@ -125,10 +106,7 @@ class RobotState:
             self._snapshot = replace(self._snapshot, last_commanded_pose=frozen_pose)
 
     def record_measured_pose(self, pose: MeasuredPose) -> None:
-        """Record where the robot's body was measured; past MEASURED_POSES_KEPT, forget the oldest.
-
-        Its array is copied and made read-only, like a commanded pose's.
-        """
+        """Record the pose just measured, copied and read-only; forget the oldest one kept."""
         frozen_pose = replace(pose, T_world_head=_read_only_copy(pose.T_world_head))
         with self._lock:
             kept = self._snapshot.measured_poses[-(RobotSnapshot.MEASURED_POSES_KEPT - 1) :]

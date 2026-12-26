@@ -99,8 +99,7 @@ def main() -> None:
     else:
         move = _CODED_MOVES[args.command]()
 
-    # The control loop wakes the robot up first, and puts it back to sleep
-    # once the move and its way back to neutral are over.
+    # The control loop wakes the robot up first, and puts it back to sleep after.
     with ReachyMini() as mini:
         state = State()
         requests: queue.Queue = queue.Queue()

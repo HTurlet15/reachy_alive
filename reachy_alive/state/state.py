@@ -1,4 +1,8 @@
-"""What the robot knows now, in one box: the senses' facts, its own state, the settings."""
+"""What the robot knows now, in one box: the senses' facts, its own state, the settings.
+
+Every part works the same way: each write builds a new snapshot under the
+part's own lock, and snapshot() hands out the current one, which never changes.
+"""
 
 from dataclasses import dataclass
 
@@ -12,12 +16,7 @@ from reachy_alive.state.vision_facts import VisionFacts, VisionSnapshot
 
 @dataclass(frozen=True)
 class StateSnapshot:
-    """What the robot knows at one moment, frozen: one snapshot per part of State.
-
-    Taken once per tick, so every decision in that tick reads the same
-    picture, whatever the senses write meanwhile. Its parts have the same
-    names as State's.
-    """
+    """What the robot knows at one moment, frozen: one snapshot per part of State."""
 
     vision: VisionSnapshot
     hearing: HearingSnapshot
@@ -30,10 +29,7 @@ class StateSnapshot:
 class State:
     """What the robot knows now, one part per writer.
 
-    main.py builds it and hands each component only the parts it reads or
-    writes. It holds facts, never orders: a module that wants something done
-    proposes it (a Proposal), and the ActionSelector chooses. Each part has
-    its own lock.
+    It holds facts, never orders: those are Proposals.
 
     Attributes:
         vision: What the robot sees. Written by the vision detectors.
@@ -54,11 +50,7 @@ class State:
         self.settings = Settings()
 
     def snapshot(self) -> StateSnapshot:
-        """Return what the robot knows now, frozen.
-
-        Each part is read under its own lock, one after the other: each part
-        is whole, and the parts are a few microseconds apart.
-        """
+        """Return what the robot knows now, frozen; the parts are read a few microseconds apart."""
         return StateSnapshot(
             vision=self.vision.snapshot(),
             hearing=self.hearing.snapshot(),
