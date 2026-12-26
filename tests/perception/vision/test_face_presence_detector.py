@@ -136,17 +136,17 @@ def test_a_face_too_far_is_ignored():
     assert not facts.snapshot().is_face_in_view
 
 
-# How sure the face finder is
+# How sure the SDK's FaceDetector is
 
 
-def test_a_face_the_finder_is_unsure_of_does_not_appear():
+def test_a_face_with_a_low_score_does_not_appear():
     detector, facts = make_detector()
     unsure = replace(NEAR, score=FacePresenceDetector.START_SCORE - 0.1)
     show(detector, 0.0, 2.0, unsure)
     assert not facts.snapshot().is_face_in_view
 
 
-def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
+def test_a_face_in_view_is_kept_with_a_lower_score():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     less_sure = replace(NEAR_MOVED, score=FacePresenceDetector.END_SCORE + 0.05)
@@ -156,7 +156,7 @@ def test_a_face_in_view_is_kept_while_the_finder_is_less_sure():
     assert facts.snapshot().last_face_loss_confirmed_at is None
 
 
-def test_a_face_in_view_is_lost_once_the_finder_is_too_unsure():
+def test_a_face_in_view_is_lost_once_its_score_is_too_low():
     detector, facts = make_detector()
     t = show(detector, 0.0, 1.0, NEAR)
     too_unsure = replace(NEAR, score=FacePresenceDetector.END_SCORE - 0.05)

@@ -9,8 +9,8 @@ import numpy as np
 
 from reachy_alive.perception.measurements import Measurements
 
-# The average width of a face, as the face finder boxes it (ears and hair
-# included). A face's distance is computed from it; checked against a tape
+# The average width of a face, as the SDK's FaceDetector boxes it (ears
+# and hair included). A face's distance is computed from it; checked against a tape
 # measure from 0.5 to 2.5 m. Faces differ by about 20 % in width, so the
 # distance can be off by as much.
 AVERAGE_FACE_WIDTH_M = 0.195
@@ -100,7 +100,7 @@ class FaceDetection:
         nose_image_px: Its nose.
         right_eye_image_px: Its right eye, on the left of the image.
         left_eye_image_px: Its left eye.
-        score: How sure the face finder is that it is a face: 0 to 1.
+        score: How sure the SDK's FaceDetector is that it is a face: 0 to 1.
     """
 
     box: ImageBox

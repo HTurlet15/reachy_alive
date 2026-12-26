@@ -52,13 +52,13 @@ def test_an_object_half_as_wide_is_twice_as_far():
     assert math.isclose(far_m, 2 * near_m)
 
 
-# One face, as the face finder found it
+# One face, as the SDK's FaceDetector found it
 
 
 def face_box(
     left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9, right_eye=(0.0, 0.0), left_eye=(0.0, 0.0)
 ) -> Face:
-    """A square face box, as the face finder (YuNet) gives it."""
+    """A square face box, as the SDK's FaceDetector (YuNet) gives it."""
     return Face(
         bbox=(left_px, top_px, width_px, width_px),
         right_eye=right_eye,
@@ -84,10 +84,10 @@ def test_a_face_is_described_by_its_box_eyes_nose_and_score():
     )
 
 
-# Whole images, from a made-up camera and face detector
+# Whole images, from a made-up camera and a stand-in for the SDK's FaceDetector
 
 
-class FakeFaceFinder:
+class FakeFaceDetector:
     """Finds the faces it is given, and remembers the size of the image it was shown."""
 
     def __init__(self, faces: list[Face]) -> None:
@@ -108,9 +108,9 @@ def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
         get_current_head_pose=lambda: measured,
     )
     state = State()
-    face_finder = FakeFaceFinder(list(faces))
-    sense = VisionSense(reachy_mini, state.settings, state.robot, state.vision, face_finder)
-    return sense, state, face_finder
+    face_detector = FakeFaceDetector(list(faces))
+    sense = VisionSense(reachy_mini, state.settings, state.robot, state.vision, face_detector)
+    return sense, state, face_detector
 
 
 def test_the_image_is_dated_when_the_camera_took_it_not_when_it_was_asked_for():
@@ -126,11 +126,11 @@ def test_the_image_is_dated_when_the_camera_took_it_not_when_it_was_asked_for():
 
 
 def test_faces_are_found_in_a_shrunk_image():
-    sense, _, face_finder = make_sense()
+    sense, _, face_detector = make_sense()
 
     sense.perceive(now=0.0)
 
-    assert face_finder.image_shape == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
+    assert face_detector.image_shape == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
 
 
 def test_the_camera_is_described_for_the_shrunk_image():
@@ -166,7 +166,7 @@ def test_without_a_camera_the_sense_is_unavailable():
 # Tracking a face in view: faster, and on a crop around it
 
 
-class CropFaceFinder:
+class CropFaceDetector:
     """Finds a face in the middle of each image it is shown, if `found`; remembers their shapes."""
 
     def __init__(self, found=True) -> None:
@@ -194,36 +194,36 @@ class CropFaceFinder:
 def tracking(found=True):
     """A vision sense with a face in view 1 m ahead, the head measured straight ahead."""
     sense, state, _ = make_sense()
-    finder = CropFaceFinder(found)
-    sense._face_finder = finder
+    face_detector = CropFaceDetector(found)
+    sense._face_detector = face_detector
     state.robot.record_measured_pose(MeasuredPose(at=time.monotonic(), T_world_head=np.eye(4)))
     track = FaceTrack(
         perceived_at=0.0, position_world_m=(1.0, 0.0, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
     )
     state.vision.record_face_appeared(0.0, track)
-    return sense, finder
+    return sense, face_detector
 
 
 def test_with_no_face_in_view_the_whole_image_is_searched_5_times_a_second():
     sense, _, _ = make_sense()
-    finder = CropFaceFinder()
-    sense._face_finder = finder
+    face_detector = CropFaceDetector()
+    sense._face_detector = face_detector
 
     sense.perceive(now=0.0)
 
     assert sense.period_s() == VisionSense.PERIOD_S
-    assert finder.image_shapes == [(IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)]
+    assert face_detector.image_shapes == [(IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)]
 
 
 def test_a_face_in_view_is_looked_for_in_a_small_crop_15_times_a_second():
-    sense, finder = tracking()
+    sense, face_detector = tracking()
 
     sense.perceive(now=0.0)
 
     assert sense.period_s() == VisionSense.TRACKING_PERIOD_S
-    crop_height_px, crop_width_px = finder.image_shapes[0][:2]
+    crop_height_px, crop_width_px = face_detector.image_shapes[0][:2]
     assert crop_height_px == crop_width_px <= 2 * VisionSense.CROP_PX
-    assert len(finder.image_shapes) == 1  # found in the crop: the whole image is not searched
+    assert len(face_detector.image_shapes) == 1  # found in the crop: no whole image searched
 
 
 def test_a_face_found_in_the_crop_is_placed_where_the_track_projects():
@@ -239,12 +239,12 @@ def test_a_face_found_in_the_crop_is_placed_where_the_track_projects():
 
 
 def test_a_crop_with_no_face_falls_back_to_the_whole_image():
-    sense, finder = tracking(found=False)
+    sense, face_detector = tracking(found=False)
 
     sense.perceive(now=0.0)
 
-    assert len(finder.image_shapes) == 2
-    assert finder.image_shapes[-1] == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
+    assert len(face_detector.image_shapes) == 2
+    assert face_detector.image_shapes[-1] == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
 
 
 def test_the_whole_image_is_the_region_of_interest_with_no_face_in_view():

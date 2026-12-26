@@ -22,7 +22,7 @@ the behaviour tree.
 ```mermaid
 flowchart LR
     subgraph perception["perception/vision/ — its own thread"]
-        sense["VisionSense + the SDK's FaceDetector<br/>search, detect"] --> detector["FacePresenceDetector + FaceTracker<br/>place, predict, associate, correct;<br/>appeared / lost"]
+        sense["VisionSense<br/>search, detect"] --> detector["FacePresenceDetector + FaceTracker<br/>place, predict, associate, correct;<br/>appeared / lost"]
     end
     detector --> facts[("VisionFacts<br/>is_face_in_view,<br/>last_face_appeared_at,<br/>last_face_track")]
     subgraph following["FaceFollowing — the loop's thread, each tick"]
@@ -46,7 +46,7 @@ Someone comes into view, 20° to the left. Seven stops, in the loop's order;
 test: `tests/stories/test_following_a_face.py`.
 
 1. **`perception/vision/vision_sense.py`**, 5 times a second, in the
-   vision thread: the face finder (YuNet) finds the face in the image.
+   vision thread: the SDK's `FaceDetector` (YuNet) finds the face in the image.
    Once a face is in view, in a crop around where it is tracked, about 9
    times a second, and in the whole image only if the crop has no face. The
    sense gives `VisionMeasurements`: the face as a `FaceDetection`
