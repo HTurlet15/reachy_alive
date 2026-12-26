@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import numpy as np
+import pytest
 
 from reachy_alive.perception.hearing.hearing_measurements import HearingMeasurements
 from reachy_alive.perception.hearing.sudden_noise_detector import (
@@ -116,6 +117,30 @@ def test_a_clap_in_a_louder_room_still_counts():
 def test_a_sentence_starting_in_a_quiet_room_is_not_sudden():
     # Measured on the robot: the start of a sentence jumps about 26 dB.
     levels = steady(QUIET_ROOM_DBFS, 2.0) + steady(-34.0, 0.5) + steady(QUIET_ROOM_DBFS, 1.0)
+
+    assert noise_starts(levels) == []
+
+
+# Loud in 4 frames, 10 dB at a time: 40 dB above the room, but never abrupt.
+LOUD_VOICE_DBFS = [-50.0, -40.0, -30.0] + steady(-20.0, 0.3)
+
+
+def test_a_loud_sound_that_is_not_abrupt_is_not_sudden():
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + LOUD_VOICE_DBFS + steady(QUIET_ROOM_DBFS, 1.0)
+
+    assert noise_starts(levels) == []
+
+
+def test_a_sound_that_rises_at_once_then_gets_loud_enough_is_sudden():
+    # It rises 26 dB on the first frame, and passes 30 dB on the next one.
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + [-34.0, -28.0] + steady(QUIET_ROOM_DBFS, 1.0)
+
+    assert noise_starts(levels) == [2.02]
+
+
+def test_a_rise_too_long_before_the_sound_gets_loud_does_not_count():
+    # The same rise, but it takes three more frames to get loud enough.
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + [-34.0, -34.0, -34.0, -28.0]
 
     assert noise_starts(levels) == []
 
@@ -231,6 +256,14 @@ def test_a_much_louder_bang_right_after_claps_is_sudden():
     claps_then_a_bang = {2.0: -20.0, 5.0: -20.0, 8.0: -5.0}
 
     assert noise_starts(quiet_room_with(10.0, claps_then_a_bang)) == [2.0, 8.0]
+
+
+def test_a_loud_voice_does_not_make_the_next_clap_expected():
+    # The voice at 2 s, a clap as loud at 5 s: only what is abrupt makes a habit.
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + LOUD_VOICE_DBFS
+    levels += steady(QUIET_ROOM_DBFS, 5.0 - len(levels) * FRAME_S) + [-20.0]
+
+    assert noise_starts(levels) == [5.0]
 
 
 # Habituation, on its own: used to loud sounds for 10 s, unless 10 dB louder
@@ -353,3 +386,49 @@ def test_of_the_three_claps_only_the_first_is_sudden():
 def test_a_knock_moments_after_the_claps_is_expected():
     # As loud as the claps, 5 s after the last one.
     assert noises_between(58.0, 61.0) == []
+
+
+# Three longer recordings, made the same way (October 2026). Each starts with a
+# minute of the room alone, then follows its script:
+# - hearing_claps_quiet_room.csv and hearing_claps_tv_on.csv: a clap 1 m from
+#   the robot every 4 s from 60 to 88 s, two of each: very soft, soft, normal,
+#   hard. The TV plays all along in the second one.
+# - hearing_talk.csv: short sentences from 60 to 75 s, then louder ones from
+#   80 to 95 s, 1 m from the robot.
+# The claps are too close together to be judged with the habit on: it is
+# switched off, to see every noise the detector hears.
+
+CLAPS_AT_S = [60.0, 64.0, 68.0, 72.0, 76.0, 80.0, 84.0, 88.0]
+CLAP_WINDOW_S = 2.5  # the reaction time of the person clapping, then the clap
+
+
+@pytest.fixture
+def no_habituation(monkeypatch):
+    """Make every loud sound a surprise, however close to the last one."""
+    monkeypatch.setattr(SuddenNoiseDetector, "HABITUATION_S", 0.0)
+
+
+def is_during_a_clap(at: float) -> bool:
+    """Return whether a clap was asked for just before this clock reading."""
+    return any(clap_at <= at < clap_at + CLAP_WINDOW_S for clap_at in CLAPS_AT_S)
+
+
+def test_claps_in_a_quiet_room(no_habituation):
+    noises = recorded_noise_starts("hearing_claps_quiet_room.csv")
+
+    # Of 8: the two very soft ones aren't loud enough, and a soft one rises over two frames.
+    assert len([at for at in noises if is_during_a_clap(at)]) == 5
+    assert [at for at in noises if not is_during_a_clap(at)] == []
+
+
+def test_claps_with_the_tv_on(no_habituation):
+    noises = recorded_noise_starts("hearing_claps_tv_on.csv")
+
+    assert len([at for at in noises if is_during_a_clap(at)]) == 1  # of 8: a hard one
+    # A quiet scene, then a loud one: 32 dB above the background, but not abrupt.
+    assert [at for at in noises if not is_during_a_clap(at)] == []
+
+
+def test_talking_after_a_silence(no_habituation):
+    # The first words after a silence: up to 37 dB above the background, but not abrupt.
+    assert recorded_noise_starts("hearing_talk.csv") == []

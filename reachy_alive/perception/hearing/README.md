@@ -29,9 +29,10 @@ Details in [`hearing_measurements.py`](hearing_measurements.py).
 - **`voice_probability` changes every 32 ms, not every frame.** The model
   judges 32 ms of sound at a time: one or two frames in a row carry the
   same answer.
-- **A loud sound doesn't say what it was.** A clap, the first word after a
-  silence and a TV changing scene all jump 30 dB or more above the
-  background.
+- **Loud isn't enough to tell a clap.** The first word after a silence and a
+  TV changing scene also jump 30 dB or more above the background. A clap is
+  abrupt too: it rises at once, 25 dB or more from one frame to the next.
+- **With the TV on, most claps don't count.** The background is louder, so they stand out less.
 - **Hearing never stops recording.** Over WebRTC, the SDK's
   `stop_recording()` does nothing (pollen-robotics/reachy_mini#1508), so
   `HearingSense` starts recording at its first reading and never stops. A gap
@@ -42,5 +43,5 @@ Details in [`hearing_measurements.py`](hearing_measurements.py).
 
 | Detector | Records | How |
 |---|---|---|
-| `SuddenNoiseDetector` | a sudden noise | A jump above the background; a loud sound right after another is expected |
+| `SuddenNoiseDetector` | a sudden noise | A loud and abrupt sound: 30 dB above the background, with a rise of 25 dB from one frame to the next; one right after another is expected |
 | `SpeechDetector` | whether someone speaks (`is_speaking`), and when the last speech started (`last_speech_started_at`) | Silero's recipe on `voice_probability`: speech starts at 0.5, and ends after 0.3 s under 0.35 |
