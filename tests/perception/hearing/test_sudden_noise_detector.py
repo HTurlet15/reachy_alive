@@ -121,6 +121,30 @@ def test_a_sentence_starting_in_a_quiet_room_is_not_sudden():
     assert noise_starts(levels) == []
 
 
+# Loud in 4 frames, 10 dB at a time: 40 dB above the room, but never abrupt.
+LOUD_VOICE_DBFS = [-50.0, -40.0, -30.0] + steady(-20.0, 0.3)
+
+
+def test_a_loud_sound_that_is_not_abrupt_is_not_sudden():
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + LOUD_VOICE_DBFS + steady(QUIET_ROOM_DBFS, 1.0)
+
+    assert noise_starts(levels) == []
+
+
+def test_a_sound_that_rises_at_once_then_gets_loud_enough_is_sudden():
+    # It rises 26 dB on the first frame, and passes 30 dB on the next one.
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + [-34.0, -28.0] + steady(QUIET_ROOM_DBFS, 1.0)
+
+    assert noise_starts(levels) == [2.02]
+
+
+def test_a_rise_too_long_before_the_sound_gets_loud_does_not_count():
+    # The same rise, but it takes three more frames to get loud enough.
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + [-34.0, -34.0, -34.0, -28.0]
+
+    assert noise_starts(levels) == []
+
+
 def test_a_sound_rising_over_seconds_is_not_sudden():
     # 40 dB over 5 s: the background trails 8 dB/s x 2 s = 16 dB behind.
     rising_over_5_s = list(np.linspace(-60.0, -20.0, 250))
@@ -232,6 +256,14 @@ def test_a_much_louder_bang_right_after_claps_is_sudden():
     claps_then_a_bang = {2.0: -20.0, 5.0: -20.0, 8.0: -5.0}
 
     assert noise_starts(quiet_room_with(10.0, claps_then_a_bang)) == [2.0, 8.0]
+
+
+def test_a_loud_voice_does_not_make_the_next_clap_expected():
+    # The voice at 2 s, a clap as loud at 5 s: only what is abrupt makes a habit.
+    levels = steady(QUIET_ROOM_DBFS, 2.0) + LOUD_VOICE_DBFS
+    levels += steady(QUIET_ROOM_DBFS, 5.0 - len(levels) * FRAME_S) + [-20.0]
+
+    assert noise_starts(levels) == [5.0]
 
 
 # Habituation, on its own: used to loud sounds for 10 s, unless 10 dB louder
@@ -384,7 +416,8 @@ def is_during_a_clap(at: float) -> bool:
 def test_claps_in_a_quiet_room(no_habituation):
     noises = recorded_noise_starts("hearing_claps_quiet_room.csv")
 
-    assert len([at for at in noises if is_during_a_clap(at)]) == 6  # of 8: not the very soft ones
+    # Of 8: the two very soft ones aren't loud enough, and a soft one rises over two frames.
+    assert len([at for at in noises if is_during_a_clap(at)]) == 5
     assert [at for at in noises if not is_during_a_clap(at)] == []
 
 
@@ -392,10 +425,10 @@ def test_claps_with_the_tv_on(no_habituation):
     noises = recorded_noise_starts("hearing_claps_tv_on.csv")
 
     assert len([at for at in noises if is_during_a_clap(at)]) == 1  # of 8: a hard one
-    # Not wanted: a quiet scene, then a loud one.
-    assert len([at for at in noises if not is_during_a_clap(at)]) == 1
+    # A quiet scene, then a loud one: 32 dB above the background, but not abrupt.
+    assert [at for at in noises if not is_during_a_clap(at)] == []
 
 
 def test_talking_after_a_silence(no_habituation):
-    # Not wanted: the first words after a silence.
-    assert len(recorded_noise_starts("hearing_talk.csv")) == 2
+    # The first words after a silence: up to 37 dB above the background, but not abrupt.
+    assert recorded_noise_starts("hearing_talk.csv") == []
