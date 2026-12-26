@@ -19,9 +19,9 @@ environment, the hardware's limits, and the rules for a change.
 **D — reflexes, in progress.** Face following first: the robot looks at a
 face and follows it while it holds its attention. Done: the face score
 (Pollen #1600), speech renewing the attention, and a maintainer review of
-the whole code (December 2026: four layers, `CONVENTIONS.md`). Next: robust
-tracking (coasting in `HeadAim`, crop, image/pose offset), then release
-v1.4.0. Sprint letters follow the order of the roadmap in
+the whole code (December 2026: four layers, `CONVENTIONS.md`). Released
+in v1.4.0: robust tracking (coasting in `HeadAim`, crop, image/pose offset).
+Next: robot tests on SDK 1.16, then the next reflexes. Sprint letters follow the order of the roadmap in
 ARCHITECTURE.md: A (v1), B (senses), C (interruptible body), D (reflexes),
 E (deliberation), F (arbitration).
 
