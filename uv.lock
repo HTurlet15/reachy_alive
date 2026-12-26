@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -226,15 +226,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a9/d2/f4d173e22df740bc37b1db102b386ba719b66e95b0f0d751f556b387e6d2/anyio-4.15.1.tar.gz", hash = "sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94", size = 276966, upload-time = "2026-09-05T10:42:39.44Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/12/b8/4bd346e22b28902df4d651910f5242c28d84e4a5c2435ca5c3f797ed7e2e/anyio-4.15.1-py3-none-any.whl", hash = "sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101", size = 132079, upload-time = "2026-09-05T10:42:37.923Z" },
-]
-
-[[package]]
-name = "asgiref"
-version = "3.12.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e6/26/3b59f2bdae5f640389becb1f673cded775287f5fc4f816309d9ca9a3f93d/asgiref-3.12.1.tar.gz", hash = "sha256:59dcb51c272ad209d59bed5708a64a333083e86017d7fcdd67498eeab7784340", size = 42378, upload-time = "2026-07-14T09:56:18.087Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/c0/1b/54f4ad77cd8a584fa70746c47df988e002cf1ee1eba43364d46f87803647/asgiref-3.12.1-py3-none-any.whl", hash = "sha256:fe386d1c2bff7259ea95929266d12a8cf9a8b5a1c2598402967d8792e7a7c094", size = 25478, upload-time = "2026-07-14T09:56:16.926Z" },
 ]
 
 [[package]]
@@ -708,7 +699,7 @@ wheels = [
 
 [[package]]
 name = "gstreamer-bundle"
-version = "1.28.3"
+version = "1.28.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-cli" },
@@ -721,178 +712,123 @@ dependencies = [
     { name = "gstreamer-python" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/0f/0dedd5e30e6a7f553cddf850ee39dadbd729a40e9509976f85437a9aaf26/gstreamer_bundle-1.28.3-py3-none-any.whl", hash = "sha256:1270a2f84b4bdb72ecc76c20802d7fafc58a8af0c8540a8e25dbcff91e190b71", size = 2572, upload-time = "2026-05-16T00:03:25.433Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/55/840ec50ca7460de945ca80969f667b7fcc51e90e7bbd01c01675903f824d/gstreamer_bundle-1.28.9-py3-none-any.whl", hash = "sha256:64a744beb0ae5663313e133aa6cab6d086616415283f99a81978f4e53770ee47", size = 2572, upload-time = "2026-11-09T03:05:46.986Z" },
 ]
 
 [[package]]
 name = "gstreamer-cli"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-libs" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a4/af/ce3cdd2764e37b2eb97cbf89e3b4319a5efd7a3da695e03f29bd2eb60cb8/gstreamer_cli-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:8bf3015db0739295f70e4fd89638b6a85dfecc11de4ca28c0e9cfcd826b020cd", size = 5650998, upload-time = "2026-09-11T00:50:34.727Z" },
-    { url = "https://files.pythonhosted.org/packages/c3/76/7e431c213259ea807a6b41f2d149c1964360188d3dfacebbb1351d9304d5/gstreamer_cli-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:74c8b57023a5d3ae1d43cb411ccd3d8c117049333cfb7bb658d24cd12bddd187", size = 6332977, upload-time = "2026-09-11T00:50:38.265Z" },
-    { url = "https://files.pythonhosted.org/packages/94/80/445da9de54666bf17ca82adc23c72d351adf57152ad4c0f5dca3fdc06ee3/gstreamer_cli-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:f1c1badef0e381dee4aae6bb9a11e106e9cf14e39f33d8c668d832e0e7391239", size = 5753736, upload-time = "2026-09-11T00:50:40.504Z" },
-    { url = "https://files.pythonhosted.org/packages/a3/00/64c5a0088ee5e00459ee6011d1e173d24815731c30035477a0c7b00f8c9d/gstreamer_cli-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:2aaf6040cc69d439a8a794394523a15fd85809847a8e13d7c0e9d5e059cfdabf", size = 6582111, upload-time = "2026-09-11T00:50:42.599Z" },
-    { url = "https://files.pythonhosted.org/packages/93/f1/2b69e1ab84552a140f3f5ffd6b4801b74b0343e6135667e4339195d27122/gstreamer_cli-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:1b2138761d355cd4c61e854a96a15fc010a732802302c2688459e607bd8c881a", size = 15777566, upload-time = "2026-09-08T05:18:48.458Z" },
-    { url = "https://files.pythonhosted.org/packages/49/64/32eaf68000351ac7f1e18de80a5f45bdff3498cb66f650a1ad316de18ced/gstreamer_cli-1.28.7-cp39-abi3-win32.whl", hash = "sha256:4c46f06dd40331189dad0f886d5e35b2ec9e6b035e5e3cf4ae5bc0a75b7b9c23", size = 5651001, upload-time = "2026-09-11T00:49:16.388Z" },
-    { url = "https://files.pythonhosted.org/packages/e0/97/9fd786a9554342633daa16621785d2d3e9000189e37a8477e2851c95f9aa/gstreamer_cli-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:d89e0036f9cdcc1f2bbb8b6fd6ac2fb3fdc1cb00fbe35e89cdebc83d6aaa183d", size = 6332974, upload-time = "2026-09-11T00:49:18.753Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/d3/ac6608e4c669eee06300d64b8ddb1002ac1ffd7b41114349fb9add46e997/gstreamer_cli-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:678730db23a0b2bcc4854880f26b39901e6d21c4e85536487c2bebdf8c0407e5", size = 15777632, upload-time = "2026-12-12T10:12:10.253Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/bb/7f4cf83d62fec1745d37d8ea7d13f2d944b1aa8fbbf2e2a5b6bfaf6c9d4a/gstreamer_cli-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:fa58505013117aafbe4eb440bf7892cefaf726346e162bce33536fda4a2d78f3", size = 6335947, upload-time = "2026-12-18T21:54:23.816Z" },
 ]
 
 [[package]]
 name = "gstreamer-ext-runtime"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/04/2b/6e236f6f1c21809172d53febd3da501ac036905389eda309c183b182a2db/gstreamer_ext_runtime-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:89e1b7e639c1528c209b0fb789b92d29fa93806bcc8993d8b29626a9fd4052b7", size = 871749, upload-time = "2026-09-11T00:50:44.041Z" },
-    { url = "https://files.pythonhosted.org/packages/97/d0/d43d7dfd82b3d897376308729354cfdc2c60710e2a3ecc763f2480c46cef/gstreamer_ext_runtime-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:72972a6a89cc7e6d8993c8e0206b6cc4a8b542aae10de9718c63ddaed47292cd", size = 1004086, upload-time = "2026-09-11T00:50:45.896Z" },
-    { url = "https://files.pythonhosted.org/packages/cb/21/75abc374b1116491a93a131cfca8c64bc4400106c89d333d6b5473d0d9e5/gstreamer_ext_runtime-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:29d8f55d2c97b06ec7f2cbe8665c8f50c02b9472d9b54f15b34f7484ae95fff4", size = 894967, upload-time = "2026-09-11T00:50:47.756Z" },
-    { url = "https://files.pythonhosted.org/packages/b6/6e/7e4bdc42aa9363e32a226350e487a6d298e8df2b45e3b8356affbc32a67e/gstreamer_ext_runtime-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:d646a66fcc2d39415916760e72b3e23665c0e0612e503e8db3e1a1fe511b92ab", size = 1032490, upload-time = "2026-09-11T00:50:49.366Z" },
-    { url = "https://files.pythonhosted.org/packages/8a/c8/ffffa044b674e63f33a1737f55df6367d8dc11c838767bc3804f32597f21/gstreamer_ext_runtime-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:bd4227766ba0c8ba47d83adb969d6bd6f5da65b0a8827ba10cc4e79d54cb35b8", size = 2375, upload-time = "2026-09-08T05:19:04.347Z" },
-    { url = "https://files.pythonhosted.org/packages/50/20/9ab8bcca29914dbf6d23da56245598f3140149e536abf501be879daca7c0/gstreamer_ext_runtime-1.28.7-cp39-abi3-win32.whl", hash = "sha256:419b1de5cb173c773efe3e14a145c9077bd4cd7b8676e634f2e266d0b152844a", size = 871750, upload-time = "2026-09-11T00:49:20.792Z" },
-    { url = "https://files.pythonhosted.org/packages/79/6a/2cf0a9b4c51c5d94433919af55a7112b087f826ce7b8c84e8e79143644e8/gstreamer_ext_runtime-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:838f7543ca718d05536cfe785d685a372b318505119f2190be59307a2a8a78f2", size = 1004083, upload-time = "2026-09-11T00:49:23.313Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/8b/7a674927d1e961ba80d1359d0932d93f0bf4f818ef19c33f73b8fe9596ca/gstreamer_ext_runtime-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:fba1e4a34583d4b5a00f4c9bdabd026dbfad6b1ebaf6aaa2d55a40b7865a607e", size = 2387, upload-time = "2026-12-12T10:12:32.064Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/95/836fe98e89e7097c116e6865ac70bfcce09cf274e1dff542375d4c1e3cbc/gstreamer_ext_runtime-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:6cc9c3502580d7029f1e9ebaffab189e18beda9a8017abaf1d21837921cd6a4a", size = 1004120, upload-time = "2026-12-18T21:54:25.689Z" },
 ]
 
 [[package]]
 name = "gstreamer-gtk"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/10/fc4ccc2bff6b508754c63b666ff9e446cf60b4f81d858042f3a68ed5d8f0/gstreamer_gtk-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:067f2a5f6b4c84d78af2ab42d03cc5257448930d03302551f07fbe82857a9814", size = 4852362, upload-time = "2026-09-11T00:50:51.348Z" },
-    { url = "https://files.pythonhosted.org/packages/3a/31/bdea86419aef94aff962e2b6ed23e6d158853074def895a6a1b5de3039d5/gstreamer_gtk-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:4539f7d4a0dead6895b059c6aad8aeb0bb9f2a99cb472ef47a88eed14a3d7419", size = 5876912, upload-time = "2026-09-11T00:50:53.684Z" },
-    { url = "https://files.pythonhosted.org/packages/30/c0/0907fd9edd2022eecda0899227d8a3ee1ffef8d47372e32f801e9f305106/gstreamer_gtk-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:889446afcd06205ce0eca12e05cb71a15a03ea60a17119084120af22614e0837", size = 4968514, upload-time = "2026-09-11T00:50:55.725Z" },
-    { url = "https://files.pythonhosted.org/packages/90/94/e4250eb13b7795f626c7da840278ebf6c48c955ca3b5fc132da0d42cf083/gstreamer_gtk-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:71f5a102aed88b1a6edb56013d993379cf9e171570a911765ceef80630324f4f", size = 6130988, upload-time = "2026-09-11T00:50:58.083Z" },
-    { url = "https://files.pythonhosted.org/packages/30/76/4c72ea8f7a250bd44fc472c9e6505fe160427afe18e1eab27793ab2aff07/gstreamer_gtk-1.28.7-cp39-abi3-macosx_10_15_universal2.whl", hash = "sha256:1bc61338ad286e6484e4f956bdef5e493ac33c074cb87a6b5dd758afc1c10c9b", size = 20498055, upload-time = "2026-09-08T05:19:10.668Z" },
-    { url = "https://files.pythonhosted.org/packages/6f/6f/8b95ca07cc9388c48ec476cc1aeb574b04e13fc24ac4ad5087a6630f52bf/gstreamer_gtk-1.28.7-cp39-abi3-win32.whl", hash = "sha256:68dc198502f044795ac5d44159c7c406e06d65c8833f1c40bd6cd863d28f89f6", size = 4852361, upload-time = "2026-09-11T00:49:29.04Z" },
-    { url = "https://files.pythonhosted.org/packages/57/26/bd2074ac0362c6a93759cab2d89f0ddba6e46456985463369c5ed06c31e8/gstreamer_gtk-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:a4bd0038a9cb9e0b95a9d08f1ed9765d8d83dd54d9e862ec74021985c0bb16b9", size = 5876908, upload-time = "2026-09-11T00:49:34.12Z" },
+    { url = "https://files.pythonhosted.org/packages/02/39/60aa04c4397b38b9bb7591740fc98ac23d411d1c65ba127682c12c9fc23f/gstreamer_gtk-1.28.10-cp39-abi3-macosx_10_15_universal2.whl", hash = "sha256:263ce29d17774ad312634bb3a9882ec4f131a1a0ad0adb1490a57b5668542e77", size = 20500072, upload-time = "2026-12-12T10:12:39.161Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/43/215413e63b6bd49c6fc707d7a7ed07a92120ac23736d1bd71d240e86d6e7/gstreamer_gtk-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:f97ae0223efd047be7005ba4f93e70516f3255b64324673081660360240bb9f0", size = 5877225, upload-time = "2026-12-18T21:54:27.859Z" },
 ]
 
 [[package]]
 name = "gstreamer-libs"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-ext-runtime" },
     { name = "setuptools" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/41/d3/56fb76040a8fc51663a58940a49089bad860370232f2138a2db64c2e745d/gstreamer_libs-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:cddf97cb353033de0db6e2a2541394105ca7eae0096b181288f3729ab526f6b2", size = 29146603, upload-time = "2026-09-11T00:51:02.33Z" },
-    { url = "https://files.pythonhosted.org/packages/23/b7/b36d4ce25487167732dad8a8f705464e053235fa7d154a78845feab5cb9d/gstreamer_libs-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:2fa94f000a34f34f9c0866c6f05da712470bd5d05592be784e161f50e71d5157", size = 33068737, upload-time = "2026-09-11T00:51:07.74Z" },
-    { url = "https://files.pythonhosted.org/packages/2a/f9/b354fa641cf53e29d156723a9f0df7ef9b51df6db7b7e62087443810b3da/gstreamer_libs-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:90f1d1b85235edc9577ab22e7fa4be29b83b068fed3a1031f60e42eca6490c80", size = 29956572, upload-time = "2026-09-11T00:51:12.404Z" },
-    { url = "https://files.pythonhosted.org/packages/cf/bd/74e3c36fae620076762c160fd81540ca2f7421add4ce8ccc0fa121d023ab/gstreamer_libs-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:b28ff4a45b5b389be6824de8b0c32edd669d07efa8f44b0b1dd09df5fcd269f4", size = 34153604, upload-time = "2026-09-11T00:51:18.162Z" },
-    { url = "https://files.pythonhosted.org/packages/22/a3/969350d1f0708cb6a507d50531127c46930183f1422ad56adc96149e2416/gstreamer_libs-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:5a181336d80f4be235a2a7a62deed2ef6a47846bad3bd76135bd6600774377af", size = 96346436, upload-time = "2026-09-08T05:19:35.842Z" },
-    { url = "https://files.pythonhosted.org/packages/75/bb/0b3fef200067ea0f44526df4986d8bd33592675423d71d71854e9d2dad7e/gstreamer_libs-1.28.7-cp39-abi3-win32.whl", hash = "sha256:726728519ce9fe809b5fdc3800970b311292c300675ba134b7b78b7f7e4a97e4", size = 29146598, upload-time = "2026-09-11T00:49:41.683Z" },
-    { url = "https://files.pythonhosted.org/packages/db/10/1f71e13414c505253c86990a129c74af5adffb556a63d99483b4333bc5f7/gstreamer_libs-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:ea81c0f3aba25ca53053202b274c9a05e71037761def9e2dbb172982e8e961bf", size = 33068736, upload-time = "2026-09-11T00:49:47.328Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/12/8a94b8a87428705e6767b524f37e52125f3d4a02f2ff7adfb0b3887bbc01/gstreamer_libs-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:5fb9913e8db95090d95782785f64e8f24abe5295f65dd92448b8cfa1f862a495", size = 96305078, upload-time = "2026-12-12T10:13:03.603Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/11/b98aa68cfb22cb326450560c18a2c1f6883f52daac71b32f26631ae57576/gstreamer_libs-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:b2de088f190f7515e5eb5e28a2575b506584dd6847b5f682673de9d1f8d318b1", size = 33068389, upload-time = "2026-12-18T21:54:32.227Z" },
 ]
 
 [[package]]
 name = "gstreamer-plugins"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-plugins-libs" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/30/ed/31c9e7ad6468a2b32ca774f384f5e0b112fcaffcf4ceb67559e9333d07bf/gstreamer_plugins-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:8689b5d0f263a5610b01f708e24dbaabf8d0066a4acd2506015a269d67374298", size = 40004020, upload-time = "2026-09-11T00:51:24.07Z" },
-    { url = "https://files.pythonhosted.org/packages/8c/14/4a270ac2a3625d8c0ec809178dad6f1d4667c7fe372eb36aabd67b98b954/gstreamer_plugins-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:23c3a33fea652f8746490f2037b83cba2f33df2878dd315816b05c362b6a16e7", size = 46659072, upload-time = "2026-09-11T00:51:30.735Z" },
-    { url = "https://files.pythonhosted.org/packages/e0/80/05b0c9466eaf0fc80baa413f3fc6872182e36f2a90beceaf223f11aa000c/gstreamer_plugins-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:f0e26894ce66c05f5fce072a4906225c64ca794bfe74c397c3f40a17b7bea18f", size = 41048133, upload-time = "2026-09-11T00:51:37.414Z" },
-    { url = "https://files.pythonhosted.org/packages/96/73/701f5a524f6b1ef1a952bfea45fab057989807e06ec6d55c79e0bae9c3f4/gstreamer_plugins-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:5496505eeb78b2f99260eeafb767ae199c2a0af701074afe9bd50c035237fd48", size = 48071119, upload-time = "2026-09-11T00:51:44.634Z" },
-    { url = "https://files.pythonhosted.org/packages/0e/14/0296d360ab2e23dc2bec75f7582a5bf7afc14eac8ba322aa3ec44d450921/gstreamer_plugins-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:8d39f567ce15447a884bdbd4c8f2be5f78f2abe125fba1928e80bbb5b22a9e2c", size = 101434618, upload-time = "2026-09-08T05:20:11.37Z" },
-    { url = "https://files.pythonhosted.org/packages/8e/52/483e379c94336c66bd790a01b4d42b2cf288ac637235764e136c2bc310d2/gstreamer_plugins-1.28.7-cp39-abi3-win32.whl", hash = "sha256:d240a676d9befdfda9552ce0d44a717d22a1ccaaa128474548450ffcbab097dc", size = 40004021, upload-time = "2026-09-11T00:49:53.547Z" },
-    { url = "https://files.pythonhosted.org/packages/62/4d/8f60c96a1c2afeaf00b3a90b60cd2f3bec1f2fc5c381c58337068ef48f39/gstreamer_plugins-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:960f8cc19f4c4dfb460e782b1c8a426e95d06a300195b6f356319731a3a2b70b", size = 46659073, upload-time = "2026-09-11T00:50:00.445Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/27/6415dbc6d78d5aea18d557d4f90193291e7db0fc82121c816a3b163d1222/gstreamer_plugins-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:39b4ed217cc6db5a486aafaf3e294b5dab96d30904c0e81cbb750203eefebc99", size = 108663019, upload-time = "2026-12-12T10:13:49.455Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/0f/8d5ad853a26f45fd585692df01a64c5e88176a6cf5980753010cf04cbb03/gstreamer_plugins-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:d34bd48bbe5f944ce91cb7b228bfa500a1bb758240c45ff674a9fe0af2a4a537", size = 49909508, upload-time = "2026-12-18T21:54:39.194Z" },
 ]
 
 [[package]]
 name = "gstreamer-plugins-gpl"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-plugins-libs" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3c/a2/122616ce80ceebec9248917dc794a5acb7202e3f7c8bbfcd6f09dbfca83e/gstreamer_plugins_gpl-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:55e14abae5c62f0e04f8faa6a93cfc24b63e00087eed30e71d22f587509fc57b", size = 319707, upload-time = "2026-09-11T00:51:55.338Z" },
-    { url = "https://files.pythonhosted.org/packages/19/21/abbe586dd36b16744873b0f66aaaf29f08535dc984a387dce249c2af0ad1/gstreamer_plugins_gpl-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:142ad5d65892b223e1340452a2c42673d827899744031f1408494596a0e3d30f", size = 357166, upload-time = "2026-09-11T00:51:57.586Z" },
-    { url = "https://files.pythonhosted.org/packages/64/5e/822f0a550e4e526893a40b9d14c360b4e8c6387fa7e5f7018a07cc6bac72/gstreamer_plugins_gpl-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:0994d06ed9a384c99412e96192df9ded4d036932f8afc5c94558b45a2237c93b", size = 326826, upload-time = "2026-09-11T00:51:59.32Z" },
-    { url = "https://files.pythonhosted.org/packages/4b/03/833e92f3dd771eec32842ba661b5094eab82097d1e0ec1ee143ec098b50d/gstreamer_plugins_gpl-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:7b15b7d61ffb80106206166d72589470ac5d78c8c583fa52f80f5559f2ee4b0e", size = 364831, upload-time = "2026-09-11T00:52:00.949Z" },
-    { url = "https://files.pythonhosted.org/packages/fd/8f/eee90a9d202bf5ad33025d982fc5384c209a968c7b4c406bf6938ed5c0f6/gstreamer_plugins_gpl-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:7f3254415f0b100f2611cfe1f7e5fcfb7448a02563d0880efb0f399dc84704e6", size = 1050672, upload-time = "2026-09-08T05:20:18.533Z" },
-    { url = "https://files.pythonhosted.org/packages/67/1e/8681ed5c76926dbafd44d69962950cfd85d14c95cc512859e4a410ee71b1/gstreamer_plugins_gpl-1.28.7-cp39-abi3-win32.whl", hash = "sha256:2361a788741b69878f999484751f19fdc15f45ae449d9408112c97cc189bd139", size = 319711, upload-time = "2026-09-11T00:50:07.195Z" },
-    { url = "https://files.pythonhosted.org/packages/d5/3b/a0044016ed82c9e5a4b3486cdd935e13e8cc72abca277613bc767076a51e/gstreamer_plugins_gpl-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:b3142c6d3b5443ccbd775903ab9bce512db29053db52dc3fa0f804be5789ef49", size = 357163, upload-time = "2026-09-11T00:50:09.128Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/46/f5cf5dbdc3b8a4bc2a1ca76e4037d3cb49fc31777d719ee3ff98b099332c/gstreamer_plugins_gpl-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:5d3043d3c454e8c2354044a1d9037bad259bf88f20e557c20b786a4d9aaa6364", size = 1050817, upload-time = "2026-12-12T10:13:56.774Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/c9/2b247277fc5baf2de94b830df0a8aba7697d566f2808107eb720fd9c1176/gstreamer_plugins_gpl-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:65b97866fb4fde9da2135e3f6646e42f44ccf09ce2a95c9c82b090b6bb1f2c39", size = 357187, upload-time = "2026-12-18T21:54:43.807Z" },
 ]
 
 [[package]]
 name = "gstreamer-plugins-gpl-restricted"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-plugins-libs" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/17/ff/a4d1f31a8c877413eedbe184e4130d64b41081f84da8ee3c5b411d7bed32/gstreamer_plugins_gpl_restricted-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:da705b654fdcefbed3f7ab9460f0978f0f6bc4711f866386700dd47c1ec24912", size = 2150276, upload-time = "2026-09-11T00:52:02.946Z" },
-    { url = "https://files.pythonhosted.org/packages/c4/09/d513237c571e56794beb902c8ef04c583b6ad9e7ca4ce36dbc52152346be/gstreamer_plugins_gpl_restricted-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:0f27846b7f8d95547a3c1011251bdda22ff9ff4f53779d7a1d6743569dfbae91", size = 3403268, upload-time = "2026-09-11T00:52:05.036Z" },
-    { url = "https://files.pythonhosted.org/packages/a0/ad/a5a9b26eaffd86b8f42a099cd9904336d154c14f73364e4a6bdd9218b564/gstreamer_plugins_gpl_restricted-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:4d168896186e1ddaafa474f388defc7c12724223934eb298adffe4fac0cfe863", size = 2203827, upload-time = "2026-09-11T00:52:06.933Z" },
-    { url = "https://files.pythonhosted.org/packages/9e/c8/69de37ac3e1bb3680cefe007c0ba40e19a9e33d18b3bb30530ea0052c41a/gstreamer_plugins_gpl_restricted-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:3bf0f4858389a83cae7a582edc31d84a791c4c69fda9165523e4e6ce5f3d54c6", size = 3498344, upload-time = "2026-09-11T00:52:09.04Z" },
-    { url = "https://files.pythonhosted.org/packages/2f/4b/ac434298e49508c90c9ac8729c3a2e578ddc8b973e82c692b434577ef836/gstreamer_plugins_gpl_restricted-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:7dcfb68ec48fc45764a398bc43124ba174a8f22dd53fc3c27c6b3f70224da2fe", size = 13453657, upload-time = "2026-09-08T05:20:22.654Z" },
-    { url = "https://files.pythonhosted.org/packages/03/4a/17549d797026c0f7b66e25842316bbe3af22f80f5357b16e9f8eb1efa53b/gstreamer_plugins_gpl_restricted-1.28.7-cp39-abi3-win32.whl", hash = "sha256:3d7a676549f092281138f0aa3735d3069d2b267aef8bdbfd6410e41da4fa4ba3", size = 2150276, upload-time = "2026-09-11T00:50:11.659Z" },
-    { url = "https://files.pythonhosted.org/packages/0d/87/0a83fcceaaf5d117ba99eae719aa3af20a97ac93d727a070d84e7aa44b43/gstreamer_plugins_gpl_restricted-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:821875d01cb54b2b720a6e8965a7b7b2e05dfacc9f708e5f66ae34fff6e16713", size = 3403262, upload-time = "2026-09-11T00:50:13.74Z" },
+    { url = "https://files.pythonhosted.org/packages/33/cf/3c4b027e3dc083edf9f8c4a12844cf4e28a5449db5b0b601e4720642b681/gstreamer_plugins_gpl_restricted-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:f105550ae5c46a937aa3618a94edf4b4ba16ce6daf587d593957280ba132cd9b", size = 13454252, upload-time = "2026-12-12T10:14:01.443Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/7d/85e4d3046267439a8cacccdb06fa2fa534456f1fc4b1fb1f4efd0249d15d/gstreamer_plugins_gpl_restricted-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:34743ebb3fe2758ea9966a8addbb991397865e5804c6b48d3d1a1f3cb36a8ef1", size = 3403296, upload-time = "2026-12-18T21:54:46.117Z" },
 ]
 
 [[package]]
 name = "gstreamer-plugins-libs"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-libs" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/36/d9/e6bb7aaa36b5d3c986e95245f729196c4ae598ad0ee933a4b02bc56f6af2/gstreamer_plugins_libs-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:66bd339043ca4d144a3a0e4bb77e73705daa3ee200e6bb5bab1e4a3ccdfe563c", size = 16395928, upload-time = "2026-09-11T00:52:12.132Z" },
-    { url = "https://files.pythonhosted.org/packages/8b/45/7a6f04113d1e18626e7fd86e150c91075fb62930b4db9fcdf0effce18190/gstreamer_plugins_libs-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:8beb00ff41d33df9b6f65cfe5b4a873877ab9a2863105b871901003ab30b8d33", size = 21170690, upload-time = "2026-09-11T00:52:16.166Z" },
-    { url = "https://files.pythonhosted.org/packages/9d/a9/5030b92253682c4724eff82bf2ed5c8b494ccb54cc121d37af3e0db8ed93/gstreamer_plugins_libs-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:3f76d8e00c66509cedd430f87714b605880e7674878e2e32f9838b2d0d203f9e", size = 16689825, upload-time = "2026-09-11T00:52:20.225Z" },
-    { url = "https://files.pythonhosted.org/packages/ea/11/6432ab798d09f28db44e198ed09c6f0858c441a728ce22cb37cf90eb0899/gstreamer_plugins_libs-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:6df4d0ef88e58bc1d0a8e4e3c115d35ef1ecb48cb7b50f00a153b92a76dface4", size = 21653213, upload-time = "2026-09-11T00:52:26.159Z" },
-    { url = "https://files.pythonhosted.org/packages/7d/8c/ea1a272ece86216ad2ff4f7a024cd0bfd74e37889f8e6bb983d3de37b512/gstreamer_plugins_libs-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:3691f3c649b426e82fbad423619c9012e19446db7e09a3b298c4c4ab33434bda", size = 83541399, upload-time = "2026-09-08T05:20:44.293Z" },
-    { url = "https://files.pythonhosted.org/packages/52/7d/ecf0b70f14df53e5e002da52db71a3511c01731166fb0f6fe3f54c70e5dd/gstreamer_plugins_libs-1.28.7-cp39-abi3-win32.whl", hash = "sha256:6dbf1f8b040956fb86ccbf1ad4b29ec0126559ffc395c529e5aae0216a0144e4", size = 16395927, upload-time = "2026-09-11T00:50:16.499Z" },
-    { url = "https://files.pythonhosted.org/packages/ea/0e/ae869eaefbcc164494be251260ba953e624b873ada017eb3c66877b1939d/gstreamer_plugins_libs-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:5bfd41b8f3ec6ad1dac30132ad0ae4738a8a79de926606c7cc2c736bb1d22d06", size = 21170686, upload-time = "2026-09-11T00:50:20.786Z" },
+    { url = "https://files.pythonhosted.org/packages/34/40/18729381c1a2aa7435d242d8fcbbf416c21d34c1f908edf34e986ad9740e/gstreamer_plugins_libs-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:d88b983d6a1d20a320252a70629ee92583d1d0dca17741c7ae1bb83a50b0d5e0", size = 83546699, upload-time = "2026-12-12T10:14:20.162Z" },
+    { url = "https://files.pythonhosted.org/packages/65/02/d32af9229c39ce48a0cf0ad43bae3c68e50cb6a09775d0a43909db7a3f1f/gstreamer_plugins_libs-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:31bc6d9dfac88dcedb01c2de147eb26f5fd1397076b5957e1b72135e09af4791", size = 21173163, upload-time = "2026-12-18T21:54:49.548Z" },
 ]
 
 [[package]]
 name = "gstreamer-plugins-restricted"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gstreamer-plugins-libs" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/b2/7af75d48f06e15925f75558e33a5a73a2cc2aef54e0684bc071628539172/gstreamer_plugins_restricted-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:8f084b57f60e5b1f58084f073f4386260ddd5cf04db5a9cd6d55a3f2ef58d76e", size = 1422556, upload-time = "2026-09-11T00:52:28.586Z" },
-    { url = "https://files.pythonhosted.org/packages/2d/cc/370e8acf63b8e1204d9e66c8e847d418c9aa9d5a842d979cea58de48d39f/gstreamer_plugins_restricted-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:dc0408ef8c1ad519ad2f453a5cbf41c9f2089a3a51b9f042cf7ff7159699b96c", size = 1514577, upload-time = "2026-09-11T00:52:30.127Z" },
-    { url = "https://files.pythonhosted.org/packages/0e/4f/6a212a6dd1c9e62fb269cd0a8b67351f5c82c23535ef6d7bd077fd626f53/gstreamer_plugins_restricted-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:d73c1ef95da4668ab92fd87a401a0a721e1f3f17628bf4c7d8f15812132b235a", size = 1457574, upload-time = "2026-09-11T00:52:31.692Z" },
-    { url = "https://files.pythonhosted.org/packages/c5/8a/e8b588b4bc3cd3b0bfb5e60df54fdedff6f7b44549ded7d9e1e954a7c12a/gstreamer_plugins_restricted-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:0e3132513509f264446c8eb5f4eb0f4415ed500deedaa982cbb9bb5f3317e213", size = 1562222, upload-time = "2026-09-11T00:52:33.513Z" },
-    { url = "https://files.pythonhosted.org/packages/b7/d8/b750310c32a238608a3451afb1de16f57cb302c2686e2707c9a974dc5a78/gstreamer_plugins_restricted-1.28.7-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:72489fd5f15532811b1dcc8363b9c8bfa7dfb8a3a64271718805ff29d525f9cc", size = 6106223, upload-time = "2026-09-08T05:20:50.548Z" },
-    { url = "https://files.pythonhosted.org/packages/4e/fc/216f10d55a10ef290c291b0dcfcdad395ebb3fde76b1e6985dd5a726281c/gstreamer_plugins_restricted-1.28.7-cp39-abi3-win32.whl", hash = "sha256:ed517b3eadfd3736dfd8fb897942d01540a9caa79dda31e0c3d76b25215a25c6", size = 1422553, upload-time = "2026-09-11T00:50:23.81Z" },
-    { url = "https://files.pythonhosted.org/packages/9d/0d/a5eecf37046ffe3bd6dae2decc6e7c4029f1f783e4bfb925f0dc067c8ff7/gstreamer_plugins_restricted-1.28.7-cp39-abi3-win_amd64.whl", hash = "sha256:7e25451b61b93f0e0b2a0f14d6b8a9151e990dd011468aa9f3616595340c9355", size = 1514571, upload-time = "2026-09-11T00:50:25.986Z" },
+    { url = "https://files.pythonhosted.org/packages/35/4b/ba07053fcfe1e11858efaa6d54e0acfc0806dec1d0e884c2fa58580d1608/gstreamer_plugins_restricted-1.28.10-cp39-abi3-macosx_10_13_universal2.whl", hash = "sha256:b309cb960927b1699c8f9752ca1a8e4f8654475c74aa160ed234482ba6b8438e", size = 6109030, upload-time = "2026-12-12T10:14:25.401Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/c5/775f03b322b5941a718aa904953ce957118b0b5250fa2a70aa07c4dfc96b/gstreamer_plugins_restricted-1.28.10-cp39-abi3-win_amd64.whl", hash = "sha256:8f8d68eb2f326a8a9bef429f38055750b0be4353032d3a35fda2bb37ae94c967", size = 1515589, upload-time = "2026-12-18T21:54:52.26Z" },
 ]
 
 [[package]]
 name = "gstreamer-python"
-version = "1.28.7"
+version = "1.28.10"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bb/52/2279b755c7a12b0f0857b9e2ee05c7eb3a9a138e1abd45b7c35b162e987f/gstreamer_python-1.28.7-cp311-cp311-macosx_10_13_universal2.whl", hash = "sha256:1aa991fe06a428277ad6b0e33e0ecd8083d4cf78a4d9c537f10ad8f7ed87c18f", size = 1187682, upload-time = "2026-09-08T05:48:00.549Z" },
-    { url = "https://files.pythonhosted.org/packages/39/bb/4746c24758eeeae4f2a861de25e9e088744bece37edecbc78eb2a608072e/gstreamer_python-1.28.7-cp311-cp311-win32.whl", hash = "sha256:c8f604d79e0ef10eddf3b0ac891022ac7de1fa2f90e85377e242687b4bd682f9", size = 931184, upload-time = "2026-09-11T00:52:38.054Z" },
-    { url = "https://files.pythonhosted.org/packages/75/ea/9f03de327c5da9669229bd503bc7f534aa7e403281625dbd911c3e49efd9/gstreamer_python-1.28.7-cp311-cp311-win_amd64.whl", hash = "sha256:28ad444c3cb9c69e2def950a6e385ad1405e6f755740ed8eeb18e68a3dc380be", size = 971266, upload-time = "2026-09-11T00:52:39.988Z" },
-    { url = "https://files.pythonhosted.org/packages/50/90/51c8549565480d81d78a4e84c67870fdb1fa1813c4e53bc833b7136f4a47/gstreamer_python-1.28.7-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:27b64026d8672a2db58ce0027167c6c058b3abdf9cc5a0b288a7d1e2a84b047d", size = 1196708, upload-time = "2026-09-08T05:48:02.439Z" },
-    { url = "https://files.pythonhosted.org/packages/f1/5b/8b0ac01601599d7a7a82246920b0d5515b6c501e1c822b46c4e94453cc71/gstreamer_python-1.28.7-cp312-cp312-win32.whl", hash = "sha256:e456682cbdeb8b6845daee16a6ddd479ec3508da415ebb12bfb21e136f7d03e7", size = 933311, upload-time = "2026-09-11T00:52:41.826Z" },
-    { url = "https://files.pythonhosted.org/packages/b8/9d/4ea948bf47e4d751d02a64e48b2a534a10db5d4388765bdb90442c887909/gstreamer_python-1.28.7-cp312-cp312-win_amd64.whl", hash = "sha256:1dec42f6ec7e08f6ed3c167a61dfa43d303c36ba6c1d83ebeb514af9443fde8f", size = 973976, upload-time = "2026-09-11T00:52:43.553Z" },
-    { url = "https://files.pythonhosted.org/packages/e4/3c/427b35c796d5b7315adcc49ba97840525f8b06a2b2e88eeb0168f8b8732c/gstreamer_python-1.28.7-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:dabab46ae4e6484b05a4f795dc11f40411118a051db58c7d18f5cb6ea49b27e6", size = 1205535, upload-time = "2026-09-08T05:48:04.123Z" },
-    { url = "https://files.pythonhosted.org/packages/de/30/ba98819de418b010ded2bb8a3223761c1e3cbee1ee27454d15626f3e5194/gstreamer_python-1.28.7-cp313-cp313-win32.whl", hash = "sha256:74a3904f42d40d83909dd97cd6315ac04fc9f685e2196b816b5c0527cfd20c4b", size = 934039, upload-time = "2026-09-11T00:52:48.667Z" },
-    { url = "https://files.pythonhosted.org/packages/86/84/4060593f2da69682b87c4fa0fefdaf8f3cab99c6d5cafbb42072f6f0fb77/gstreamer_python-1.28.7-cp313-cp313-win_amd64.whl", hash = "sha256:f2f226a4323b9005bdcf161ca8609e60effa87bbce0355245cda5e23d68b99d1", size = 975177, upload-time = "2026-09-11T00:52:50.304Z" },
-    { url = "https://files.pythonhosted.org/packages/20/55/d6e152502bf17709a76cb199e884a1fec484578d2d6572d4d3e4edcdb4c1/gstreamer_python-1.28.7-cp313-cp313t-win32.whl", hash = "sha256:1851f7b6b6ead4fe64d652885885c99b38d39ebd9afc6bf1e14e601b557d25c6", size = 948186, upload-time = "2026-09-11T00:52:45.312Z" },
-    { url = "https://files.pythonhosted.org/packages/9e/55/b23eb23121e341454922464bea7f48dcea748fbb8b245715bdf8a4ebe4f7/gstreamer_python-1.28.7-cp313-cp313t-win_amd64.whl", hash = "sha256:3a8eca38dcbd159d8e1073e5b79febc072e444dae95dd5280e15c0c429cb396b", size = 994631, upload-time = "2026-09-11T00:52:46.923Z" },
-    { url = "https://files.pythonhosted.org/packages/52/23/bbddbd41312616f91fa1b10ad5744a27819b39251a6bf4a0322805b75e88/gstreamer_python-1.28.7-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:b502f2feffdc71278de2defd5b547430aba2067076ebe10adae2222d3bc4d177", size = 1204419, upload-time = "2026-09-08T05:48:05.971Z" },
-    { url = "https://files.pythonhosted.org/packages/b2/84/0e9a3a67b2f36537f08c2b61600383d9ddb56c81ccf0de6afa4891d9d832/gstreamer_python-1.28.7-cp314-cp314-win32.whl", hash = "sha256:46d9af3bd2c257d56cb58021abc5fe31adeddfe740adfe79616b679bece4b13c", size = 959565, upload-time = "2026-09-11T00:52:56.314Z" },
-    { url = "https://files.pythonhosted.org/packages/0c/5f/d048347ab12b3e07e926df865eaee8e964e97e4ab63bdba9434cf3a1ecd0/gstreamer_python-1.28.7-cp314-cp314-win_amd64.whl", hash = "sha256:f114f774dd6d2a8d77bf17b5891f0e3f329e55e77ab3078f85ef9bafa6dcd122", size = 1000986, upload-time = "2026-09-11T00:52:58.758Z" },
-    { url = "https://files.pythonhosted.org/packages/64/40/33dded5ed358a471b44ae4ed5218d2c1d77128a167663c5a2973782a98f6/gstreamer_python-1.28.7-cp314-cp314t-win32.whl", hash = "sha256:4ce5a4d3b274469a1fd2796e6052d38642497722988a2e92e700dfc70ad9df8f", size = 974932, upload-time = "2026-09-11T00:52:52.332Z" },
-    { url = "https://files.pythonhosted.org/packages/f2/39/e3b74be0197dff24f3bb12468c599045c41a43685fe6cfc2b949d300c659/gstreamer_python-1.28.7-cp314-cp314t-win_amd64.whl", hash = "sha256:9d967dce3201e492c03bbddd21d52c14c91c5993e1382b66421486f773e146f7", size = 1023367, upload-time = "2026-09-11T00:52:54.306Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/51/41155c7e7f68b7f588e93cf3c318c09e5286159efdf46717a3b9b1d8b5b4/gstreamer_python-1.28.10-cp311-cp311-macosx_10_13_universal2.whl", hash = "sha256:69e15a43fa47f45255748e04c1dcd676f7bc4358448b3dff66f738be57b55a60", size = 1188383, upload-time = "2026-12-12T10:14:59.128Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/18/3e331d4d70a782a2725cafb3a84928c790661774885f619dfc3804f60836/gstreamer_python-1.28.10-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:eb4932318fd8900353f833a74003c1041ebcdeb5b2b77d861d02b2755f09608c", size = 1197410, upload-time = "2026-12-12T10:15:04.174Z" },
+    { url = "https://files.pythonhosted.org/packages/29/36/656e4d40a94112faa5d22edceece535855989c8ea4528887ac35e6799c8c/gstreamer_python-1.28.10-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:f529f3489cc3cf745b88c9bbbbedd079a48b64d0b53562c1a86550ec2d7cc990", size = 1206261, upload-time = "2026-12-12T10:15:07.774Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/b0/69e44554379b6c0355c06e2381df8ee7f6c23cc2384b6c2737213db567c2/gstreamer_python-1.28.10-cp313-cp313-win_amd64.whl", hash = "sha256:0bb7df0e4c8acc109abbb3a8ba239af0b142812ff123d7148bbb6043e2e9a80f", size = 975341, upload-time = "2026-12-18T21:54:55.925Z" },
+    { url = "https://files.pythonhosted.org/packages/96/13/d8d67f409611bac3794d700a385475b9abb1518a8b2a0c4e5245b20c8d67/gstreamer_python-1.28.10-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:c66d7c9a9ac7c7a3a442b2f73bdad9924dd2dc4b4ae2cccf0c330997c12d8295", size = 1206248, upload-time = "2026-12-12T10:15:11.13Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/fb/b04a9bc8937269fd02686336f1dc73a8f4c75304530226a4aae4a86f9da3/gstreamer_python-1.28.10-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:9d01adfc25a2f85ffe24a58e1d5bc963943f19448faf06fa7479bd60f48e7876", size = 1206380, upload-time = "2026-12-12T10:15:13.486Z" },
 ]
 
 [[package]]
@@ -1122,15 +1058,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/7b/03/264cefc51275ecb047194c4973bc40b3b278566a64bbe6e74f86bf1e0afc/libusb_package-1.0.30.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:2ee5ef8ac6f08402b4e8334f7404850316bdd26037c9a97f2a7456ee9a5d1550", size = 76676, upload-time = "2026-06-30T07:41:07.505Z" },
     { url = "https://files.pythonhosted.org/packages/e5/95/d166eeefe0d9dd5833d5724a97b023ec380c3a2d364040ec0485fd57703c/libusb_package-1.0.30.0-py3-none-win32.whl", hash = "sha256:79728146e1f01e525786900b2ccd8298a8eca53cd94b37fb0885e56aa6f9d60a", size = 78769, upload-time = "2026-06-30T07:41:08.432Z" },
     { url = "https://files.pythonhosted.org/packages/60/4a/ff49bd77f33af05ca26fee29d601beb1e19ca791bb86efece82a3833885c/libusb_package-1.0.30.0-py3-none-win_amd64.whl", hash = "sha256:90808da724c8939a333d931d0c7226372ca5fefd98e2f2f3ef79fd918aa37522", size = 90711, upload-time = "2026-06-30T07:41:09.318Z" },
-]
-
-[[package]]
-name = "log-throttling"
-version = "0.0.3"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/76/be/09fda383d82a7b91f12ff5002bc909e101769c802ff3b1d2cb9f533d1a2f/log-throttling-0.0.3.tar.gz", hash = "sha256:df714e1448cd9cb4c916cf668ab88323032e61ece733548708d996ecf63190b9", size = 3533, upload-time = "2022-03-08T16:29:23.674Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/6e/995ebad4ab08250b4afe1d91fe3086b863ed9bb74539d90485250a50f08a/log_throttling-0.0.3-py3-none-any.whl", hash = "sha256:a82508f489dd44a60b737a0339c784dd8ee2b9db16bdcf587a8ae1012a7f6ffc", size = 4081, upload-time = "2022-03-08T16:29:21.443Z" },
 ]
 
 [[package]]
@@ -2144,7 +2071,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "onnxruntime" },
     { name = "pydantic", specifier = ">=2" },
-    { name = "reachy-mini", specifier = ">=1.13.0,<2" },
+    { name = "reachy-mini", specifier = ">=1.16.0,<2" },
     { name = "soundfile" },
     { name = "websockets" },
 ]
@@ -2159,18 +2086,16 @@ dev = [
 
 [[package]]
 name = "reachy-mini"
-version = "1.14.0"
+version = "1.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
-    { name = "asgiref" },
     { name = "certifi" },
     { name = "fastapi" },
     { name = "gstreamer-bundle", marker = "sys_platform != 'linux'" },
     { name = "huggingface-hub" },
     { name = "jinja2" },
     { name = "libusb-package" },
-    { name = "log-throttling" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "onnxruntime" },
@@ -2192,14 +2117,14 @@ dependencies = [
     { name = "rich" },
     { name = "rustypot" },
     { name = "starlette" },
-    { name = "toml" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "websockets" },
+    { name = "winnie-nfc" },
     { name = "zeroconf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5b/6a/47fc7e63e17e12f8bd468d7d4544fb5c14e37fb6ad2dc01726f278aed1d6/reachy_mini-1.14.0.tar.gz", hash = "sha256:f0afe6e378009113651b82b99ac9a54d3cdd20666bb00ce38641aac27e51c2fc", size = 23971410, upload-time = "2026-11-05T13:08:23.943Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/53/9f/78284b29aa6a866fd13c6d740e257a948e2b40eeabd6357d8185ccd07374/reachy_mini-1.16.0.tar.gz", hash = "sha256:c1046b289ce00dc844a682ff927fae3eeebe999b65aabdd96a05541ebb60e3c9", size = 21424134, upload-time = "2026-12-08T15:03:06.735Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/c3/d730d3cc35db95e189238056ca8fa18e4f208b7b8ca5eb1147cbbc9ae113/reachy_mini-1.14.0-py3-none-any.whl", hash = "sha256:7fc5fb12d209d59ee053590ac43f13ee712c9906793b00f733bef67f554f77b9", size = 24065982, upload-time = "2026-11-05T13:08:20.039Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/c7/7e1088697b7658baa77cb64b4ab199e539aaeca1f6c1d055d4be008dd8f6/reachy_mini-1.16.0-py3-none-any.whl", hash = "sha256:1587129ec518bfbeab7837ba2e43995a621afe6e4be728bb1e0e1d4d6b363d39", size = 21527606, upload-time = "2026-12-08T15:03:04.01Z" },
 ]
 
 [package.optional-dependencies]
@@ -2209,54 +2134,54 @@ mujoco = [
 
 [[package]]
 name = "reachy-mini-motor-controller"
-version = "1.5.6"
+version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0a/d6/56ea0dc75f8d578cb7522df6e662a5efce32308276c16db1ac65b63228cc/reachy_mini_motor_controller-1.5.6.tar.gz", hash = "sha256:98cb6e9e48dbcb3e4c3649aef418ca8cafea9056a00501c35dea7e86a3a3ec65", size = 29494, upload-time = "2026-06-12T09:31:10.783Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/8a/0eb4266c788ae5fae180d03d3e99efce4ee28aacd41fb0436c551b0cd1ec/reachy_mini_motor_controller-1.6.0.tar.gz", hash = "sha256:0995f9111f9cf698f32e07ecd18b89313b35ee225b640c97debfca62129e5f93", size = 34980, upload-time = "2026-11-17T18:06:10.913Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/aa/8b/6bbaa215425fb55619c6ff679c4d4ec6a407ea9304036c5829264c2275f4/reachy_mini_motor_controller-1.5.6-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:6c88e37ab920e8a69a06986e97ef4ed34f850160277262f041968a857c231ada", size = 571868, upload-time = "2026-06-12T09:30:39.978Z" },
-    { url = "https://files.pythonhosted.org/packages/46/43/e0ec7fe9ba338acd971592b5296b837b3b5f1182334dcc4fff26f87a07c0/reachy_mini_motor_controller-1.5.6-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:3d89f1c20873c6d6799d6795b8e743ad39901c9411b6c05698b5c4076fea6a84", size = 562693, upload-time = "2026-06-12T09:30:33.995Z" },
-    { url = "https://files.pythonhosted.org/packages/5c/45/b680e03dd09fc13b398ea1386b4d4cde6bfbbb92518694734465a64bea92/reachy_mini_motor_controller-1.5.6-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:fff6561aa531c5137e338045b6827a91045558563afd4ad5da3ad5e7784e53ba", size = 633293, upload-time = "2026-06-12T09:30:13.774Z" },
-    { url = "https://files.pythonhosted.org/packages/64/de/d192dbc880f5cecd06d786a7d383918b2d18d33ef5f969ead0300c5e2589/reachy_mini_motor_controller-1.5.6-cp311-cp311-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:615602a8bc2709381d2cd231b9a9ead3597787f90fd0255e8a6e7cb5d3c421f1", size = 641750, upload-time = "2026-06-12T09:30:19.162Z" },
-    { url = "https://files.pythonhosted.org/packages/ef/de/ec4786e0e634890a5da67998750c3a4ad0d9b799045e5bb400a68324cb6f/reachy_mini_motor_controller-1.5.6-cp311-cp311-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:9b59cc28f517ad36bc19637e5cc0e64e8c386c57923d863351d104a1964d17e6", size = 689786, upload-time = "2026-06-12T09:30:23.64Z" },
-    { url = "https://files.pythonhosted.org/packages/07/22/9c1ec9a32aa5c56cd8f2394565bbe7d3837c6922478de3d26d01c69b74df/reachy_mini_motor_controller-1.5.6-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:f2964372c10db70b6bffb33b51c2a2652431f198fd010f6c0f2a566c72bd9195", size = 646540, upload-time = "2026-06-12T09:30:28.833Z" },
-    { url = "https://files.pythonhosted.org/packages/11/b3/f6f2a2ee74725944ecb58f1b81547ec94ee684eb1457be59ac8ce80d37e4/reachy_mini_motor_controller-1.5.6-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:3da32fe0078c428647527699dc8a7e6c5f0fe653d0c3a1cfc4e07e6c5c7422db", size = 807825, upload-time = "2026-06-12T09:30:45.618Z" },
-    { url = "https://files.pythonhosted.org/packages/12/1b/975dc4c6d15a1e0d65942475e273f12368db7bb51b74433c944e5f9fb5b2/reachy_mini_motor_controller-1.5.6-cp311-cp311-musllinux_1_2_armv7l.whl", hash = "sha256:32917d8b9efc78abe74a8366093dab9e119b4bf65fef9f4b1ec5df0f53c37f52", size = 907978, upload-time = "2026-06-12T09:30:51.765Z" },
-    { url = "https://files.pythonhosted.org/packages/7b/b3/83a93ebe6d6124704886726f5b815a7438c8857605bf29f1c53097c79d91/reachy_mini_motor_controller-1.5.6-cp311-cp311-musllinux_1_2_i686.whl", hash = "sha256:f5c2e9cc50e834367574bd60eae99d1934796b9d5f56dd17dd7a0f88a4c9e49e", size = 884641, upload-time = "2026-06-12T09:30:59.549Z" },
-    { url = "https://files.pythonhosted.org/packages/92/1e/ff1033c0091a8b4c6b00ba1f46dd34dc979343f8e551dd1eaab7ca6a499d/reachy_mini_motor_controller-1.5.6-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:b33ee4fab227fcf80ae2fd1d9d0ce81d15edeb9c065a5afa613320007c0d5636", size = 840585, upload-time = "2026-06-12T09:31:05.8Z" },
-    { url = "https://files.pythonhosted.org/packages/b0/4d/92d9f8043fb2bb841812700aceda6a8c70b1654b65408714cabad82bfdf5/reachy_mini_motor_controller-1.5.6-cp311-cp311-win32.whl", hash = "sha256:4057707cef3f6139a2ce50a7a11b67a460736ac2c7c9cf8c5b733bffea067420", size = 372773, upload-time = "2026-06-12T09:31:19.843Z" },
-    { url = "https://files.pythonhosted.org/packages/61/7e/c2d4ac115754e495eb58abe51f0cd6b700ffb3b7e04230681d1faef68b2b/reachy_mini_motor_controller-1.5.6-cp311-cp311-win_amd64.whl", hash = "sha256:dede9b6ed3fd3aec50b9741cb7e5862d5b4f525680838f8de1c266100089421d", size = 395756, upload-time = "2026-06-12T09:31:12.695Z" },
-    { url = "https://files.pythonhosted.org/packages/74/a3/16a365e978d844eb7e5e07343959fe62052c5d898d41a43b4925116e0549/reachy_mini_motor_controller-1.5.6-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:5b30fb45b5068d9bf119bdd39aa475e64dc41e9a1fb229fc70b4a4fdf7d48374", size = 570893, upload-time = "2026-06-12T09:30:41.107Z" },
-    { url = "https://files.pythonhosted.org/packages/31/99/d7b704e513735f55f1e0ba8022e310cdd1a660240cb8959eb9fc6034efe6/reachy_mini_motor_controller-1.5.6-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:2a0fa22b0ac5ba40556c6b94f886fd9128735b009725d082efa7728a6d12bc76", size = 558962, upload-time = "2026-06-12T09:30:35.274Z" },
-    { url = "https://files.pythonhosted.org/packages/bc/7b/014bdb133c0ea47eb5627962900ec66c030be6cd8e32af6bc839e01b3e5e/reachy_mini_motor_controller-1.5.6-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:86f9232a38e7b15a7dd83b724dfad18f9ea1a86392a71f5015b3a562dac407bc", size = 632687, upload-time = "2026-06-12T09:30:15.081Z" },
-    { url = "https://files.pythonhosted.org/packages/61/fa/42db5e9f559bba6cd6ce0ca0458cd46beacc2e3fb0efdb10a114b4cae6bc/reachy_mini_motor_controller-1.5.6-cp312-cp312-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:a24681f63a897b9d16fc5071c7c6cb8340dffbbd903285703c16957525fbdc50", size = 643821, upload-time = "2026-06-12T09:30:20.329Z" },
-    { url = "https://files.pythonhosted.org/packages/12/f5/9703a01df0baa6d730f9d9fbc7d76ac87a465a40849b0c4f528886170910/reachy_mini_motor_controller-1.5.6-cp312-cp312-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:2a38e92b789d1d42b7db3b207ad52d8adb7d6767e0d6db949583572fba352763", size = 690360, upload-time = "2026-06-12T09:30:24.955Z" },
-    { url = "https://files.pythonhosted.org/packages/e9/2c/1bf0b7b5a8442e5e12ba10e8813fc6c14095bda981a8436b3459e5194d9f/reachy_mini_motor_controller-1.5.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:22d8c63971e3c45a70fda2aab1a1c0515ddf9c08c9b4f63ebe83ab0ac14a774f", size = 645374, upload-time = "2026-06-12T09:30:30.152Z" },
-    { url = "https://files.pythonhosted.org/packages/a7/8d/f0f45568d410787adbb94301ca255444f02d3fc1613bb3b42d5571c2c5d9/reachy_mini_motor_controller-1.5.6-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:28b1010e7f3ce6791c9d0ffa383cda45b9bf0856ffb8c92aadee620427ea9f35", size = 807217, upload-time = "2026-06-12T09:30:46.739Z" },
-    { url = "https://files.pythonhosted.org/packages/0d/09/0f99a0cc6b2f19528eb6d88879eee83c7aeae5f16c1b0645488a2bf19570/reachy_mini_motor_controller-1.5.6-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:23decce256d1bf60ecfe71bda6dbb92d0a28483eef72e60a383211dddfc4580e", size = 909726, upload-time = "2026-06-12T09:30:53.442Z" },
-    { url = "https://files.pythonhosted.org/packages/4c/95/dfaa7e832565a51d92802e49c77d11a352d0680bf29984ed5bfb49a72f37/reachy_mini_motor_controller-1.5.6-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:79c9ed6821f32726d7c8b47513d72abc894af38809d9075ec6c257fc7e82d34b", size = 886033, upload-time = "2026-06-12T09:31:00.805Z" },
-    { url = "https://files.pythonhosted.org/packages/1d/51/d6c2b7e65533de969d67b4a191ccee3af9270702bfa5ae1408b925f3c01a/reachy_mini_motor_controller-1.5.6-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:b82aa50018b85af48505d5eaec38736ec7b6c42777f7b9050e5d0c739dcc6287", size = 840278, upload-time = "2026-06-12T09:31:07.066Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/61/f3cd6eec54fcecb12846c3887ed6aa63132ff38cc9a67a6bc411263e3c6e/reachy_mini_motor_controller-1.5.6-cp312-cp312-win32.whl", hash = "sha256:e9e298da19bd5870911928947942b572784c2d2c3326f23e7ffc950af00abcf4", size = 372996, upload-time = "2026-06-12T09:31:20.931Z" },
-    { url = "https://files.pythonhosted.org/packages/d5/4e/ff8d9cdf3a7fa3f1080f90508c3cddb2721be69aa6bd791eca2f7463ae17/reachy_mini_motor_controller-1.5.6-cp312-cp312-win_amd64.whl", hash = "sha256:cf54f2cba84ce7cd9c75e6829c640d68b79c55874913465ba9000b0ba3d19480", size = 396894, upload-time = "2026-06-12T09:31:13.903Z" },
-    { url = "https://files.pythonhosted.org/packages/50/37/b700779822e1a945fcb9ffb6ad283729e175e8d462deefdb0ae6f7201d5f/reachy_mini_motor_controller-1.5.6-cp313-cp313-macosx_10_12_x86_64.whl", hash = "sha256:b862a6adfac86d55ef0057640f7fb51359b8291773f8af97714450778677ff38", size = 569929, upload-time = "2026-06-12T09:30:42.187Z" },
-    { url = "https://files.pythonhosted.org/packages/67/e4/2bebbeab12750cc3153c13e01d5bdc1be0c244d90d916048a194cfb35eba/reachy_mini_motor_controller-1.5.6-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:5cc674f714814ad42e335f4a6cae44920788525850e03fb9a3cc27c598763452", size = 558219, upload-time = "2026-06-12T09:30:36.409Z" },
-    { url = "https://files.pythonhosted.org/packages/d4/bc/915c0a0acebeb72e69973ec88ad45bcd2c9e29befadc86c497c9c46112a2/reachy_mini_motor_controller-1.5.6-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0ba20d03cebcbe2a972a9eb5e8e24c8f45440c3ce36235eaacec20fbd90cf42f", size = 632213, upload-time = "2026-06-12T09:30:16.404Z" },
-    { url = "https://files.pythonhosted.org/packages/87/73/e08d9cbfa352908cdb5e9d13300de1b314a39290c23955995e7c7fc30fc3/reachy_mini_motor_controller-1.5.6-cp313-cp313-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:db644cefbcb84bf91bf2e9b966f4676c6cbeae21ed664d2faf6e5dbd77de9136", size = 642982, upload-time = "2026-06-12T09:30:21.466Z" },
-    { url = "https://files.pythonhosted.org/packages/fb/60/dd58b7fe025a5281560fb680cd37c7e0d068b932826b274d3cd9dca3aa02/reachy_mini_motor_controller-1.5.6-cp313-cp313-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:ba5b740906fd4deb9c5bf66b931cfaf5dd56cb16229b9a7bea174cc04d41020f", size = 689515, upload-time = "2026-06-12T09:30:26.108Z" },
-    { url = "https://files.pythonhosted.org/packages/a9/30/03f5c98510f73bcf928222c1ec54a4ba6ac5cb56551b5d7d4f5c5213a368/reachy_mini_motor_controller-1.5.6-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:316619070f19b2fc16d95c9f3d66e1e894da977781e095f175461366c74a8826", size = 645291, upload-time = "2026-06-12T09:30:31.447Z" },
-    { url = "https://files.pythonhosted.org/packages/f4/6b/e08aaaeaa93c0d3a82424a410aa827fbf1d602d5fa25d4781f0494be3ccb/reachy_mini_motor_controller-1.5.6-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:57d1b530e9f12a875a1a78b1904c5fcecd29ae17e1ca36919f7bee211f37a0e8", size = 806980, upload-time = "2026-06-12T09:30:48.053Z" },
-    { url = "https://files.pythonhosted.org/packages/92/72/a396fbe6664e633c859b780c2ae0bb6977ebadf2e4e137a8e4d16a5f612a/reachy_mini_motor_controller-1.5.6-cp313-cp313-musllinux_1_2_armv7l.whl", hash = "sha256:5fa0495b928f29fb3d31e10165f27acd2ed36535401324506526741d468009d3", size = 908648, upload-time = "2026-06-12T09:30:54.692Z" },
-    { url = "https://files.pythonhosted.org/packages/54/93/0aa35a664b05a66b9407ae743dafdf6db94cd76ca144478f057892a50a45/reachy_mini_motor_controller-1.5.6-cp313-cp313-musllinux_1_2_i686.whl", hash = "sha256:903e6c0cb09834204f4062610e2ab4b6cf8e48caefd67500113ed35d5f6feae6", size = 885267, upload-time = "2026-06-12T09:31:01.965Z" },
-    { url = "https://files.pythonhosted.org/packages/e5/33/d240e292239610a08e851e36690908ebab88904f0f3f8538b750a2788222/reachy_mini_motor_controller-1.5.6-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:ed576321d4ec1b477c2fc9d076aaef91f7371ebdabbf717755a4fe40d6da0a6d", size = 839783, upload-time = "2026-06-12T09:31:08.153Z" },
-    { url = "https://files.pythonhosted.org/packages/de/86/1a5f849dc6fafa9748ba1f979aebdce48ca1ff459aafa8fbcf7e4358f50b/reachy_mini_motor_controller-1.5.6-cp313-cp313-win32.whl", hash = "sha256:e3eeac23143f1cf109085a80a999fcc864a07d721bed8776ab942431a60cf1e8", size = 372272, upload-time = "2026-06-12T09:31:22.035Z" },
-    { url = "https://files.pythonhosted.org/packages/f0/bf/9546a871635f3d2fe47a35a0da0e18d48c93fbc2e237768d62cfe4ed0bfa/reachy_mini_motor_controller-1.5.6-cp313-cp313-win_amd64.whl", hash = "sha256:431838552818141b0d56275617720157a1035de8333cd00a3b2b9eeeb7ae8f45", size = 396213, upload-time = "2026-06-12T09:31:15.147Z" },
-    { url = "https://files.pythonhosted.org/packages/9d/82/a4e44395e80ec66dd9d3c877a75d317b68a82924e96a2bdd1a084d5add9e/reachy_mini_motor_controller-1.5.6-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:7bab160dcec43d2d6a623f00f178e624cf8087716fa4cac682c5c0de7c646223", size = 568323, upload-time = "2026-06-12T09:30:43.316Z" },
-    { url = "https://files.pythonhosted.org/packages/9f/b3/260aefa34f89371ace0944002c41f0f0041033c758ec03039fa5154c3f5b/reachy_mini_motor_controller-1.5.6-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:93148af90a25cf6d8486ff24b5fbee0f69216128ce5f1f22e9a24b7726c8c4e9", size = 557477, upload-time = "2026-06-12T09:30:37.555Z" },
-    { url = "https://files.pythonhosted.org/packages/3c/dd/3d906de2b65b7a249edee690585059617d502c73e3abfab66ee4753cf754/reachy_mini_motor_controller-1.5.6-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:ce26faee9da6eb17397ac601e01b3f56291f41745b41fb3092859cacf8391f03", size = 807295, upload-time = "2026-06-12T09:30:49.337Z" },
-    { url = "https://files.pythonhosted.org/packages/1c/25/2937439d29e4d32ac3908f2515f88022ce3ee0b3931d1e2e256aea38b110/reachy_mini_motor_controller-1.5.6-cp314-cp314-musllinux_1_2_armv7l.whl", hash = "sha256:aaf657c2d69cf27936db0301dc558424535a9c4108556b311db4bd79ac81be61", size = 906731, upload-time = "2026-06-12T09:30:56.214Z" },
-    { url = "https://files.pythonhosted.org/packages/49/de/f0f4845a862ab2ee85e51e0250113a4157a2036d5bae5a2339ec71aadf59/reachy_mini_motor_controller-1.5.6-cp314-cp314-musllinux_1_2_i686.whl", hash = "sha256:ddeac7dd000778950baa60fba4c31374a20e8108656332937d24f897734a7c00", size = 885538, upload-time = "2026-06-12T09:31:03.116Z" },
-    { url = "https://files.pythonhosted.org/packages/03/5b/bc42869c4a4052ed5672e677a488ca3d88d3322535d26dccb4b5d2f01f95/reachy_mini_motor_controller-1.5.6-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:7cea162753609a4b2214fb57d409ad73a3618eb59c7c039ce13a311465546e3f", size = 840320, upload-time = "2026-06-12T09:31:09.372Z" },
-    { url = "https://files.pythonhosted.org/packages/b2/f8/59dab3e04fcfca3039829bb73bcb1517c6a54403300e25b3158c9f1678ac/reachy_mini_motor_controller-1.5.6-cp314-cp314-win32.whl", hash = "sha256:9674726d6c9d9e534d4b17ea8f58063a59266bcd1a0cc1eb929a28f7f8996ff2", size = 372198, upload-time = "2026-06-12T09:31:23.253Z" },
-    { url = "https://files.pythonhosted.org/packages/0f/d5/0e6d79354aa49ba44df71342a52c1ca8d0b0dd41dbc056e21477126d0c1c/reachy_mini_motor_controller-1.5.6-cp314-cp314-win_amd64.whl", hash = "sha256:468ceeca6970d05758e5cdba1e98a173b39caa09c9979931df311c2fd1f9e92c", size = 394670, upload-time = "2026-06-12T09:31:16.145Z" },
+    { url = "https://files.pythonhosted.org/packages/56/6e/2c062496e7074663c0dab6b7a4f8ac066f06a184c790acc6356e74deb41e/reachy_mini_motor_controller-1.6.0-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:ea0111926b3a96c28f754a3025c514e49bc49c385b2921753b627e708059da20", size = 569605, upload-time = "2026-11-17T18:05:41.37Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/d6/50db89df9d4a76187d8bf02d73a5ad48fab423ba15cd142f5c83d367c76a/reachy_mini_motor_controller-1.6.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:0ab2bdb67b79eec9bd9440b7a038b19027ece38f08f87dbc706c5a8b40e6cc12", size = 564573, upload-time = "2026-11-17T18:05:35.524Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/d7/5b7a342964daf0f83ce1e9d1ae8f3d24394ba5d537b51027d8304e040f13/reachy_mini_motor_controller-1.6.0-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:f309470d1b58537f81177262a41c13d2ed31820a449ce9e4b356ee286c04da36", size = 641674, upload-time = "2026-11-17T18:05:15.133Z" },
+    { url = "https://files.pythonhosted.org/packages/69/b0/8b8132c17f0c55a0315852ad2f13ed63c12290f3c876c71d3d1aff1138a1/reachy_mini_motor_controller-1.6.0-cp311-cp311-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:3041b0076d99be4fdaaaca3534e97a61efb86205215923f9c1081cb072fbfe1d", size = 651232, upload-time = "2026-11-17T18:05:20.171Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/71/2196c895ba9941902bf0029af00cccdef3355c5f1c6516d5a2c0c53883f7/reachy_mini_motor_controller-1.6.0-cp311-cp311-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:2d8ba80578592dffe3c90e54bff91858582090e584bbf48a761560265b49ead7", size = 695714, upload-time = "2026-11-17T18:05:25.414Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/0d/3e5e45db0008129807aa8e40a747265f6967819d926a739c7eb954e33669/reachy_mini_motor_controller-1.6.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:45442e7508490f0760fd2d12ce838cd2d9b077a8f7963423787bebd934fb8967", size = 651085, upload-time = "2026-11-17T18:05:30.501Z" },
+    { url = "https://files.pythonhosted.org/packages/75/97/33bad60cf3527cf2e4f7008e14abcaa4005c4f40fcad02558fe1a398eb44/reachy_mini_motor_controller-1.6.0-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:472c87867b9482410a1a2d865a7dec6ab4f253e3a549eff6fdf6992b1f5f2ce7", size = 817009, upload-time = "2026-11-17T18:05:47.481Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/54/1537e8112bf2f7a7a37471eef4eec998f0aae350f4e43c81240a9cbc0f73/reachy_mini_motor_controller-1.6.0-cp311-cp311-musllinux_1_2_armv7l.whl", hash = "sha256:600d6a8cbfff059650656c97c8dbbe342f02696480c361811be8c21d2e2f4a2a", size = 917564, upload-time = "2026-11-17T18:05:53.687Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/de/7aa8506434f8382a7f9284bb43f29808209b76486ce24ebb9a244a747796/reachy_mini_motor_controller-1.6.0-cp311-cp311-musllinux_1_2_i686.whl", hash = "sha256:a39e5674107db823090fcd62739577a25f56d54b613467e43e59e0f4cb046c28", size = 892638, upload-time = "2026-11-17T18:05:59.721Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/a3/34263758688f05afe186ea857e2a3daf977e5bc53bcbfc518bcfd3347a39/reachy_mini_motor_controller-1.6.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:24427ed8bb94c6b83e32b2f5830b9993cb979de447322ee919348dfecaa090ba", size = 848846, upload-time = "2026-11-17T18:06:06.066Z" },
+    { url = "https://files.pythonhosted.org/packages/12/fd/cd9c3c738d5aae63571514f1a0196280f13f999ddea6261ef923d1145fe4/reachy_mini_motor_controller-1.6.0-cp311-cp311-win32.whl", hash = "sha256:85052a4f670bd0387a2df37eb910ef324e9332a208661ffcd1bbc547cae186a1", size = 382743, upload-time = "2026-11-17T18:06:18.514Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/d3/3199e498e833144db807cddff096472e359e962f1ef9119e6b8d0ac56ef8/reachy_mini_motor_controller-1.6.0-cp311-cp311-win_amd64.whl", hash = "sha256:4e6975bad18ad8acc76189fb64a74085987b38937b6a20e51582842af292ffa8", size = 410556, upload-time = "2026-11-17T18:06:12.711Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/a0/8abb30e948090a340c74db3267136b4c0bb2ed996252a052bcd292b64cfb/reachy_mini_motor_controller-1.6.0-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:f44f45c14c671381faedda922929ec73290fd880aa3f0519c1bc2e472577447a", size = 566959, upload-time = "2026-11-17T18:05:42.483Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/69/c6d744b676369ca55d3ab811035aa6bf44a42cc7f39447f1119897bbaceb/reachy_mini_motor_controller-1.6.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:e1ee4b58f76c97a6914a24061b60db7144e7d15b239082031e7f26b1e86c05ce", size = 562663, upload-time = "2026-11-17T18:05:36.597Z" },
+    { url = "https://files.pythonhosted.org/packages/48/a9/3c114005680f58b3b967f8e14f6a3c6adaa06a3058f5cd07bd8f2d154c58/reachy_mini_motor_controller-1.6.0-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:cf40010cf4acf3bec495ee502e6181ad040bd64e96c67413d607a28b4358a46c", size = 641127, upload-time = "2026-11-17T18:05:16.525Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/03/4aefa919bc99bdd855fd8ed0dc8b77318873f8f87bdf0922de0284f5e0ea/reachy_mini_motor_controller-1.6.0-cp312-cp312-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:ddee1c957b8a0215acc83a6f14db69bb8b482934b773501d5643d873f11181db", size = 649764, upload-time = "2026-11-17T18:05:21.317Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/dc/53223d64a6175d8948120f35b5237b067de2d2140291645100ee6fe323a0/reachy_mini_motor_controller-1.6.0-cp312-cp312-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:7fb1b1a22ba4c06aa7653034780757aae10e3cd404381ed7e2ab1f5b42060307", size = 695929, upload-time = "2026-11-17T18:05:26.575Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/69/e95d9531c8b4b9dc78d875207805a70c85b0755d7c68d9f499172affd3d8/reachy_mini_motor_controller-1.6.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:a24c74544291e3fc012525f74c465079b5803b99bba87dcfd99179760f7e5a66", size = 651589, upload-time = "2026-11-17T18:05:31.811Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/05/cd3d5925ae99deb65cc3b1d29179e5b4487483ed9dc0286485b2545a8153/reachy_mini_motor_controller-1.6.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:4f642a563683d35cea9ab9c36295524f4682ef2a6754112e1222c0fcce72f1c9", size = 817324, upload-time = "2026-11-17T18:05:48.615Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/82/8d585f3dae14576da974bcfd20df0c57a26eb03ad2e6c5305a0061052868/reachy_mini_motor_controller-1.6.0-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:ed2ab2f6af82f037d1d279a5391b9cc7ef872ee92df7dbfed47b41aa81ca02ee", size = 916262, upload-time = "2026-11-17T18:05:55.098Z" },
+    { url = "https://files.pythonhosted.org/packages/24/e2/c96eb9e7d02c88d0710b2f5d8348954c2db90bdb2519d10085091d37fd6b/reachy_mini_motor_controller-1.6.0-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:d19511466fc625b825694d5f55168039ea1c7a7913cc57b5ab1c884d0d3cd357", size = 891958, upload-time = "2026-11-17T18:06:00.947Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/a2/28008ad645ecd600ddeb40395119d2aaa834fc6b2efc6c4d3de3c6e25534/reachy_mini_motor_controller-1.6.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:0454c2b4ed0d05b9894cd759dab77e58e1b499c6d80c84bb8df84856bc471b7d", size = 849287, upload-time = "2026-11-17T18:06:07.217Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/68/0dde78b83419434c0e9c7fcee49a1fc7b5ac2b8e2af6cda8b71fc5e338de/reachy_mini_motor_controller-1.6.0-cp312-cp312-win32.whl", hash = "sha256:e4d94ceb6ba83c1cc44e8490fee72ceef71f038aab23f63c9a131ff75dc75f26", size = 384625, upload-time = "2026-11-17T18:06:19.586Z" },
+    { url = "https://files.pythonhosted.org/packages/34/07/cc65837156bdd23634a11563dd01eb4e60762438dd3190e18b5ba8c41127/reachy_mini_motor_controller-1.6.0-cp312-cp312-win_amd64.whl", hash = "sha256:59c97aceda6d7879f3110bc3c39bd92ee1bb4a795f3a89402873dc522f785013", size = 411084, upload-time = "2026-11-17T18:06:13.744Z" },
+    { url = "https://files.pythonhosted.org/packages/23/c8/7bd064d193c2c5a4988ce487d76f85cd4e4c6d7ef9665de9cca6b416e1fe/reachy_mini_motor_controller-1.6.0-cp313-cp313-macosx_10_12_x86_64.whl", hash = "sha256:64961238906cda7652b56909514d680f10538b1f23f5f449c0925c057e297da7", size = 567065, upload-time = "2026-11-17T18:05:43.591Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/1e/e05d9fd24f38ec4909e78fe4c6ef5212e327d06f138a9af125e6224f735c/reachy_mini_motor_controller-1.6.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:68064ca4e184a1f5b886ed588c4a3dd7e343c67b1f3146ebcc7c7bff4f34d5a2", size = 562016, upload-time = "2026-11-17T18:05:37.785Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/33/010310a79c9412e67915318ca4869988a1385faaa4a09ef61b47b07eb867/reachy_mini_motor_controller-1.6.0-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:df3d9d594342bc324ad6582eeeb78f8843c6c165c3371d9842b56b00e1f9446c", size = 640088, upload-time = "2026-11-17T18:05:17.597Z" },
+    { url = "https://files.pythonhosted.org/packages/70/9a/08eb8e977f22573b9b983c9109cbc2ae116a104600c5cd6243c2537e6771/reachy_mini_motor_controller-1.6.0-cp313-cp313-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:cd4f3563b5def75ee7090b72c3898445095e8cdb9044bdad6719d5c44ff21e4b", size = 649363, upload-time = "2026-11-17T18:05:22.459Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/15/713eba9019de04cb493da88bd699364675466be469c0df7d6e7d50a79a9c/reachy_mini_motor_controller-1.6.0-cp313-cp313-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:0372de5178687e36ea9eae929e4d78880eab57e32adf2c2fa2bbacbecc4c1198", size = 695301, upload-time = "2026-11-17T18:05:27.809Z" },
+    { url = "https://files.pythonhosted.org/packages/69/02/bba6b583bafd0f3e1fbbcfa7c09c52bbd7b3c6f65c9c15501cd15dd8679f/reachy_mini_motor_controller-1.6.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:f325ef86ace8b93ff2c1317f19236541d63804c123f6636a99c3f24e562adabf", size = 651207, upload-time = "2026-11-17T18:05:33.04Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/4c/676e5886b705cd655d2323267896ab8e351bf7728e14e903921107927a37/reachy_mini_motor_controller-1.6.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:d63e82769906ba44e4f8d4708daebaca81eb5bdcddc52ddd2ec865794f89e62e", size = 817415, upload-time = "2026-11-17T18:05:50.061Z" },
+    { url = "https://files.pythonhosted.org/packages/21/c3/f10b4c6bf23e39ed6532dc3b1b43efb8589bbef91f5321bae650ffe6794c/reachy_mini_motor_controller-1.6.0-cp313-cp313-musllinux_1_2_armv7l.whl", hash = "sha256:0f337113696e90d116cf9b6062fc5460aebb2df63a8894e8f7d39aa7fed55a0d", size = 915595, upload-time = "2026-11-17T18:05:56.217Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/43/177f4887a65258d649ab02ac4bf8f2b81840635cd350d636f4acba6ec24c/reachy_mini_motor_controller-1.6.0-cp313-cp313-musllinux_1_2_i686.whl", hash = "sha256:73a258807295ee0ff33cadd39019b5efd6ec490a30072be64ee271bb4e9dc753", size = 891890, upload-time = "2026-11-17T18:06:02.191Z" },
+    { url = "https://files.pythonhosted.org/packages/22/9e/e051f61a85c90784d04a88bedcdc921a2031c5c28fb8dc23d303394ffa4f/reachy_mini_motor_controller-1.6.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:d07c44e837839f6ed5728ab03faf83ac3b6b354270d15515dc26e8723e4ded8f", size = 849143, upload-time = "2026-11-17T18:06:08.592Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/d8/e96bea582962eeb1b9dc7a0cae6884d82a069c243de09cf60a987ea11374/reachy_mini_motor_controller-1.6.0-cp313-cp313-win32.whl", hash = "sha256:f58755deebe3a6709f88a9d50499e99328dea7e1d155544c279751f214ef8fc9", size = 384261, upload-time = "2026-11-17T18:06:20.769Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/4a/6faf5f2ffa116066a4c215f1011eec8e3277aac696a7feead7a8bd35801e/reachy_mini_motor_controller-1.6.0-cp313-cp313-win_amd64.whl", hash = "sha256:1671f7c4e368a13b4c3aae70804f64b82db1fbf77d98e423bf1b7bd049212c7d", size = 410461, upload-time = "2026-11-17T18:06:15.058Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/10/43bf74469c2d501fd7ee6ddd215b313505659cad9b81c463c562b275e807/reachy_mini_motor_controller-1.6.0-cp314-cp314-macosx_10_12_x86_64.whl", hash = "sha256:dfa7d8421e3b320820ca2acc3bbbc91e29d2dae5622506dc0cb2f8aebdbf2b15", size = 564774, upload-time = "2026-11-17T18:05:45.068Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/4c/c99db01e639e83517aaf27d3047238154d8a5b121d87898e6ebfb26a6787/reachy_mini_motor_controller-1.6.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:b924e1d018aa4fbd7a4b390f82a74ce63d64d2e4711e39cf8c5df412bc06501e", size = 561878, upload-time = "2026-11-17T18:05:39.125Z" },
+    { url = "https://files.pythonhosted.org/packages/09/11/155008e080c25658f9b28f313b7a62c3b1fa3973cfa6f0458040b0560d98/reachy_mini_motor_controller-1.6.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:454170cd7abe77e1e87e584ef3ab0ee9abe6cb6f38e9a49a6b845c566f8b9487", size = 816541, upload-time = "2026-11-17T18:05:51.191Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/9d/d2e3000faddb5d16992667a9d9ffe9d69d3c76f85292b32550dbe81d6e9c/reachy_mini_motor_controller-1.6.0-cp314-cp314-musllinux_1_2_armv7l.whl", hash = "sha256:6febf05ed3f298aa11bcf3ec78b1bd549d33ec6004f78f74db82a0e9e71883d9", size = 913586, upload-time = "2026-11-17T18:05:57.296Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/fc/687e217f08e6864ec0d38fab237b71119e9ce2bd1dcbf1ac10a79b5f3038/reachy_mini_motor_controller-1.6.0-cp314-cp314-musllinux_1_2_i686.whl", hash = "sha256:7ec0a3abdea8c03efb9d881c2f13a342cc7c2c92859238519d0df39b0c02be97", size = 890953, upload-time = "2026-11-17T18:06:03.321Z" },
+    { url = "https://files.pythonhosted.org/packages/38/be/ae69480f0e38decbb315514d84377cdc280eac4eeab3102b6fcae480fa9b/reachy_mini_motor_controller-1.6.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:b724c998faed674f1b5de50fd360eb7d2565638905c06cbf3ca7a963290469f8", size = 847253, upload-time = "2026-11-17T18:06:09.81Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/6d/d6996cf7511f06b1c69d104f1ae108248e4c0d4f5b3cc77bbe82e2658002/reachy_mini_motor_controller-1.6.0-cp314-cp314-win32.whl", hash = "sha256:66d1ed7d1ed63d6b3e49d40371d5311388a29a1fe68c14729c9099111764b6c0", size = 383479, upload-time = "2026-11-17T18:06:21.976Z" },
+    { url = "https://files.pythonhosted.org/packages/98/37/b8c3de0089e5b54e94a41de3f4a52190da51cec07deb8c314943f452c74a/reachy_mini_motor_controller-1.6.0-cp314-cp314-win_amd64.whl", hash = "sha256:15500a6323d451d849df7ec94f1afedb63c363ba437e39714c6e443431b6ba83", size = 409759, upload-time = "2026-11-17T18:06:16.314Z" },
 ]
 
 [[package]]
@@ -2473,15 +2398,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", hash = "sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4", size = 80571, upload-time = "2026-10-24T15:04:10.371Z" },
-]
-
-[[package]]
-name = "toml"
-version = "0.10.2"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/be/ba/1f744cdc819428fc6b5084ec34d9b30660f6f9daaf70eead706e3203ec3c/toml-0.10.2.tar.gz", hash = "sha256:b3bda1d108d5dd99f4a20d24d9c348e91c4db7ab1b749200bded2f839ccbe68f", size = 22253, upload-time = "2020-11-01T01:40:22.204Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/44/6f/7120676b6d73228c96e17f1f794d8ab046fc910d781c8d151120c3f1569e/toml-0.10.2-py2.py3-none-any.whl", hash = "sha256:806143ae5bfb6a3c6e736a764057db0e6a0e05e338b5630894a5f779cabb4f9b", size = 16588, upload-time = "2020-11-01T01:40:20.672Z" },
 ]
 
 [[package]]
@@ -2749,6 +2665,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/86/eb/20b6cdf273913d0ad05a6a14aed4b9a85591c18a987a3d47f20fa13dcc47/websockets-15.0.1-cp313-cp313-win32.whl", hash = "sha256:ba9e56e8ceeeedb2e080147ba85ffcd5cd0711b89576b83784d8605a7df455fa", size = 176393, upload-time = "2025-03-05T20:02:53.814Z" },
     { url = "https://files.pythonhosted.org/packages/1b/6c/c65773d6cab416a64d191d6ee8a8b1c68a09970ea6909d16965d26bfed1e/websockets-15.0.1-cp313-cp313-win_amd64.whl", hash = "sha256:e09473f095a819042ecb2ab9465aee615bd9c2028e4ef7d933600a8401c79561", size = 176837, upload-time = "2025-03-05T20:02:55.237Z" },
     { url = "https://files.pythonhosted.org/packages/fa/a8/5b41e0da817d64113292ab1f8247140aac61cbf6cfd085d6a0fa77f4984f/websockets-15.0.1-py3-none-any.whl", hash = "sha256:f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f", size = 169743, upload-time = "2025-03-05T20:03:39.41Z" },
+]
+
+[[package]]
+name = "winnie-nfc"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyserial" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/16/0f/cf48f42ac25dc94382bc43b4018776c6c4bf5439e858d61aee69b7aa1e4a/winnie_nfc-1.1.0.tar.gz", hash = "sha256:49a270f1dfe84bba5efdaeb2e444ee6653daf433ceee186aa5fa6070f152a3f1", size = 53926, upload-time = "2026-11-18T14:17:57.117Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/a3/2ae79a7746ba50ccb407c6dd6bb8171f46ec6cdbcb8b268a6e7111fc967d/winnie_nfc-1.1.0-py3-none-any.whl", hash = "sha256:9dfb1c4d2e0052265beb2d44f2722bfbeac3216aa9a7e505d525d4ce67d4c50e", size = 42202, upload-time = "2026-11-18T14:17:55.846Z" },
 ]
 
 [[package]]

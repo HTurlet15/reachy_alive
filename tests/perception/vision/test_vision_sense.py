@@ -197,8 +197,10 @@ def test_the_face_finder_finds_the_same_faces_as_the_sdk_with_their_score():
     sdk_faces = sdk_finder._decode(outputs, width=32)
     faces = finder._decode(outputs, width=32)
 
-    without_score = [Face(face.bbox, face.right_eye, face.left_eye, face.nose) for face in faces]
-    assert without_score == sdk_faces
+    as_sdk_faces = [
+        Face(face.bbox, face.right_eye, face.left_eye, face.nose, face.score) for face in faces
+    ]
+    assert as_sdk_faces == sdk_faces
     assert [face.score for face in faces] == pytest.approx([0.9, 0.7])
 
 

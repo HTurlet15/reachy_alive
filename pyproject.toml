@@ -19,10 +19,10 @@ dependencies = [
     "onnxruntime",
     "pydantic>=2",
     # Installed into the robot's shared apps environment, next to the
-    # daemon's SDK. 1.13 is the first to download a dataset without a token
-    # (RecordedMoves(token=False)); robots update from Reachy Mini Control.
+    # daemon's SDK. 1.16 is the first whose face detector gives each face's
+    # score (Face.score); robots update from Reachy Mini Control.
     # uv.lock pins the exact version used for development.
-    "reachy-mini>=1.13.0,<2",
+    "reachy-mini>=1.16.0,<2",
     "soundfile",
     # Imported for its ConnectionClosed, which the SDK raises at us.
     "websockets",
