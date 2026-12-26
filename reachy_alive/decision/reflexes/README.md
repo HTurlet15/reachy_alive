@@ -22,7 +22,7 @@ the behaviour tree.
 ```mermaid
 flowchart TD
     subgraph perception["perception/vision/ — its own thread"]
-        sense["VisionSense + FaceFinder<br/>search, detect"] --> detector["FacePresenceDetector + FaceTracker<br/>place, predict, associate, correct;<br/>appeared / lost"]
+        sense["VisionSense + the SDK's FaceDetector<br/>search, detect"] --> detector["FacePresenceDetector + FaceTracker<br/>place, predict, associate, correct;<br/>appeared / lost"]
     end
     detector --> facts[("VisionFacts<br/>is_face_in_view,<br/>last_face_appeared_at,<br/>last_face_track")]
     subgraph following["FaceFollowing — the loop's thread, each tick"]

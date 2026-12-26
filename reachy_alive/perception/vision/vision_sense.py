@@ -5,13 +5,10 @@ from dataclasses import replace
 
 import numpy as np
 from reachy_mini import ReachyMini
+from reachy_mini.vision.face_detector import Face, FaceDetector
 
 from reachy_alive.frames import camera_to_image, world_to_camera
 from reachy_alive.perception.sense import Sense
-from reachy_alive.perception.vision.face_finder import (
-    FaceFinder,
-    ScoredFace,
-)
 from reachy_alive.perception.vision.vision_measurements import (
     AVERAGE_FACE_WIDTH_M,
     CameraInfo,
@@ -53,7 +50,7 @@ class VisionSense(Sense):
         settings: Settings,
         robot: RobotState,
         vision: VisionFacts,
-        face_finder: FaceFinder | None = None,
+        face_finder: FaceDetector | None = None,
     ) -> None:
         """Set up the face finder.
 
@@ -62,15 +59,15 @@ class VisionSense(Sense):
             settings: Where the sense learns whether the page switched it off.
             robot: Read only: where the head was, to place the crop.
             vision: Read only: where the face in view is tracked, to crop around it.
-            face_finder: Finds the faces in one image: the SDK's YuNet model,
-                keeping each face's score, by default; a stand-in in tests.
+            face_finder: Finds the faces in one image: the SDK's FaceDetector
+                (YuNet) by default; a stand-in in tests.
                 Not one of our detectors: it has no memory, no threshold of
                 ours, and records no fact.
         """
         super().__init__(reachy_mini, settings)
         self._robot = robot
         self._vision = vision
-        self._face_finder = face_finder or FaceFinder(score_threshold=self.MIN_FACE_SCORE)
+        self._face_finder = face_finder or FaceDetector(score_threshold=self.MIN_FACE_SCORE)
 
     def period_s(self) -> float:
         """Return TRACKING_PERIOD_S while a face is in view, PERIOD_S otherwise."""
@@ -187,7 +184,7 @@ class VisionSense(Sense):
         return self._face_finder.detect(small_image), whole
 
     @staticmethod
-    def to_face_detection(face: ScoredFace) -> FaceDetection:
+    def to_face_detection(face: Face) -> FaceDetection:
         """Describe a face found by the face finder."""
         return FaceDetection(
             box=ImageBox(*(float(value) for value in face.bbox)),

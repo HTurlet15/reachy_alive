@@ -11,14 +11,10 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from reachy_mini.vision.face_detector import Face, FaceDetector
+from reachy_mini.vision.face_detector import Face
 
 from reachy_alive.control.commands import MeasuredPose
 from reachy_alive.frames import camera_to_image, world_to_camera
-from reachy_alive.perception.vision.face_finder import (
-    FaceFinder,
-    ScoredFace,
-)
 from reachy_alive.perception.vision.vision_measurements import CameraInfo, FaceDetection, ImageBox
 from reachy_alive.perception.vision.vision_sense import VisionSense
 from reachy_alive.state.state import State
@@ -61,9 +57,9 @@ def test_an_object_half_as_wide_is_twice_as_far():
 
 def face_box(
     left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9, right_eye=(0.0, 0.0), left_eye=(0.0, 0.0)
-) -> ScoredFace:
+) -> Face:
     """A square face box, as the face finder (YuNet) gives it."""
-    return ScoredFace(
+    return Face(
         bbox=(left_px, top_px, width_px, width_px),
         right_eye=right_eye,
         left_eye=left_eye,
@@ -94,11 +90,11 @@ def test_a_face_is_described_by_its_box_eyes_nose_and_score():
 class FakeFaceFinder:
     """Finds the faces it is given, and remembers the size of the image it was shown."""
 
-    def __init__(self, faces: list[ScoredFace]) -> None:
+    def __init__(self, faces: list[Face]) -> None:
         self.faces = faces
         self.image_shape: tuple[int, ...] | None = None
 
-    def detect(self, image: np.ndarray) -> list[ScoredFace]:
+    def detect(self, image: np.ndarray) -> list[Face]:
         self.image_shape = image.shape
         return self.faces
 
@@ -167,43 +163,6 @@ def test_without_a_camera_the_sense_is_unavailable():
     assert sense.is_available() is False
 
 
-# The face finder keeps each face's score
-
-
-def yunet_outputs(scores_by_cell: dict[int, float]) -> dict[str, np.ndarray]:
-    """YuNet's raw outputs for a 32 x 32 image: a face at each given cell of stride 8."""
-    outputs = {}
-    for stride in (8, 16, 32):
-        cells = (32 // stride) ** 2
-        score = np.zeros((1, cells, 1), dtype=np.float32)
-        if stride == 8:
-            for cell, cell_score in scores_by_cell.items():
-                score[0, cell, 0] = cell_score
-        outputs[f"cls_{stride}"] = score
-        outputs[f"obj_{stride}"] = score
-        outputs[f"bbox_{stride}"] = np.zeros((1, cells, 4), dtype=np.float32)
-        outputs[f"kps_{stride}"] = np.zeros((1, cells, 10), dtype=np.float32)
-    return outputs
-
-
-def test_the_face_finder_finds_the_same_faces_as_the_sdk_with_their_score():
-    # Two far apart faces, so none hides the other; cls = obj, so score = cls.
-    outputs = yunet_outputs({0: 0.9, 15: 0.7})
-    sdk_finder = FaceDetector.__new__(FaceDetector)
-    finder = FaceFinder.__new__(FaceFinder)
-    for each in (sdk_finder, finder):
-        each._score_threshold, each._nms_threshold = 0.6, 0.3
-
-    sdk_faces = sdk_finder._decode(outputs, width=32)
-    faces = finder._decode(outputs, width=32)
-
-    as_sdk_faces = [
-        Face(face.bbox, face.right_eye, face.left_eye, face.nose, face.score) for face in faces
-    ]
-    assert as_sdk_faces == sdk_faces
-    assert [face.score for face in faces] == pytest.approx([0.9, 0.7])
-
-
 # Tracking a face in view: faster, and on a crop around it
 
 
@@ -214,7 +173,7 @@ class CropFaceFinder:
         self.found = found
         self.image_shapes = []
 
-    def detect(self, image: np.ndarray) -> list[ScoredFace]:
+    def detect(self, image: np.ndarray) -> list[Face]:
         self.image_shapes.append(image.shape)
         if not self.found:
             return []

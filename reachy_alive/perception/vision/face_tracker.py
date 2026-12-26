@@ -13,7 +13,8 @@ class FaceTracker:
     Step 1 - Predict: where the face was last seen (VisionSense._predict): it
         moves less than a crop between two images.
     Step 2 - Search: a crop around it, or the whole image (VisionSense._search).
-    Step 3 - Detect: the faces in that region (VisionSense._detect, with the FaceFinder).
+    Step 3 - Detect: the faces in that region (VisionSense._detect, with the
+        SDK's FaceDetector).
     Step 4 - Associate: where the face tracked should be now, from its speed;
         a face seen near it is the same face (FaceTracker._associate).
     Step 5 - Correct: the track moved toward that face (FaceFilter.update).

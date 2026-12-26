@@ -49,7 +49,7 @@ flowchart LR
     subgraph sense["VisionSense: one image"]
         predict["1 · Predict<br/>_predict<br/>where the face<br/>was last seen"] --> search
         search["2 · Search<br/>_search<br/>a crop around it,<br/>or the whole image"] --> detect
-        detect["3 · Detect<br/>_detect, with FaceFinder<br/>(YuNet)"]
+        detect["3 · Detect<br/>_detect, with the SDK's<br/>FaceDetector (YuNet)"]
     end
     detect -->|"VisionMeasurements"| score
     subgraph presence["FacePresenceDetector: across images"]
