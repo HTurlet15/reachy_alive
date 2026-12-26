@@ -9,14 +9,11 @@ from reachy_alive.control.turn import Turn
 class BodyTrajectory:
     """Where the body faces at each moment, left or right of the robot's front.
 
-    It never moves anything, and it is never ordered: it follows the head.
-    When the head's target is beyond the dead zone from the body, the body
-    starts turning there, more slowly than the head, so the head leads; a
-    glance turns the head alone. The body only turns: it never tilts.
+    It is never ordered to turn: when the head's target is beyond the dead zone,
+    the body follows, more slowly. A glance turns the head alone.
     """
 
-    # A head target beyond the dead zone brings the body along, this many
-    # times slower than the head. Checked on the robot in the face-tracking spike.
+    # Checked on the robot.
     FOLLOW_DEAD_ZONE_DEG = 30.0
     SLOWER_THAN_HEAD = 1.5
 

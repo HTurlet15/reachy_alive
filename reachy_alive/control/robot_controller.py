@@ -20,19 +20,13 @@ logger = logging.getLogger(__name__)
 class RobotController:
     """Runs the control loop and executes the commands it receives.
 
-    It makes no decisions of its own: each tick, it takes one snapshot of the
-    state, asks the ActionSelector which proposal to follow with it, if any,
-    hands that to the MotionGenerator, and carries
-    out the command the MotionGenerator returns. It records in the robot's state each
-    pose it sends (a CommandedPose), and when a move plays and ends,
-    whoever asked for it, waking up and going to sleep included. It also
-    hands each command's sounds to its SoundPlayer, which starts them
-    without making the loop wait: with it, it is the only part that talks
-    to the robot.
+    With its SoundPlayer, it is the only part that drives the robot. It decides
+    nothing: the ActionSelector chooses, the MotionGenerator gives the command.
+    It records in the robot's state what it sends, and when a move plays,
+    waking up and going to sleep included.
 
-    Each tick is due at a fixed time, every TICK_S. A tick that runs late is
-    followed at once by the next one, never by a burst catching up: the
-    slots already gone are skipped, and logged.
+    Each tick is due at a fixed time, every TICK_S. The slots a late tick
+    missed are skipped, never caught up in a burst.
     """
 
     TICK_HZ = 50.0
@@ -65,9 +59,7 @@ class RobotController:
 
         Args:
             reachy_mini: Connected robot instance.
-            state: Read once per tick, as a snapshot; its robot part is
-                updated with where the body was measured, what the robot is
-                sent, and what it does.
+            state: Read once per tick, as a snapshot; its robot part is updated.
             stop_event: Set externally (e.g. on Ctrl+C) to terminate the loop.
         """
         robot = state.robot
@@ -84,20 +76,18 @@ class RobotController:
             while not stop_event.is_set():
                 now = time.monotonic()
 
-                # Step 1 - Read: where the body really is, before the snapshot
-                # so this tick's snapshot holds it.
+                # Step 1 - Read: before the snapshot, so it holds the pose measured.
                 measured_pose = MeasuredPose(
                     at=now, T_world_head=reachy_mini.get_current_head_pose()
                 )
                 robot.record_measured_pose(measured_pose)
                 self.recorder.record("measured_pose", measured_pose)
 
-                # Step 2 - Decide: one clock reading and one snapshot per
-                # tick, so every decision in this tick reads the same moment.
+                # Step 2 - Decide: on one snapshot, so every decision reads the same moment.
                 snapshot = state.snapshot()
                 proposal = self.action_selector.choose(snapshot, now)
 
-                # Step 3 - Write: the order to the robot, and what was sent.
+                # Step 3 - Write: the command to the robot, and what was sent.
                 command = self.motion_generator.tick(now, proposal)
                 self._execute(command, reachy_mini, robot, snapshot)
                 tick_due_at = self._wait_for_next_tick(tick_due_at + self.TICK_S)
@@ -105,10 +95,9 @@ class RobotController:
             # Before going to sleep, which plays its own sound.
             self.sound_player.stop()
             self._set_move_playing(robot, True)
-            # With the connection to the daemon lost, both calls fail too: one
-            # log line, so the error that stopped the loop stays the last printed.
-            # The SDK reports a lost connection two ways: ConnectionError once it
-            # has noticed (about 1 s), ConnectionClosed from websockets before.
+            # With the connection lost, both calls fail too: only a warning, so the
+            # error that stopped the loop stays the last printed. The SDK raises
+            # ConnectionError once it has noticed (about 1 s), ConnectionClosed before.
             try:
                 reachy_mini.goto_sleep()
                 reachy_mini.disable_motors()
@@ -132,7 +121,6 @@ class RobotController:
             robot: Where to record what was sent.
             snapshot: The state at this tick.
         """
-        # Each sound is due now: it is only in the command on its tick.
         for sound in command.sounds:
             self.sound_player.play(sound)
         reachy_mini.set_target(

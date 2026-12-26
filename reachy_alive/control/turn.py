@@ -7,10 +7,8 @@ from dataclasses import dataclass
 class Turn:
     """A turn of one axis toward an angle, easing out along a min-jerk curve.
 
-    From a standstill it eases in too: the SDK's min-jerk curve. A turn can
-    also start already moving, at from_speed_rad_s, when a new target comes
-    mid-turn: it then bends toward the new target instead of stopping first,
-    and still arrives still. One fifth-degree polynomial covers both.
+    It can start already moving, at from_speed_rad_s, when a new target comes
+    mid-turn: it then bends toward it instead of stopping first.
 
     Attributes:
         from_rad: Where the turn starts, in radians: left of the robot's front

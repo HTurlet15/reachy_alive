@@ -13,12 +13,9 @@ logger = logging.getLogger(__name__)
 class IdleManager:
     """Proposes, now and then, an idle move.
 
-    It never drives the robot: it proposes a move to the ActionSelector,
-    which has the MotionGenerator play it, and proposes nothing the rest of the
-    time. Idle moves come at random intervals, within the range the settings hold. Each delay is
-    drawn as soon as it starts running: a new range applies from the next
-    idle move on. It reads no clock: the ActionSelector tells it how long the
-    robot has been idle.
+    The delay before each one is random, within the range the settings hold.
+    It is drawn as soon as it starts running: a new range applies from the
+    next idle move on.
     """
 
     def __init__(self, idle_moves: list[Move]) -> None:
@@ -38,12 +35,8 @@ class IdleManager:
 
         Args:
             snapshot: The state at this tick.
-            idle_for_s: How long the robot has been idle: breathing since its
-                last move ended, and face following inactive.
-
-        Returns:
-            A proposal to start a random idle move once that wait has run
-            out, otherwise None.
+            idle_for_s: How long the robot has been breathing with no face to
+                follow.
         """
         if self._idle_move_after_s is None:
             self._idle_move_after_s = random.uniform(*snapshot.settings.idle_move_interval_range_s)
