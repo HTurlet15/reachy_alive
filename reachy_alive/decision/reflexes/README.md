@@ -20,7 +20,7 @@ the behaviour tree.
 ## Face following, from the image to the head
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph perception["perception/vision/ — its own thread"]
         sense["VisionSense + the SDK's FaceDetector<br/>search, detect"] --> detector["FacePresenceDetector + FaceTracker<br/>place, predict, associate, correct;<br/>appeared / lost"]
     end
