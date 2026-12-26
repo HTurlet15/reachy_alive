@@ -11,14 +11,10 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from reachy_mini.vision.face_detector import Face, FaceDetector
+from reachy_mini.vision.face_detector import Face
 
 from reachy_alive.control.commands import MeasuredPose
 from reachy_alive.frames import camera_to_image, world_to_camera
-from reachy_alive.perception.vision.face_finder import (
-    FaceFinder,
-    ScoredFace,
-)
 from reachy_alive.perception.vision.vision_measurements import CameraInfo, FaceDetection, ImageBox
 from reachy_alive.perception.vision.vision_sense import VisionSense
 from reachy_alive.state.state import State
@@ -56,14 +52,14 @@ def test_an_object_half_as_wide_is_twice_as_far():
     assert math.isclose(far_m, 2 * near_m)
 
 
-# One face, as the face finder found it
+# One face, as the SDK's FaceDetector found it
 
 
 def face_box(
     left_px, top_px, width_px, nose=(0.0, 0.0), score=0.9, right_eye=(0.0, 0.0), left_eye=(0.0, 0.0)
-) -> ScoredFace:
-    """A square face box, as the face finder (YuNet) gives it."""
-    return ScoredFace(
+) -> Face:
+    """A square face box, as the SDK's FaceDetector (YuNet) gives it."""
+    return Face(
         bbox=(left_px, top_px, width_px, width_px),
         right_eye=right_eye,
         left_eye=left_eye,
@@ -88,17 +84,17 @@ def test_a_face_is_described_by_its_box_eyes_nose_and_score():
     )
 
 
-# Whole images, from a made-up camera and face detector
+# Whole images, from a made-up camera and a stand-in for the SDK's FaceDetector
 
 
-class FakeFaceFinder:
+class FakeFaceDetector:
     """Finds the faces it is given, and remembers the size of the image it was shown."""
 
-    def __init__(self, faces: list[ScoredFace]) -> None:
+    def __init__(self, faces: list[Face]) -> None:
         self.faces = faces
         self.image_shape: tuple[int, ...] | None = None
 
-    def detect(self, image: np.ndarray) -> list[ScoredFace]:
+    def detect(self, image: np.ndarray) -> list[Face]:
         self.image_shape = image.shape
         return self.faces
 
@@ -112,9 +108,9 @@ def make_sense(image=CAMERA_IMAGE, faces=(), has_camera=True, head_pose=None):
         get_current_head_pose=lambda: measured,
     )
     state = State()
-    face_finder = FakeFaceFinder(list(faces))
-    sense = VisionSense(reachy_mini, state.settings, state.robot, state.vision, face_finder)
-    return sense, state, face_finder
+    face_detector = FakeFaceDetector(list(faces))
+    sense = VisionSense(reachy_mini, state.settings, state.robot, state.vision, face_detector)
+    return sense, state, face_detector
 
 
 def test_the_image_is_dated_when_the_camera_took_it_not_when_it_was_asked_for():
@@ -130,11 +126,11 @@ def test_the_image_is_dated_when_the_camera_took_it_not_when_it_was_asked_for():
 
 
 def test_faces_are_found_in_a_shrunk_image():
-    sense, _, face_finder = make_sense()
+    sense, _, face_detector = make_sense()
 
     sense.perceive(now=0.0)
 
-    assert face_finder.image_shape == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
+    assert face_detector.image_shape == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
 
 
 def test_the_camera_is_described_for_the_shrunk_image():
@@ -167,52 +163,17 @@ def test_without_a_camera_the_sense_is_unavailable():
     assert sense.is_available() is False
 
 
-# The face finder keeps each face's score
-
-
-def yunet_outputs(scores_by_cell: dict[int, float]) -> dict[str, np.ndarray]:
-    """YuNet's raw outputs for a 32 x 32 image: a face at each given cell of stride 8."""
-    outputs = {}
-    for stride in (8, 16, 32):
-        cells = (32 // stride) ** 2
-        score = np.zeros((1, cells, 1), dtype=np.float32)
-        if stride == 8:
-            for cell, cell_score in scores_by_cell.items():
-                score[0, cell, 0] = cell_score
-        outputs[f"cls_{stride}"] = score
-        outputs[f"obj_{stride}"] = score
-        outputs[f"bbox_{stride}"] = np.zeros((1, cells, 4), dtype=np.float32)
-        outputs[f"kps_{stride}"] = np.zeros((1, cells, 10), dtype=np.float32)
-    return outputs
-
-
-def test_the_face_finder_finds_the_same_faces_as_the_sdk_with_their_score():
-    # Two far apart faces, so none hides the other; cls = obj, so score = cls.
-    outputs = yunet_outputs({0: 0.9, 15: 0.7})
-    sdk_finder = FaceDetector.__new__(FaceDetector)
-    finder = FaceFinder.__new__(FaceFinder)
-    for each in (sdk_finder, finder):
-        each._score_threshold, each._nms_threshold = 0.6, 0.3
-
-    sdk_faces = sdk_finder._decode(outputs, width=32)
-    faces = finder._decode(outputs, width=32)
-
-    without_score = [Face(face.bbox, face.right_eye, face.left_eye, face.nose) for face in faces]
-    assert without_score == sdk_faces
-    assert [face.score for face in faces] == pytest.approx([0.9, 0.7])
-
-
 # Tracking a face in view: faster, and on a crop around it
 
 
-class CropFaceFinder:
+class CropFaceDetector:
     """Finds a face in the middle of each image it is shown, if `found`; remembers their shapes."""
 
     def __init__(self, found=True) -> None:
         self.found = found
         self.image_shapes = []
 
-    def detect(self, image: np.ndarray) -> list[ScoredFace]:
+    def detect(self, image: np.ndarray) -> list[Face]:
         self.image_shapes.append(image.shape)
         if not self.found:
             return []
@@ -233,36 +194,36 @@ class CropFaceFinder:
 def tracking(found=True):
     """A vision sense with a face in view 1 m ahead, the head measured straight ahead."""
     sense, state, _ = make_sense()
-    finder = CropFaceFinder(found)
-    sense._face_finder = finder
+    face_detector = CropFaceDetector(found)
+    sense._face_detector = face_detector
     state.robot.record_measured_pose(MeasuredPose(at=time.monotonic(), T_world_head=np.eye(4)))
     track = FaceTrack(
         perceived_at=0.0, position_world_m=(1.0, 0.0, 0.0), velocity_world_m_s=(0.0, 0.0, 0.0)
     )
     state.vision.record_face_appeared(0.0, track)
-    return sense, finder
+    return sense, face_detector
 
 
 def test_with_no_face_in_view_the_whole_image_is_searched_5_times_a_second():
     sense, _, _ = make_sense()
-    finder = CropFaceFinder()
-    sense._face_finder = finder
+    face_detector = CropFaceDetector()
+    sense._face_detector = face_detector
 
     sense.perceive(now=0.0)
 
     assert sense.period_s() == VisionSense.PERIOD_S
-    assert finder.image_shapes == [(IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)]
+    assert face_detector.image_shapes == [(IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)]
 
 
 def test_a_face_in_view_is_looked_for_in_a_small_crop_15_times_a_second():
-    sense, finder = tracking()
+    sense, face_detector = tracking()
 
     sense.perceive(now=0.0)
 
     assert sense.period_s() == VisionSense.TRACKING_PERIOD_S
-    crop_height_px, crop_width_px = finder.image_shapes[0][:2]
+    crop_height_px, crop_width_px = face_detector.image_shapes[0][:2]
     assert crop_height_px == crop_width_px <= 2 * VisionSense.CROP_PX
-    assert len(finder.image_shapes) == 1  # found in the crop: the whole image is not searched
+    assert len(face_detector.image_shapes) == 1  # found in the crop: no whole image searched
 
 
 def test_a_face_found_in_the_crop_is_placed_where_the_track_projects():
@@ -278,12 +239,12 @@ def test_a_face_found_in_the_crop_is_placed_where_the_track_projects():
 
 
 def test_a_crop_with_no_face_falls_back_to_the_whole_image():
-    sense, finder = tracking(found=False)
+    sense, face_detector = tracking(found=False)
 
     sense.perceive(now=0.0)
 
-    assert len(finder.image_shapes) == 2
-    assert finder.image_shapes[-1] == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
+    assert len(face_detector.image_shapes) == 2
+    assert face_detector.image_shapes[-1] == (IMAGE_HEIGHT_PX, IMAGE_WIDTH_PX, 3)
 
 
 def test_the_whole_image_is_the_region_of_interest_with_no_face_in_view():

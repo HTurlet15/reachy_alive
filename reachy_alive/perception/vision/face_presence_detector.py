@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class FacePresenceDetector(Detector):
-    """Decides when a face appears and leaves, despite the face detector's flickers.
+    """Decides when a face appears and leaves, despite flickers in what each image shows.
 
     A face appears once seen without a break for APPEAR_AFTER_S, and leaves once
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
@@ -33,7 +33,7 @@ class FacePresenceDetector(Detector):
     APPEAR_AFTER_S = 0.4
     # Long enough to bridge the images where a far face is missed.
     DISAPPEAR_AFTER_S = 1.0
-    # How sure the face finder must be to count a face as seen. A face in
+    # How sure the SDK's FaceDetector must be to count a face as seen. A face in
     # view is kept down to END_SCORE: half hidden or at the image's edge, its
     # score drops. Tuned on the robot.
     START_SCORE = 0.6

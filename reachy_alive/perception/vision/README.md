@@ -13,7 +13,7 @@ only if the crop has no face. It describes the image, never the room:
 - `faces`: every face in view, widest (nearest) first. Each `FaceDetection`
   is in pixels of the image: its `box` (an `ImageBox`: left, top, width,
   height), its nose and eyes (`nose_image_px`, `right_eye_image_px`,
-  `left_eye_image_px`); and its `score`, how sure the face finder is that it
+  `left_eye_image_px`); and its `score`, how sure the SDK's `FaceDetector` is that it
   is a face (0 to 1). The sense reports every
   face down to `MIN_FACE_SCORE`, below which it is noise: detectors decide
   which ones count.
@@ -49,7 +49,7 @@ flowchart LR
     subgraph sense["VisionSense: one image"]
         predict["1 · Predict<br/>_predict<br/>where the face<br/>was last seen"] --> search
         search["2 · Search<br/>_search<br/>a crop around it,<br/>or the whole image"] --> detect
-        detect["3 · Detect<br/>_detect, with FaceFinder<br/>(YuNet)"]
+        detect["3 · Detect<br/>_detect, with the SDK's<br/>FaceDetector (YuNet)"]
     end
     detect -->|"VisionMeasurements"| score
     subgraph presence["FacePresenceDetector: across images"]
@@ -86,7 +86,7 @@ What the robot then does with the face, from the facts to the head:
 
 ## Watch out for
 
-- **Faces flicker.** The face finder sometimes imagines a face in a single
+- **Faces flicker.** The SDK's `FaceDetector` sometimes imagines a face in a single
   image, and misses a far face for a few. Wait before deciding a face came
   or went.
 - **A face's score drops** when it is half hidden or at the image's edge,
@@ -101,6 +101,9 @@ What the robot then does with the face, from the facts to the head:
   position control (P only, in Pollen's `hardware_config.yaml`).
 
 ## Detectors
+
+The SDK's `FaceDetector` finds faces in one image; our `…Detector`s turn
+measurements into facts about the world, such as "a face is in view".
 
 | Detector | Records | How |
 |---|---|---|

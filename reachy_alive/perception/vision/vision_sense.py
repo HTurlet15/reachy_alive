@@ -5,13 +5,10 @@ from dataclasses import replace
 
 import numpy as np
 from reachy_mini import ReachyMini
+from reachy_mini.vision.face_detector import Face, FaceDetector
 
 from reachy_alive.frames import camera_to_image, world_to_camera
 from reachy_alive.perception.sense import Sense
-from reachy_alive.perception.vision.face_finder import (
-    FaceFinder,
-    ScoredFace,
-)
 from reachy_alive.perception.vision.vision_measurements import (
     AVERAGE_FACE_WIDTH_M,
     CameraInfo,
@@ -36,12 +33,12 @@ class VisionSense(Sense):
     TRACKING_PERIOD_S = 0.067
     CROP_FACE_WIDTHS = 2.5
     MIN_CROP_SIDE_PX = 48
-    # The crop is shrunk to about this width before the face finder.
+    # The crop is shrunk to about this width before the SDK's FaceDetector.
     CROP_PX = 112
     # Wide enough to find a face up to about 2.5 m; each doubling costs about
     # twice the time to find faces.
     ANALYSED_WIDTH_PX = 320
-    # Below this, what the face finder reports is noise, not a face it saw.
+    # Below this, what the SDK's FaceDetector reports is noise, not a face it saw.
     MIN_FACE_SCORE = 0.3
     # How long before it arrives the camera took an image. Tuned on the robot
     # in the face-tracking spike: 0.05, 0.1 and 0.15 s tried.
@@ -53,24 +50,24 @@ class VisionSense(Sense):
         settings: Settings,
         robot: RobotState,
         vision: VisionFacts,
-        face_finder: FaceFinder | None = None,
+        face_detector: FaceDetector | None = None,
     ) -> None:
-        """Set up the face finder.
+        """Set up the SDK's FaceDetector.
 
         Args:
             reachy_mini: Connected robot instance, only read.
             settings: Where the sense learns whether the page switched it off.
             robot: Read only: where the head was, to place the crop.
             vision: Read only: where the face in view is tracked, to crop around it.
-            face_finder: Finds the faces in one image: the SDK's YuNet model,
-                keeping each face's score, by default; a stand-in in tests.
+            face_detector: Finds the faces in one image: the SDK's FaceDetector
+                (YuNet) by default; a stand-in in tests.
                 Not one of our detectors: it has no memory, no threshold of
                 ours, and records no fact.
         """
         super().__init__(reachy_mini, settings)
         self._robot = robot
         self._vision = vision
-        self._face_finder = face_finder or FaceFinder(score_threshold=self.MIN_FACE_SCORE)
+        self._face_detector = face_detector or FaceDetector(score_threshold=self.MIN_FACE_SCORE)
 
     def period_s(self) -> float:
         """Return TRACKING_PERIOD_S while a face is in view, PERIOD_S otherwise."""
@@ -168,7 +165,7 @@ class VisionSense(Sense):
         whole = ImageBox.whole(camera)
         if roi != whole:
             crop, scale = roi.cut(image, step, self.CROP_PX)
-            found = self._face_finder.detect(crop)
+            found = self._face_detector.detect(crop)
             if found:
                 return [
                     replace(
@@ -184,11 +181,11 @@ class VisionSense(Sense):
                     )
                     for face in found
                 ], roi
-        return self._face_finder.detect(small_image), whole
+        return self._face_detector.detect(small_image), whole
 
     @staticmethod
-    def to_face_detection(face: ScoredFace) -> FaceDetection:
-        """Describe a face found by the face finder."""
+    def to_face_detection(face: Face) -> FaceDetection:
+        """Describe a face found by the SDK's FaceDetector."""
         return FaceDetection(
             box=ImageBox(*(float(value) for value in face.bbox)),
             nose_image_px=(float(face.nose[0]), float(face.nose[1])),

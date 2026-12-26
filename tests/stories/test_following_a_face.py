@@ -45,7 +45,7 @@ def standing_at(yaw_deg: float, distance_m: float = 1.2) -> tuple[float, float, 
 
 
 def seen_from(head_pose: np.ndarray, nose_world_m) -> FaceDetection | None:
-    """How the camera sees a nose from this head pose, as the face finder reports it.
+    """How the camera sees a nose from this head pose, as VisionSense reports it.
 
     None if the nose is behind the camera.
     """
