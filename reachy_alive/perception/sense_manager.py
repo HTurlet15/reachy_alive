@@ -1,9 +1,4 @@
-"""SenseManager: runs the robot's senses, and carries their measurements to the detectors.
-
-A sense describes each reading of its sensor by its measurements. A detector reads
-them and records facts. Neither knows the other: SenseManager carries the measurements.
-Any `*_detector.py` file in a sense's folder is one of its detectors.
-"""
+"""SenseManager: runs the robot's senses, and carries their measurements to the detectors."""
 
 import importlib
 import inspect
@@ -76,11 +71,7 @@ class SenseManager:
         self._threads: list[threading.Thread] = []
 
     def available_sense_names(self) -> list[str]:
-        """Return what the page can switch off: each available sense, or its parts.
-
-        A sense without its sensor, such as hearing without microphones, isn't
-        run: there is nothing to switch, so the page isn't offered it.
-        """
+        """Return what the page can switch off: each sense that has its sensor, or its parts."""
         names = []
         for sense, _ in self._senses:
             if sense.is_available():
@@ -113,9 +104,8 @@ class SenseManager:
     def find_detectors(sense_folder: ModuleType, facts, robot: RobotState) -> list:
         """Build each detector of a sense's folder, with the sense's facts and the robot's state.
 
-        A detector is a class that inherits Detector, written in a
-        `*_detector.py` file of that folder. A file that fails to load is skipped, so the
-        other detectors still run.
+        A detector is a subclass of Detector in a `*_detector.py` file. A file
+        that fails to load is skipped, so the other detectors still run.
         """
         detectors = []
         for file in pkgutil.iter_modules(sense_folder.__path__):
@@ -142,12 +132,9 @@ class SenseManager:
     ) -> None:
         """Run a sense until stop_event is set, handing its measurements to its detectors.
 
-        Each turn, while the page has the sense switched on: perceive, hand the
-        measurements to every detector, then wait for the rest of its period_s(). Switched
-        off, the sense isn't read, so it costs nothing, and its detectors forget
-        what they knew: forgetting again changes nothing. A sense that fails is
-        logged and stopped. A detector that fails is switched off, so the sense
-        and the other detectors keep going.
+        While the page has the sense switched off, it isn't read and its
+        detectors forget. A sense that fails stops; a detector that fails is
+        switched off alone.
 
         Args:
             sense: The sense to run.

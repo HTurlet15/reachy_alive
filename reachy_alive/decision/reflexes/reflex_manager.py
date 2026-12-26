@@ -7,9 +7,7 @@ from reachy_alive.state.state import StateSnapshot
 class ReflexManager:
     """Asks its reflexes in order of priority; the first one that proposes wins.
 
-    Two reflexes may react on the same tick, and only one proposal goes on to
-    the ActionSelector: the order decides, and it is set in one place, where
-    the manager is built. A reflex that loses is asked again on the next tick.
+    A reflex that loses is asked again on the next tick.
     """
 
     def __init__(self, reflexes: list) -> None:

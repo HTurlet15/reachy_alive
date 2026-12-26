@@ -1,17 +1,8 @@
 """Face following: the robot looks at a face, and follows it while the face holds its attention.
 
-Three classes, one job each:
-- FaceAttention decides when to look: it starts on a new face, stays
-  while the face is interesting, and ends once it is lost or the interest
-  runs out.
-- HeadAim decides where: a little below the face, re-aimed only when
-  the face moved more than its jitter, and along its path for a moment
-  once it is unseen.
-- FaceFollowing puts them together into a Proposal on every tick.
-
-Every value says in its comment how it was chosen, most of them on the
-robot. decision/reflexes/README.md walks through one face, file by file, and
-tests/stories/test_following_a_face.py runs that walk-through.
+FaceAttention decides when to look, HeadAim decides where, and FaceFollowing
+puts them together into a Proposal. decision/reflexes/README.md walks through
+one face, and tests/stories/test_following_a_face.py runs that walk-through.
 """
 
 import logging
@@ -37,12 +28,9 @@ class AttentionChange(Enum):
 class FaceFollowing:
     """Looks at a face when it appears, follows it, and lets go once attention ends.
 
-    A continuous behaviour: the ActionSelector ticks it on every tick the
-    robot is free, in its own slot below the page. It proposes only when where
-    to look changes, and says on every tick whether it is active: while it is,
-    the ActionSelector plays no idle move. It only proposes directions: the
-    head turns toward the face, and the body follows if the turn is large.
-    Letting go brings the head back over the body, which stays where it turned.
+    A continuous behaviour: ticked whenever no move plays, it proposes only when
+    where to look changes. Letting go brings the head back over the body, which
+    stays where it turned.
     """
 
     def __init__(self) -> None:
@@ -51,7 +39,7 @@ class FaceFollowing:
         self._aim = HeadAim()
 
     def tick(self, snapshot: StateSnapshot, now: float) -> TickResult:
-        """Decide once for this tick: the order to send, if any, and whether it is active.
+        """Return this tick's order, if any, and whether it is active.
 
         Reads: snapshot.vision, snapshot.hearing, and snapshot.robot for where
         the body faces.
@@ -72,7 +60,6 @@ class FaceFollowing:
     ) -> Proposal | None:
         """Return this tick's order: look at a face, follow it, or let go; otherwise None.
 
-        The attention says what changed on this tick, and one of three cases follows:
         - Case 1 - Start: the attention just turned to a face; the head turns toward it.
         - Case 2 - Let go: the attention just ended; the head comes back over the body.
         - Case 3 - Follow: the attention stays on a face in view; the head re-aims
@@ -114,24 +101,18 @@ def _body_yaw_world_rad(snapshot: StateSnapshot) -> float:
 class FaceAttention:
     """When to look: whether the robot's attention is on a face.
 
-    It reacts to each appearance once: a face that stays in view is not a new
-    one. The attention stays on the face while it is in view, and
-    HOLD_AFTER_FACE_LOST_S after the detector is sure it is lost, but never
-    more than FACE_INTEREST_MAX_S after the interest was last renewed: when
-    the face appeared, or while someone speaks with the face in view. So
-    speech alone holds nothing: a lost face is let go of soon, even while
-    someone speaks. A face that comes back brings the attention back, and
-    someone speaking while a face is in view brings it back to that face.
+    - It starts when a face appears, once per appearance, or when someone
+      speaks while a face is in view.
+    - It ends once the face is lost, even if someone speaks, or
+      FACE_INTEREST_MAX_S after the interest was last renewed: when the face
+      appeared, or someone last spoke with it in view.
 
     update decides once per tick; is_held and idle_for_s give that decision.
     """
 
-    # How long it keeps looking at the empty spot once the detector is sure
-    # the face is lost (last_face_loss_confirmed_at); the detector already waited
-    # DISAPPEAR_AFTER_S for that. Tuned on the robot: 0, about 1.2 s after the
-    # last sighting in all; longer leaves it staring where nobody is.
+    # On top of the detector's own wait, DISAPPEAR_AFTER_S. Tuned on the robot:
+    # longer leaves it staring where nobody is.
     HOLD_AFTER_FACE_LOST_S = 0.0
-    # How long a face in view keeps its interest once it was last renewed.
     # A cap, not a measure: habituation will decide how long a face is worth looking at.
     FACE_INTEREST_MAX_S = 10.0
 
@@ -147,7 +128,7 @@ class FaceAttention:
         self._ended_at: float | None = None
 
     def update(self, snapshot: StateSnapshot, now: float) -> AttentionChange | None:
-        """Decide this tick's attention from the faces and speech, and return what changed.
+        """Decide this tick's attention, and return what changed.
 
         Reads: snapshot.vision, snapshot.hearing.
 
@@ -203,12 +184,7 @@ class FaceAttention:
         return AttentionChange.STARTED
 
     def _face_still_interesting(self, vision: VisionSnapshot, now: float) -> bool:
-        """Return whether the face still holds the interest.
-
-        While it is in view, and HOLD_AFTER_FACE_LOST_S after the detector was
-        sure it was lost; never more than FACE_INTEREST_MAX_S after the
-        interest was last renewed.
-        """
+        """Return whether the face still holds the interest."""
         if now - self._interest_renewed_at >= self.FACE_INTEREST_MAX_S:
             return False
         if vision.is_face_in_view:
@@ -220,29 +196,22 @@ class FaceAttention:
 
 
 class HeadAim:
-    """Where to look: the head's aim at a face, a little below it, re-aimed only when it moves.
+    """Where to look: the head's aim at a face, a little below it, re-aimed only when it moves."""
 
-    It returns LookAt orders, and remembers the last aim at the face.
-    """
-
-    # How long the head takes to turn. Checked on the robot in the face-tracking spike.
+    # Checked on the robot.
     TURN_DURATION_S = 1.0
-    # How far below the face it looks: it feels better than straight into
-    # the eyes, and points the microphones at the mouth. Pollen's daemon uses
-    # 15°; tuned on the robot: 5° looks too high, 10° right.
+    # It feels better than straight into the eyes, and points the microphones at
+    # the mouth. Tuned on the robot: 5° looks too high.
     LOOK_BELOW_FACE_DEG = 10.0
-    # Below this, the face's jitter: no re-aim. A still face jitters 0.3 to 0.4° (median),
-    # under 1.2° 95 % of the time; checked on the robot in the face-tracking spike.
+    # Above the jitter of a still face: under 1.2° 95 % of the time, measured on the robot.
     FOLLOW_THRESHOLD_DEG = 2.0
-    # How long a re-aim takes. Tuned on the robot: 0.3 s keeps up better than 0.5 s.
+    # Tuned on the robot: 0.3 s keeps up better than 0.5 s.
     FOLLOW_DURATION_S = 0.3
-    # Coasting: a face unseen for COAST_AFTER_S is looked for along its path,
-    # COAST_S of it at most, never farther than COAST_MAX_DEG from where it
-    # was last seen. Checked on the robot in the face-tracking spike: a face
-    # rising out of the image is found again 10 to 13° away; a 12° cap was too short.
-    # A bit more than one image (VisionSense.PERIOD_S, 0.2 s): one missed image is a flicker.
+    # Coasting: a face unseen is looked for along its path, up to COAST_S of it.
+    # It starts after a bit more than one image (VisionSense.PERIOD_S): one missed is a flicker.
     COAST_AFTER_S = 0.25
     COAST_S = 0.5
+    # From where the face was last seen. Checked on the robot: 12° was too short.
     COAST_MAX_DEG = 30.0
 
     def __init__(self) -> None:
@@ -261,11 +230,7 @@ class HeadAim:
         """Re-aim at the face it follows, in five steps; None if the head should stay.
 
         - Step 1 - Target: the face's direction, where it was last seen.
-        - Step 2 - Coasting: once an image no longer had the face, and it is
-          unseen for COAST_AFTER_S (it left the image, say), the target moves
-          along its path, with the speed perception estimated: COAST_S of
-          path at most, and COAST_MAX_DEG at most from where it was last
-          seen, in total.
+        - Step 2 - Coasting: if the face is unseen, the target moves along its path.
         - Step 3 - Aim offset: LOOK_BELOW_FACE_DEG below the target.
         - Step 4 - Threshold: stop there if the aim moved less than
           FOLLOW_THRESHOLD_DEG, the face's jitter.
@@ -294,7 +259,7 @@ class HeadAim:
         return self._look_at(aim_world_rad, self.FOLLOW_DURATION_S)
 
     def back_over_body(self, body_yaw_world_rad: float) -> LookAt:
-        """Return the head over the body, level, in TURN_DURATION_S: where it looks once it lets go.
+        """Return the order to bring the head back over the body, level.
 
         Args:
             body_yaw_world_rad: Where the body faces, left of the robot's front.
@@ -318,8 +283,7 @@ class HeadAim:
             target_world_rad: Where the face was last seen: yaw, then pitch.
             now: This tick's time.monotonic() reading.
         """
-        # The track's age alone is not enough: it also counts the time to
-        # find the face, so a face still seen would look unseen for a moment.
+        # The track's age alone is not enough: it includes the time taken to find the face.
         seen_in_last_image = last_image_at is None or last_image_at <= last_face_track.perceived_at
         unseen_s = now - last_face_track.perceived_at
 
@@ -333,8 +297,7 @@ class HeadAim:
             last_face_track.position_world_m_at(last_face_track.perceived_at + coast_s)
         )
 
-        # 3. In total, never farther than COAST_MAX_DEG from where it was last
-        # seen: the step keeps its direction and gets shorter.
+        # 3. Never farther than COAST_MAX_DEG: the step keeps its direction and gets shorter.
         step_yaw_rad = coasted_world_rad[0] - target_world_rad[0]
         step_pitch_rad = coasted_world_rad[1] - target_world_rad[1]
         step_rad = np.hypot(step_yaw_rad, step_pitch_rad)

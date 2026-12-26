@@ -15,8 +15,7 @@ ANTENNA_FREQUENCY_HZ = 0.25
 def breathing_pose(breathing_for_s: float) -> tuple[np.ndarray, np.ndarray]:
     """Return the head and antenna pose for continuous breathing.
 
-    At 0 s this is the neutral pose, where every move ends, so
-    breathing can restart from 0 after a move without a jump.
+    At 0 s it is the neutral pose, where every move ends: no jump after a move.
 
     Args:
         breathing_for_s: How long the robot has been breathing, in seconds.

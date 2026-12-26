@@ -13,21 +13,16 @@ logger = logging.getLogger(__name__)
 class SpeechDetector(Detector):
     """Turns the voice probability into speech that starts and ends: Silero's own recipe.
 
-    Speech starts on the first frame where the voice is clear. It ends once
-    the voice has been gone for a while: a short dip between words doesn't
-    end it. Silero's VADIterator does the same (silero-vad 6.3),
-    with its thresholds; the time to end is ours.
+    Speech starts on the first frame where the voice is clear, and ends once it
+    has been gone for END_AFTER_S. Same thresholds as Silero's VADIterator
+    (silero-vad 6.3); the time to end is ours.
     """
 
     # At or above this, the voice is clear: speech starts, or goes on.
     START_PROBABILITY = 0.5
-    # Under this, the voice is gone. In between, the voice is unsure: it
-    # neither starts speech, nor ends it, nor brings it back.
+    # Under this, the voice is gone. In between, it is unsure: nothing changes.
     END_PROBABILITY = 0.35
-    # How long the voice must stay gone for speech to end. Silero's default
-    # is 0.1 s. Measured on recordings of someone talking with the app
-    # running: 0.3 s cut continuous talk into 29 pieces, 0.1 s into 39.
-    # Checked on the robot in the face-tracking spike.
+    # Silero's 0.1 s cuts continuous talk into more pieces: 39 against 29, on recordings.
     END_AFTER_S = 0.3
 
     def __init__(self, facts: HearingFacts, robot: RobotState) -> None:
@@ -36,7 +31,7 @@ class SpeechDetector(Detector):
         self.forget()
 
     def forget(self) -> None:
-        """Forget the speech going on: the sense can no longer tell whether someone speaks."""
+        """Forget the speech going on, and record that it ended."""
         self._speaking = False
         # While speaking: the frame where the voice went, until it comes back.
         self._voice_gone_frame: HearingMeasurements | None = None

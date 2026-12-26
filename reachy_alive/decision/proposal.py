@@ -9,9 +9,6 @@ from reachy_alive.moves.base import Move
 class LookAt:
     """An order: look there, and take this long to get there.
 
-    An order, like move_to_start: the head follows it, and the
-    MotionGenerator keeps where the head points now.
-
     Attributes:
         yaw_world_rad: Where to look, left of the robot's front, in radians.
         pitch_world_rad: How far below level, in radians; negative looks up,
@@ -27,12 +24,7 @@ class LookAt:
 
 @dataclass(frozen=True)
 class Proposal:
-    """What a decision-maker wants the robot to do: orders for one tick.
-
-    Every decision-maker returns one, in the same shape: the ActionSelector
-    compares them by priority, and hands the one it chooses to the
-    MotionGenerator, unchanged. An order, not a fact: it is used once, on the
-    tick it is chosen, and never stored in the state.
+    """What a decision-maker wants the robot to do: orders for one tick, never stored in the state.
 
     Attributes:
         source: Who proposes it: "page", "idle", "face_following", or "try-move" today.
@@ -50,9 +42,8 @@ class Proposal:
 class TickResult:
     """What a continuous behaviour says on one tick: its order, if any, and whether it is active.
 
-    An order is rare, sent only when what the behaviour wants changes, so
-    "no order" does not mean "not active": is_running says that. The first
-    step toward behaviour-tree nodes, whose tick returns a status.
+    "No order" does not mean "not active": an order is sent only when what the
+    behaviour wants changes.
 
     Attributes:
         proposal: A new order, or None.

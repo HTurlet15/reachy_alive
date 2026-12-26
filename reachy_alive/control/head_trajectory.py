@@ -10,17 +10,13 @@ from reachy_alive.frames import head_pose_world
 class HeadTrajectory:
     """Where the head points at each moment, on its way to the last place it was told to look.
 
-    It never moves anything: it remembers the head's path, and answers where
-    the head looks at any moment, left or right (yaw) and up or down (pitch):
-    the look direction. A move or breathing is written as if looking straight
-    ahead, an offset; the head pose sent is that offset turned toward the
-    look direction (frames.head_pose_world).
+    A move or breathing is written as if looking straight ahead, an offset: the
+    head pose sent is that offset turned where the head looks.
     """
 
     def __init__(self) -> None:
         """Start pointing straight ahead, level."""
-        # One turn per angle; both are set together, so they start and
-        # arrive together.
+        # Always set together, so they start and arrive together.
         self._yaw_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
         self._pitch_turn = Turn(from_rad=0.0, to_rad=0.0, started_at=0.0, duration_s=0.0)
 

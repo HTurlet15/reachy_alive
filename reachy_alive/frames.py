@@ -7,8 +7,7 @@ is in pixels from its top-left corner. `T_a_b` is the 4x4 transform from
 frame b to frame a: `T_world_head @ T_head_camera` is `T_world_camera`.
 
 A direction is a yaw (left of the robot's front) and a pitch (below level),
-like the SDK's head. Numbers and numpy arrays only: this module knows none
-of the app's types, so every layer may use it.
+like the SDK's head. Numbers and numpy arrays only, so every layer may use it.
 """
 
 import numpy as np
@@ -115,12 +114,12 @@ def head_pose_world(
 ) -> np.ndarray:
     """Return the head pose to send: the offset, turned toward a look direction.
 
-    The offset is a pose written as if looking straight ahead (a move,
-    breathing). It is tilted first, then turned: tilting a head that already
-    faces sideways would roll it instead.
+    Tilted first, then turned: tilting a head that already faces sideways would
+    roll it instead.
 
     Args:
-        offset_pose: 4x4 head pose, written looking straight ahead.
+        offset_pose: 4x4 head pose written as if looking straight ahead (a
+            move, breathing).
         yaw_world_rad: Where the head looks, left of the robot's front.
         pitch_world_rad: How far below level.
     """

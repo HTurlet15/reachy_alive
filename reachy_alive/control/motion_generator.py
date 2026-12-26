@@ -11,45 +11,32 @@ from reachy_alive.decision.proposal import Proposal
 class MotionGenerator:
     """Turns the proposals chosen into trajectories, and reads one command per tick from them.
 
-    It never chooses. Each proposal the ActionSelector chose is an order for
-    one tick only, like a cassette put into a player: each order goes to its
-    trajectory, which then follows it on its own. Each tick, every
-    trajectory is brought to now, the orders first, then time; then the
-    command is read from them:
+    It never chooses. A proposal is an order for one tick, like a cassette put
+    into a player: its trajectory then follows it on its own.
 
     - the move trajectory: the move playing, then its way back to neutral;
-    - breathing, while no move plays, from its own clock;
-    - the head trajectory: where the head points; every pose is pointed there;
-    - the body trajectory: where the body faces; it follows the head when it
-      goes far.
+    - breathing, while no move plays;
+    - the head trajectory: where the head points;
+    - the body trajectory: where the body faces, following the head.
 
-    A move describes the head as an offset, written as if looking straight
-    ahead, so a yawn recorded facing the front is played toward whoever the
-    robot looks at. The ActionSelector only asks whether a move is playing, and
-    how long the robot has been breathing.
+    Moves and breathing are written as if looking straight ahead, then turned
+    where the head points: a yawn is played toward whoever the robot looks at.
     """
 
     def __init__(self) -> None:
         """Start breathing, straight ahead and level."""
-        # The move playing, then its way back; nothing while the robot breathes.
         self._move_trajectory = MoveTrajectory()
         # When the current stretch of breathing began; None while a move plays.
         self._breathing_started_at: float | None = None
-        # Where the head points at each moment, and where it is going. Its
-        # target is set only in _update_head_trajectory.
         self._head_trajectory = HeadTrajectory()
-        # Where the body faces at each moment; it follows the head.
         self._body_trajectory = BodyTrajectory()
 
     def tick(self, now: float, proposal: Proposal | None) -> RobotCommand:
-        """Return this tick's command: the current move, or breathing, where the head points.
+        """Return this tick's command.
 
         Args:
             now: This tick's time.monotonic() reading.
-            proposal: An order for this tick only: the proposal the
-                ActionSelector chose (a move to start, where to look, or
-                both). None on most ticks: a move is still playing, or
-                nothing was proposed.
+            proposal: The proposal chosen, for this tick only; None on most ticks.
         """
         self._update_trajectories(now, proposal)
         return self._command_at(now)
@@ -57,10 +44,8 @@ class MotionGenerator:
     def is_move_playing(self, now: float) -> bool:
         """Return whether a move, or its way back to neutral, is still to play.
 
-        Exact at now: the ActionSelector asks it to know whether it may choose.
-        Not RobotState.is_move_playing, which the senses read: that one is
-        recorded as each pose is sent, one tick later, and counts waking up
-        and going to sleep as moves too.
+        Not RobotState.is_move_playing, for the senses: that one comes one tick
+        later, and counts waking up and going to sleep as moves too.
         """
         return self._move_trajectory.is_playing(now)
 

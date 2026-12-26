@@ -5,14 +5,10 @@ There are two supported ways to write a move:
 - ``PhasedMove``: a move written in code, or mixed with a recording.
 - ``LibraryMove``: a move recorded in a Hugging Face dataset.
 
-Every move is a ``Move``: it answers the SDK's move contract, ``duration``
-and ``evaluate(t)``, plus the sounds it starts, ``sound_cues``. A move only
-describes itself: the MotionGenerator cuts it into one pose per tick, and only
-the RobotController talks to the robot.
+Every move is a ``Move``. It only describes itself, and never talks to the robot.
 
-Two helpers shape motion: ``interpolate`` eases a value from one pose to
-another, ``alternating_sign`` times shakes and trembles. Keep alternations
-at 0.02 s per side or slower.
+Two helpers shape motion: ``interpolate`` goes from one pose to another,
+``alternating_sign`` times shakes and trembles.
 
 See ``moves/README.md`` for how to make a move.
 """
@@ -57,10 +53,8 @@ class SoundCue:
 def alternating_sign(elapsed_s: float, half_period_s: float) -> int:
     """Return +1 or -1, switching every half_period_s seconds.
 
-    For motion that alternates rather than interpolates -- a shake or a
-    tremble. Based on time, not on ticks, so the rhythm doesn't depend on
-    how often the pose is updated. Keep half_period_s at 0.02 s or more:
-    faster alternations don't reach the robot.
+    For a shake or a tremble. Keep half_period_s at 0.02 s or more: faster
+    alternations don't reach the robot.
 
     Args:
         elapsed_s: Seconds since the move started.
@@ -74,9 +68,6 @@ def alternating_sign(elapsed_s: float, half_period_s: float) -> int:
 
 def interpolate(start: float, end: float, p: float) -> float:
     """Return the value p of the way from start to end.
-
-    For motion that eases from one pose to another within a phase: p = 0
-    gives start, p = 1 gives end.
 
     Args:
         start: Value at the start of the motion.
@@ -92,10 +83,8 @@ def interpolate(start: float, end: float, p: float) -> float:
 class Move(ABC):
     """A discrete, one-off move the robot can play.
 
-    A move says what it does: it lasts ``duration`` seconds, ``evaluate(t)``
-    gives its pose at any time, and ``sound_cues`` the sounds it starts.
-    Before each play, ``draw_variations`` draws what changes from one play
-    to the next.
+    It lasts ``duration`` seconds, ``evaluate(t)`` gives its pose at any time
+    (the SDK's move contract), and ``sound_cues`` the sounds it starts.
 
     To write a move, subclass ``PhasedMove`` or use ``LibraryMove``.
     """
@@ -144,8 +133,7 @@ class PhasedMove(Move):
     """A move built as a sequence of phases, each timed by its own sound.
 
     Declare the phases in ``PHASE_SOUNDS`` and write ``_pose_at``; override
-    ``draw_variations`` to vary something between plays. Answers the SDK's move
-    contract, ``duration`` and ``evaluate(t)``, plus ``sound_cues``.
+    ``draw_variations`` to vary something between plays.
     """
 
     # Ordered phases and the sound each one starts with, e.g.
@@ -210,16 +198,15 @@ class PhasedMove(Move):
     ) -> tuple[np.ndarray, list[float], float]:
         """Return the pose for the running phase.
 
-        Only computes the pose: never talk to the robot here. Time anything
-        rhythmic in seconds from ``elapsed_s``, never by counting calls.
+        Never talk to the robot here. Time anything rhythmic in seconds from
+        ``elapsed_s``, never by counting calls.
 
         Args:
             phase: Name of the running phase.
             p: Progress within that phase, 0 to 1.
             elapsed_s: Seconds since the move started. Unlike ``p``, it
-                doesn't reset between phases -- for moves that read a
-                recording, which runs on a single timeline, and for motion
-                that alternates, through ``alternating_sign``.
+                doesn't reset between phases: for reading a recording, or for
+                ``alternating_sign``.
 
         Returns:
             (head pose, antennas in the SDK's order (right, left), body
@@ -285,11 +272,7 @@ class LibraryMove(Move):
 
 
 class ReturningToNeutral(Move):
-    """Eases the robot back to the neutral pose, from wherever it is.
-
-    The same path as the SDK's goto_target, which plays this GotoMove too;
-    here it runs one pose at a time, like any move.
-    """
+    """Eases the robot back to the neutral pose, along the same path as the SDK's goto_target."""
 
     DURATION_S = 0.5
 

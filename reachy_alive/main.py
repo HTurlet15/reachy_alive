@@ -42,33 +42,28 @@ class ReachyAlive(ReachyMiniApp):
             reachy_mini: Connected robot instance.
             stop_event: Set by the SDK to stop the app.
         """
-        # What the robot knows, shared across threads: what it senses, what it
-        # does, the page's settings. Each part goes only where it is read or written.
+        # What the robot knows, shared across threads.
         state = State()
 
-        # The moves idle picks from. The page can play the same moves, looked
-        # up by name, so two moves must never share one.
+        # The page plays the same moves, by name: two moves must never share one.
         idle_moves = self._build_idle_moves()
         idle_moves_by_name = {move.name: move for move in idle_moves}
         if len(idle_moves_by_name) != len(idle_moves):
             raise ValueError("Two moves share the same name")
 
-        # Every sound is made playable now, once: no move uploads anything
-        # while it plays, whether idle picks it or the page asks for it.
+        # Once, now: no move uploads anything while it plays.
         uploaded_names = upload_sounds(idle_moves, reachy_mini)
 
-        # The senses, each in its own thread: they read the robot and write
-        # facts to state, never driving it. Built before the routes,
-        # which need their names; started after.
-        # Records what the robot perceives and does, if REACHY_ALIVE_RECORD
-        # names a recording: scripts/replay.py replays it without the robot.
+        # Records only if REACHY_ALIVE_RECORD names a recording.
         recorder = recorder_from_environment()
         recorder.start()
+
+        # The senses, each in its own thread. Built before the routes, which
+        # need their names; started after.
         sense_manager = SenseManager(reachy_mini, state, recorder)
 
-        # The page's routes run in the web server's thread: they only drop
-        # their proposals in this queue and read the facts or change the settings,
-        # never touching the robot.
+        # The page's routes run in the web server's thread: they never touch the
+        # robot, only drop their proposals in this queue.
         move_requests: queue.Queue[Proposal] = queue.Queue()
         self.settings_app.include_router(
             create_router(
@@ -93,8 +88,8 @@ class ReachyAlive(ReachyMiniApp):
             action_selector, motion_generator, SoundPlayer(reachy_mini, uploaded_names), recorder
         )
 
-        # The control loop, in this thread, until the app stops. The senses
-        # stop first: the robot closes once run() returns.
+        # The control loop runs in this thread. The senses must stop before run()
+        # returns: the robot closes then.
         try:
             robot_controller.run(reachy_mini, state, stop_event)
         finally:

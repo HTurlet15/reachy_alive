@@ -1,13 +1,8 @@
 """Recorder: what the robot perceives and does, written to a file to replay it offline.
 
-Like a ROS bag: it records at the boundaries, where data comes in (each
-sense's measurements, in SenseManager) and goes out (the poses measured and
-sent, and the moves, in RobotController). scripts/replay.py feeds a
-recording back to the vision detector, without the robot.
-
-Switched on at launch: REACHY_ALIVE_RECORD=<name> writes
-recordings/<name>.jsonl, one JSON object per line. Switched off, a
-NullRecorder takes its place and does nothing.
+Like a ROS bag. REACHY_ALIVE_RECORD=<name> at launch writes
+recordings/<name>.jsonl; scripts/replay.py replays it. See ARCHITECTURE.md,
+"Recording a session, replaying it".
 """
 
 import dataclasses
@@ -22,7 +17,6 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
-# The environment variable that switches recording on, and names the file.
 RECORD_VARIABLE = "REACHY_ALIVE_RECORD"
 RECORDINGS_DIR = Path("recordings")
 
@@ -30,8 +24,7 @@ RECORDINGS_DIR = Path("recordings")
 class Recorder:
     """Writes one line per event to a JSON Lines file, from its own thread.
 
-    record only puts the line in a queue: the control loop never waits for
-    the disk, which can take far longer than a tick.
+    record only puts the line in a queue: the control loop never waits for the disk.
     """
 
     def __init__(self, path: Path) -> None:

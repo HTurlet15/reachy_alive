@@ -10,18 +10,13 @@ from reachy_alive.state.settings import Settings
 class Sense(ABC):
     """Reads one sensor and describes each reading by its measurements.
 
-    SenseManager calls perceive every PERIOD_S until the app stops, and hands
-    the measurements to the sense's detectors. While the page has the sense
-    switched off, perceive isn't called. To write a sense, give it a NAME and
-    write _measure: read the sensor, and describe what it gives as
-    measurements. A sense never drives the robot, and knows nothing of its
-    detectors.
+    To write a sense, give it a NAME and write _measure. A sense never drives
+    the robot, and knows nothing of its detectors: SenseManager runs both.
     """
 
     # What the page calls the sense, to switch it off: "vision", for example.
     NAME: str
-    # Parts of the sense the page switches off one by one, such as each antenna
-    # of the touch sense. Without any, the sense is switched off as a whole.
+    # Parts the page switches off one by one, such as each antenna. None: only as a whole.
     PARTS: tuple[str, ...] = ()
 
     # Time between two readings. 0: as fast as the sensor gives data.
@@ -46,10 +41,7 @@ class Sense(ABC):
         return True
 
     def names(self) -> list[str]:
-        """Return what the page can switch off: the sense, or each of its parts.
-
-        A part is named after the sense: "touch.right" for the right antenna.
-        """
+        """Return what the page can switch off: the sense, or its parts, like "touch.right"."""
         if not self.PARTS:
             return [self.NAME]
         return [f"{self.NAME}.{part}" for part in self.PARTS]
@@ -71,11 +63,8 @@ class Sense(ABC):
     def _measure(self, perceived_at: float):
         """Read the sensor, and return what it gives as measurements, or None if nothing new.
 
-        Every sense writes it, and defines its measurements in its own folder:
-        VisionMeasurements for the vision sense, for example. Only describes what
-        the sensor gives: what it means is for the detectors to decide.
+        Only describe what the sensor gives: detectors decide what it means.
 
         Args:
-            perceived_at: Time of the reading, to give the measurements: every fact a
-                detector records from them is dated with it.
+            perceived_at: Time of the reading, to give the measurements.
         """

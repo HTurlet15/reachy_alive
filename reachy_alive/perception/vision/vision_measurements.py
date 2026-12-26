@@ -1,7 +1,4 @@
-"""The vision measurements: what the vision sense saw in one image.
-
-The catalogue for whoever writes a vision detector: everything it can read.
-"""
+"""The vision measurements: what the vision sense saw in one image."""
 
 from dataclasses import dataclass
 
@@ -9,10 +6,8 @@ import numpy as np
 
 from reachy_alive.perception.measurements import Measurements
 
-# The average width of a face, as the SDK's FaceDetector boxes it (ears
-# and hair included). A face's distance is computed from it; checked against a tape
-# measure from 0.5 to 2.5 m. Faces differ by about 20 % in width, so the
-# distance can be off by as much.
+# As the SDK's FaceDetector boxes a face, ears and hair included. Checked against a
+# tape measure from 0.5 to 2.5 m. Faces differ by about 20 %, and so does the distance.
 AVERAGE_FACE_WIDTH_M = 0.195
 
 
@@ -112,7 +107,7 @@ class FaceDetection:
 
 @dataclass(frozen=True)
 class VisionMeasurements(Measurements):
-    """What the camera saw in one image: what every vision detector reads.
+    """What the camera saw in one image.
 
     Attributes:
         camera: How the camera sees the image analysed.

@@ -1,12 +1,4 @@
-"""The hearing sense: how loud the sound is, and how much it sounds like a voice, 20 ms at a time.
-
-The microphones give 16,000 samples per second, each between -1 and 1. The
-SDK hands them over in chunks of any length, as they arrive, and queues the
-chunks not taken yet. The sense pours the samples of the chunks it takes into
-its buffer, and cuts them into frames of 20 ms, 320 samples: one loudness
-level each. Each frame also goes to the voice model, which judges the sound
-32 ms at a time.
-"""
+"""The hearing sense: how loud the sound is, and how much it sounds like a voice."""
 
 import math
 import time
@@ -26,22 +18,19 @@ SILENCE_DBFS = -100.0
 class HearingSense(Sense):
     """Listens to the microphones and describes each frame of sound by its HearingMeasurements.
 
-    Sound arrives in SDK chunks of any length: the sense cuts it into frames,
-    and times them by how long it has listened.
+    The SDK queues sound in chunks of any length. The sense pours them into its
+    buffer, and cuts it into frames of 20 ms.
     """
 
     NAME = "hearing"
-    # Waiting for the next chunk paces the sense; this floor stops it spinning when the
-    # microphones give nothing at once, and still drains a backlog at 200 frames a second.
+    # Waiting for the next chunk paces the sense: this only stops it spinning without sound.
     PERIOD_S = 0.005
     FRAME_S = 0.02
-    # An SDK chunk that waited in the queue comes back at once; for a
-    # fresh one, the SDK waits up to 20 ms.
+    # A chunk that took less than this was waiting in the queue: it is old sound.
     QUEUED_CHUNK_S = 0.005
     # Dropping old sound never takes longer: the sense would sit deaf.
     MAX_DROP_S = 1.0
-    # Read every few milliseconds while switched on: a longer gap between two
-    # readings means the page had switched hearing off.
+    # A longer gap between two readings means the page had switched hearing off.
     SWITCHED_OFF_GAP_S = 0.5
 
     def __init__(
@@ -76,9 +65,8 @@ class HearingSense(Sense):
     ) -> HearingMeasurements | None:
         """Describe the next frame of sound, or return None if no full frame came yet.
 
-        The first reading starts the recording. After a long gap, hearing was
-        switched off: the sound left over from before is dropped. Read now, it
-        would be dated now, and a door slammed minutes ago would be a sudden noise.
+        The first reading starts the recording. Sound left over from before
+        hearing was switched off is dropped: read now, it would be dated now.
         """
         if self._last_read_at is None:
             self._reachy_mini.media.start_recording()
@@ -101,21 +89,15 @@ class HearingSense(Sense):
         )
 
     def _drop_old_sound(self) -> None:
-        """Drop the samples in the buffer, and the SDK chunks queued meanwhile.
-
-        Recording never stops: sound keeps queuing in the SDK, up to 500 chunks.
-        Queued chunks come back at once; the first one that makes us wait is
-        fresh, and the queue is empty. The voice model forgets what it heard:
-        the sound that comes next doesn't follow it.
-        """
-        self._sample_buffer = np.zeros(0)  # ours: taken from the SDK, not cut yet
+        """Drop the samples in the buffer, and the chunks the SDK queued meanwhile."""
+        self._sample_buffer = np.zeros(0)
         self._voice_model.forget()
         give_up_at = time.monotonic() + self.MAX_DROP_S
         while time.monotonic() < give_up_at:
             asked_at = time.monotonic()
             sdk_chunk = self._reachy_mini.media.get_audio_sample()
             if sdk_chunk is None or time.monotonic() - asked_at > self.QUEUED_CHUNK_S:
-                return  # no sound, or fresh sound: nothing old is left
+                return  # no sound, or one we waited for: the queue is empty
 
     def _has_full_frame(self) -> bool:
         """Return whether the buffer holds a full frame."""
@@ -140,15 +122,11 @@ class HearingSense(Sense):
     def loudness_dbfs(samples: np.ndarray) -> float:
         """Return how loud a frame of sound is, in dBFS.
 
-        0 dBFS is the loudest sound the microphones can report. Every -6 dB
-        halves the sound.
-
         Args:
             samples: Sound samples between -1 and 1, any shape.
         """
         if samples.size == 0:
             return SILENCE_DBFS
-        # The samples swing around 0: their root mean square says how far.
         mean_square = float(np.mean(np.square(samples)))
         root_mean_square = math.sqrt(mean_square)
         if root_mean_square == 0.0:

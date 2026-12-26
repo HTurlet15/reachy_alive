@@ -13,7 +13,7 @@ class AntennaSnapshot:
     Attributes:
         is_pushed: Whether the antenna is pushed.
         last_push_started_at: When the last push started (time.monotonic()),
-            or None if none yet. It stays once the push ends.
+            even if it is over; None if none yet.
     """
 
     is_pushed: bool = False
@@ -22,12 +22,7 @@ class AntennaSnapshot:
 
 @dataclass(frozen=True)
 class TouchSnapshot:
-    """What the robot feels through its antennas, at one moment, one record per antenna.
-
-    Attributes:
-        right: The robot's right antenna.
-        left: The robot's left antenna.
-    """
+    """What the robot feels through its antennas, at one moment: the robot's own right and left."""
 
     right: AntennaSnapshot = AntennaSnapshot()
     left: AntennaSnapshot = AntennaSnapshot()
@@ -47,11 +42,7 @@ class TouchSnapshot:
 
 
 class TouchFacts:
-    """What the robot feels through its antennas, as facts. Read it as `state.touch`.
-
-    Each write builds a new TouchSnapshot under the lock; snapshot() hands
-    out the current one, which never changes afterwards.
-    """
+    """What the robot feels through its antennas, as facts. Read it as `state.touch`."""
 
     def __init__(self) -> None:
         """Start with neither antenna pushed."""
@@ -77,11 +68,7 @@ class TouchFacts:
             self._snapshot = replace(self._snapshot, **{side: antenna})
 
     def record_antenna_push_ended(self, side: str) -> None:
-        """Record that an antenna is no longer pushed.
-
-        Args:
-            side: "right" or "left", the robot's own sides.
-        """
+        """Record that the "right" or "left" antenna is no longer pushed."""
         with self._lock:
             antenna = replace(self._snapshot.antenna(side), is_pushed=False)
             self._snapshot = replace(self._snapshot, **{side: antenna})

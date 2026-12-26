@@ -13,15 +13,11 @@ logger = logging.getLogger(__name__)
 class SoundPlayer:
     """Starts each sound it is handed, in its own thread, one after the other.
 
-    The robot's play_sound() returns only once the sound has started: 20 to
-    45 ms on the robot, 55 to 85 ms from a laptop, which waits for the
-    daemon's answer over the network (issue #82). Called from the control
-    loop, it froze the robot that long. Here, play() only drops the sound in
-    a queue, and this thread makes the call.
+    The robot's play_sound() returns only once the sound has started, up to
+    85 ms later (#82): the control loop would freeze that long.
 
-    One thread for every sound keeps them in order, and never calls
-    play_sound() twice at once: on the robot, each call replaces the audio
-    pipeline the previous one built.
+    One thread for every sound, so play_sound() is never called twice at once:
+    on the robot, each call replaces the previous one's audio pipeline.
     """
 
     def __init__(self, reachy_mini: ReachyMini, uploaded_names: dict[Path, str]) -> None:
@@ -47,21 +43,12 @@ class SoundPlayer:
         self._sounds_to_start.put(sound)
 
     def stop(self) -> None:
-        """Let the thread finish the sound it is starting, then end it.
-
-        Waits one second at most: from a laptop, a call can hang on the
-        network much longer. The thread is a daemon, so it never keeps the
-        app alive.
-        """
+        """Let the thread finish the sound it is starting, and wait for it one second at most."""
         self._sounds_to_start.put(None)
         self._thread.join(timeout=1.0)
 
     def _run(self) -> None:
-        """Start each sound in the queue, until told to stop.
-
-        A sound that fails is logged and skipped: the robot goes on without
-        it, rather than stopping over one missing sound.
-        """
+        """Start each sound in the queue, until told to stop; skip one that fails."""
         while (sound := self._sounds_to_start.get()) is not None:
             try:
                 self._reachy_mini.media.play_sound(self._uploaded_names[sound])

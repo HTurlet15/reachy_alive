@@ -22,8 +22,7 @@ class FaceTracker:
     only the one within SAME_FACE_DEG of the prediction: another face is not it.
     """
 
-    # How far from where the face in view is tracked a face can be and still
-    # be it. Tested on the robot: a phone held nearer no longer steals the attention.
+    # Tested on the robot: a phone held nearer no longer steals the attention.
     SAME_FACE_DEG = 20.0
 
     def __init__(self) -> None:
@@ -59,11 +58,7 @@ class FaceTracker:
         return self._filter.update(nose_world_m, predicted_world_m, perceived_at)
 
     def _associate(self, noses_world_m, predicted_world_m, is_confirmed: bool):
-        """Return the nose seen that is the face tracked, or None.
-
-        Until the face is confirmed, the nearest; then the one nearest where it
-        should be now, within SAME_FACE_DEG.
-        """
+        """Return the nose seen that is the face tracked, or None."""
         if is_confirmed and predicted_world_m is not None:
             noses_world_m = sorted(
                 (

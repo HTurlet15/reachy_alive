@@ -16,12 +16,7 @@ class InertialSnapshot:
 
 
 class InertialFacts:
-    """What the robot feels through its inertial unit, as facts.
-
-    Read it as `state.inertial`. Each write builds a new InertialSnapshot
-    under the lock; snapshot() hands out the current one, which never
-    changes afterwards.
-    """
+    """What the robot feels through its inertial unit, as facts. Read it as `state.inertial`."""
 
     def __init__(self) -> None:
         """Start with no bump felt."""

@@ -20,20 +20,14 @@ class SettingsSnapshot:
     disabled_senses: frozenset[str] = frozenset()
 
     def is_sense_enabled(self, name: str) -> bool:
-        """Return whether a sense should run: every sense does until the page switches it off.
-
-        Args:
-            name: A name from Sense.names().
-        """
+        """Return whether a sense should run, by its name from Sense.names()."""
         return name not in self.disabled_senses
 
 
 class Settings:
     """The settings the app's page changes while the app runs.
 
-    Written by the page's routes only; anyone may read them. Each write
-    builds a new SettingsSnapshot under the lock; snapshot() hands out the
-    current one, which never changes afterwards.
+    Written by the page's routes only; anyone may read them.
     """
 
     def __init__(self) -> None:
@@ -65,8 +59,7 @@ class Settings:
         """Switch a sense on or off.
 
         Args:
-            name: A name from Sense.names(): a sense, such as "vision", or
-                one of its parts, such as "touch.right".
+            name: A name from Sense.names().
             enabled: False to switch it off, True to switch it back on.
         """
         with self._lock:
