@@ -14,9 +14,7 @@ logger = logging.getLogger(__name__)
 class BumpDetector(Detector):
     """Spots bumps: readings whose acceleration strays from gravity.
 
-    The acceleration's norm doesn't depend on how the head is tilted. A bump
-    makes the head ring for a few readings, so the readings right after it
-    are ignored.
+    It judges the acceleration's norm, which doesn't depend on the head's tilt.
     """
 
     GRAVITY_M_S2 = 9.81
@@ -31,7 +29,7 @@ class BumpDetector(Detector):
         self.forget()
 
     def forget(self) -> None:
-        """Forget the bump being waited out. The last bump stays: it still happened."""
+        """Forget the bump being waited out; keep the last bump recorded."""
         self._refractory_ends_at = -math.inf
 
     def _detect(self, measurements: InertialMeasurements, robot: RobotSnapshot) -> None:

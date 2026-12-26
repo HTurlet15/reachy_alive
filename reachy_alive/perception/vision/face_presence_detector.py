@@ -23,23 +23,18 @@ class FacePresenceDetector(Detector):
 
     A face appears once seen without a break for APPEAR_AFTER_S, and leaves once
     unseen for DISAPPEAR_AFTER_S. The facts keep when it was really first and
-    last seen: the delays only make the detector sure. A face counts as seen
-    from START_SCORE; once in view, from END_SCORE. Its FaceTracker follows
-    the face from image to image. In tracking words: it confirms a track,
-    then deletes it.
+    last seen. Its FaceTracker follows the face from image to image.
     """
 
     # Long enough to ignore a face imagined in a single image.
     APPEAR_AFTER_S = 0.4
     # Long enough to bridge the images where a far face is missed.
     DISAPPEAR_AFTER_S = 1.0
-    # How sure the SDK's FaceDetector must be to count a face as seen. A face in
-    # view is kept down to END_SCORE: half hidden or at the image's edge, its
-    # score drops. Tuned on the robot.
+    # How sure the SDK's FaceDetector must be. A face in view is kept down to
+    # END_SCORE: at the image's edge, its score drops. Tuned on the robot.
     START_SCORE = 0.6
     END_SCORE = 0.35
-    # Farther faces are ignored. Measured on the robot: beyond 2 m, the distance
-    # read from the face's width is no longer reliable.
+    # Farther, the distance read from the face's width is not reliable: measured on the robot.
     MAX_FACE_DISTANCE_M = 2.0
 
     def __init__(self, facts: VisionFacts, robot: RobotState) -> None:
@@ -49,7 +44,7 @@ class FacePresenceDetector(Detector):
         self.forget()
 
     def forget(self) -> None:
-        """Forget the face in view, without recording that it left: the robot stopped looking."""
+        """Forget the face in view, without recording it as lost: the robot stopped looking."""
         self._in_view = False
         self._first_seen_at: float | None = None
         self._unseen_started_at: float | None = None
@@ -97,12 +92,7 @@ class FacePresenceDetector(Detector):
         return tuple(float(coordinate_m) for coordinate_m in nose_world_m)
 
     def _on_disturbed(self, measurements: VisionMeasurements, robot: RobotSnapshot) -> None:
-        """Count absence, and a face not yet in view, again from scratch once the move is over.
-
-        The robot's own move blurs or turns the camera: no evidence either way.
-        A face seen too briefly to count yet must then be seen anew, without a
-        break, and the tracker starts over.
-        """
+        """Start the counts and the tracker over: a move blurs the image, no evidence either way."""
         self._unseen_started_at = None
         self._tracker.forget()
         if not self._in_view:
@@ -122,11 +112,7 @@ class FacePresenceDetector(Detector):
             logger.info("Face appeared, %.1f m away", track.distance_m)
 
     def _on_no_face(self, perceived_at: float) -> None:
-        """Note that no face is seen at perceived_at.
-
-        A face seen too briefly to count yet is forgotten: it must be seen anew,
-        without a break. A face in view leaves once unseen long enough.
-        """
+        """Note that no face is seen: a face in view leaves once unseen long enough."""
         if not self._in_view:
             self._first_seen_at = None  # a break: the face must be seen anew
             self._tracker.forget()

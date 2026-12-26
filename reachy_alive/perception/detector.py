@@ -1,9 +1,4 @@
-"""Detector: the contract every detector follows, and the tools detectors share.
-
-SenseManager can feed any Detector. SchmittTrigger is an on/off state that
-doesn't flicker. Background is the level a signal has held lately, for
-detectors that spot what stands out from it.
-"""
+"""Detector: the contract every detector follows, and the tools detectors share."""
 
 import math
 from abc import ABC, abstractmethod
@@ -14,14 +9,12 @@ from reachy_alive.state.robot_state import RobotSnapshot, RobotState
 class Detector(ABC):
     """Reads the measurements of one sense, and records what they mean as facts.
 
-    SenseManager builds it with its sense's facts and the robot's state, and
-    hands it the measurements of every reading. To write a detector, subclass
-    it in a `*_detector.py` file of its sense's folder, where SenseManager
-    finds it, and write _detect: this class hands it the measurements of the
-    readings the robot didn't disturb. The others go to _on_disturbed, which ignores them
-    unless overridden. Write forget too, and call it from __init__: a new
-    detector is one that just forgot. SenseManager calls it while the page
-    has the sense switched off.
+    A reading is disturbed when the robot is moving itself: the sensor then
+    feels the robot, not the world.
+
+    To write a detector, subclass it in a `*_detector.py` file of its sense's
+    folder, where SenseManager finds it. Write _detect and forget, and call
+    forget from __init__. perception/README.md walks through it.
     """
 
     def __init__(self, facts, robot: RobotState) -> None:
@@ -29,18 +22,13 @@ class Detector(ABC):
 
         Args:
             facts: Its sense's facts, such as `state.vision`.
-            robot: What the robot itself is doing: a reading taken while it
-                moves itself is disturbed.
+            robot: What the robot itself is doing.
         """
         self._facts = facts
         self._robot = robot
 
     def update(self, measurements) -> None:
-        """Read the measurements of one reading of the sense.
-
-        Reads the robot's state once, as a snapshot, and hands it on: the
-        whole reading is judged against one moment.
-        """
+        """Hand one reading to _detect, or to _on_disturbed if the robot was moving itself."""
         robot = self._robot.snapshot()
         if robot.is_moving_itself_at(measurements.perceived_at):
             self._on_disturbed(measurements, robot)
@@ -49,7 +37,7 @@ class Detector(ABC):
 
     @abstractmethod
     def _detect(self, measurements, robot: RobotSnapshot) -> None:
-        """Read the measurements of an undisturbed reading, and record the facts they show.
+        """Read one reading the robot didn't disturb, and record the facts it shows.
 
         Args:
             measurements: The reading.
@@ -58,33 +46,27 @@ class Detector(ABC):
 
     @abstractmethod
     def forget(self) -> None:
-        """Forget what is going on, as if just built: call it from __init__ too.
+        """Forget what is going on: called while the page has the sense switched off.
 
-        SenseManager calls it while the page has the sense switched off.
-
-        Clear the facts of anything going on, such as an antenna pushed: the
-        sense can no longer tell whether it still is. Keep past events, such
-        as the last bump: they stay true.
+        Clear the facts still going on, such as an antenna pushed. Keep past
+        events, such as the last bump: they stay true.
         """
 
     def _on_disturbed(self, measurements, robot: RobotSnapshot) -> None:
-        """Read the measurements of a reading the robot disturbed. Ignores them by default.
+        """Read one reading the robot disturbed. Ignores it by default.
 
-        Override it when the detector must keep tracking its sensor even
-        then, without recording facts: a background level, for example.
+        Override it to keep tracking the sensor without recording facts.
         """
 
 
 class SchmittTrigger:
     """Turns on when a value reaches one threshold, and off only under a lower one.
 
-    A single threshold would flicker while the value wavers around it: two
-    thresholds keep the state steady, like the comparator of the same name in
-    electronics.
+    With a single threshold, it would flicker while the value wavers around it.
 
     Attributes:
-        turned_on_at: When it last turned on, or None before the first time.
-            It stays once it turns off: is_on() says whether it is on.
+        turned_on_at: When it last turned on, even if it is off now; None
+            before the first time.
     """
 
     def __init__(self, on_threshold: float, off_threshold: float) -> None:
@@ -109,7 +91,7 @@ class SchmittTrigger:
         return self._on
 
     def would_turn_on(self, value: float) -> bool:
-        """Return whether this value would turn it on: it is off, and the value is high enough."""
+        """Return whether it is off, and this value would turn it on."""
         return not self.is_on() and value >= self._on_threshold
 
     def update(self, at: float, value: float) -> None:
@@ -129,9 +111,7 @@ class SchmittTrigger:
 class Background:
     """The level a signal has held lately: what a sudden change stands out from.
 
-    It tracks the signal like a capacitor charging through a resistor: after
-    one time constant, it has covered 63% of the way to a new level. The
-    first value tracked is taken as the background.
+    After one time constant, it has covered 63% of the way to a new level.
     """
 
     def __init__(self, time_constant_s: float) -> None:
@@ -151,7 +131,7 @@ class Background:
         return value - self._level
 
     def update(self, at: float, value: float) -> None:
-        """Move a step toward a value, as far as the time since the last step allows.
+        """Move toward a value, further the longer since the last update.
 
         Args:
             at: When the value was taken, in seconds, on the caller's clock.

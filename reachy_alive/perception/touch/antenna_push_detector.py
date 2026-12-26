@@ -15,16 +15,12 @@ logger = logging.getLogger(__name__)
 class AntennaPushDetector(Detector):
     """Spots when someone pushes an antenna away from where it was sent.
 
-    Where each antenna was sent comes from the robot's state: the last pose
-    RobotController sent, with when it was sent. For each antenna, an
-    ExpectedRange measures how far it stands outside where the motor's lag
-    allows it to be, and a SchmittTrigger turns that
-    gap into a push. While the robot moves itself, every push is forgotten,
-    and so is the push of an antenna switched off from the page.
+    For each antenna, an ExpectedRange measures how far it stands outside where
+    the motor's lag allows it to be, and a SchmittTrigger turns that gap into
+    a push.
     """
 
-    # A push starts once the gap reaches the higher threshold, and ends under
-    # the lower one, so it doesn't flicker.
+    # Two thresholds, so a push doesn't flicker.
     START_GAP_DEG = 5.0
     END_GAP_DEG = 3.0
     # How late the motor may run behind the position commanded.
@@ -39,12 +35,12 @@ class AntennaPushDetector(Detector):
         self.forget()
 
     def forget(self) -> None:
-        """Forget every push: the sense can no longer tell whether an antenna is pushed."""
+        """Forget every push, and record that none goes on."""
         for side in ANTENNA_SIDES:
             self._forget(side)
 
     def _forget(self, side: str) -> None:
-        """Forget one antenna: no commanded position remembered, and no push, recorded as such."""
+        """Forget one antenna's commanded positions and push, and record that no push goes on."""
         self._expected_ranges[side] = ExpectedRange(
             min_delay_s=self.MIN_DELAY_S, max_delay_s=self.MAX_DELAY_S
         )
@@ -87,12 +83,10 @@ class AntennaPushDetector(Detector):
 class ExpectedRange:
     """Where an antenna may be, given the positions it was commanded: the motor runs late.
 
-    The motor reaches each commanded position late, by a delay that varies (stiff motor,
-    jittery network). So the antenna is expected anywhere between the positions commanded
-    sent min_delay_s and max_delay_s earlier. What counts is the gap outside
-    that range: inside it, the motor's lag explains everything. A push in the
-    direction the antenna already moves can hide in the range, up to about 5°
-    while breathing.
+    The delay varies (stiff motor, jittery network), so the antenna is expected
+    anywhere between the positions commanded min_delay_s and max_delay_s ago.
+    A push in the direction the antenna already moves can hide in that range,
+    up to about 5° while breathing.
     """
 
     def __init__(self, min_delay_s: float, max_delay_s: float) -> None:
@@ -104,15 +98,11 @@ class ExpectedRange:
         """
         self._min_delay_s = min_delay_s
         self._max_delay_s = max_delay_s
-        # The positions commanded in the last moments, oldest first, as (sent_at,
-        # position_rad): when each was sent, and where it sent the antenna.
+        # The last positions commanded, oldest first, as (sent_at, position_rad).
         self._commanded_positions: deque[tuple[float, float]] = deque()
 
     def remember_commanded(self, sent_at: float, commanded_rad: float) -> None:
-        """Remember where the antenna was sent at sent_at, and forget positions too old to matter.
-
-        A position already remembered, read again before the next one was sent,
-        is remembered once.
+        """Remember where the antenna was sent, once, and forget positions too old to matter.
 
         Args:
             sent_at: When it was sent, in seconds, on a monotonic clock.
@@ -129,8 +119,7 @@ class ExpectedRange:
     def gap_outside_deg(self, measured_at: float, measured_rad: float) -> float:
         """Return how far outside the expected range the antenna is at measured_at, in degrees.
 
-        It is 0 inside the range, and 0 until a position was commanded long enough ago
-        to judge.
+        0 inside the range, and until a position was sent long enough ago to judge.
 
         Args:
             measured_at: When the antenna was measured, in seconds, on a monotonic clock.

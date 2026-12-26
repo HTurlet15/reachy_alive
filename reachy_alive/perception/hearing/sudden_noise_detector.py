@@ -20,18 +20,13 @@ class SuddenNoiseDetector(Detector):
     - Expected: another one started moments ago, and it isn't much louder. Of
       three claps in a row, only the first is a sudden noise.
 
-    The robot hears its own moves: it keeps tracking the sound then, but
-    records no noise, and doesn't get used to its own sounds.
+    It records nothing while the robot plays a move: it would hear itself.
     """
 
-    # Short enough for the background to track a room that gets louder,
-    # long enough for a clap to stand out from it.
+    # Short enough to track a room that gets louder, long enough for a clap to stand out.
     BACKGROUND_TIME_CONSTANT_S = 2.0
 
-    # A loud sound starts above the higher threshold and ends under the lower
-    # one, through a SchmittTrigger: a lasting sound, like a vacuum cleaner,
-    # counts once. The start of a sentence jumps about 26 dB: measured on the
-    # robot.
+    # Above the background. Two thresholds, so a lasting sound (a vacuum cleaner) counts once.
     START_HEIGHT_DB = 30.0
     END_HEIGHT_DB = 10.0
 
@@ -40,8 +35,7 @@ class SuddenNoiseDetector(Detector):
     # A sound can rise first, and get loud enough a frame or two later.
     ABRUPT_WITHIN_FRAMES = 3
 
-    # A loud sound stays expected this long after the last one, unless it is
-    # much louder.
+    # A loud sound is expected this long after the last one, unless it is much louder.
     HABITUATION_S = 10.0
     MUCH_LOUDER_DB = 10.0
 
@@ -51,12 +45,7 @@ class SuddenNoiseDetector(Detector):
         self.forget()
 
     def forget(self) -> None:
-        """Forget the room: its background, its last levels, the loud sound going on, the habit.
-
-        The room may have changed while the sense was off. The last sudden
-        noise stays: it still happened.
-        """
-        # Every mechanism below runs on the sound's own clock: measurements.time_listened_s.
+        """Forget the room, which may have changed; keep the last sudden noise recorded."""
         self._background = Background(time_constant_s=self.BACKGROUND_TIME_CONSTANT_S)
         self._loud_sound_trigger = SchmittTrigger(
             on_threshold=self.START_HEIGHT_DB, off_threshold=self.END_HEIGHT_DB
@@ -68,15 +57,13 @@ class SuddenNoiseDetector(Detector):
 
     def _detect(self, measurements: HearingMeasurements, robot: RobotSnapshot) -> None:
         """Track the sound through one frame, and record a sudden noise if one starts on it."""
-        # Judged before the sound is tracked and remembered, since both move what it
-        # is judged against: the background (a sound would shrink its own jump), the
-        # loud sound going on, and the habituation.
+        # Judged before tracking this frame: it would raise the background it is compared to.
         height_db = self._background.height_of(measurements.level_dbfs)
         loud_sound_starts = self._loud_sound_trigger.would_turn_on(height_db)
         is_expected = self._habituation.is_expected(measurements.time_listened_s, height_db)
         self._track_sound(measurements, height_db)
 
-        # Judged after: this frame's own rise counts.
+        # Judged after tracking this frame: its own rise counts.
         is_abrupt = self._abruptness.biggest_rise_db() >= self.ABRUPT_RISE_DB
         if not (loud_sound_starts and is_abrupt):
             return
@@ -87,12 +74,7 @@ class SuddenNoiseDetector(Detector):
             logger.info("Sudden noise")
 
     def _on_disturbed(self, measurements: HearingMeasurements, robot: RobotSnapshot) -> None:
-        """Track the sound through one frame, without judging it: it is the robot's.
-
-        The background and the loud sound going on stay up to date for when
-        the move is over. The habituation doesn't remember the robot's own
-        sounds: they say nothing about what to expect from the room.
-        """
+        """Track the sound through one frame, without judging it: it is the robot's."""
         height_db = self._background.height_of(measurements.level_dbfs)
         self._track_sound(measurements, height_db)
 
@@ -123,12 +105,7 @@ class Abruptness:
 
 
 class Habituation:
-    """Gets used to loud sounds: one is expected for a while after another, unless much louder.
-
-    Every abrupt loud sound is remembered, even an expected one: a sound that keeps
-    repeating stays expected, and only the first of three claps in a row is a
-    surprise.
-    """
+    """Gets used to loud sounds: one is expected for a while after another, unless much louder."""
 
     def __init__(self, lasts_s: float, much_louder_db: float) -> None:
         """Set how long the habit lasts, and what breaks it.
@@ -144,7 +121,7 @@ class Habituation:
         self._last_loud_sound_height_db = -math.inf
 
     def is_expected(self, started_at: float, height_db: float) -> bool:
-        """Return whether a loud sound is expected: like one heard moments ago.
+        """Return whether a loud sound is expected.
 
         Args:
             started_at: When the sound starts, in seconds, on the sound's own clock.
@@ -155,6 +132,6 @@ class Habituation:
         return heard_one_moments_ago and not much_louder
 
     def remember(self, started_at: float, height_db: float) -> None:
-        """Keep a loud sound in mind, expected or not."""
+        """Remember a loud sound, expected or not: one that keeps repeating stays expected."""
         self._last_loud_sound_at = started_at
         self._last_loud_sound_height_db = height_db

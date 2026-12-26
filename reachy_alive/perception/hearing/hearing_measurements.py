@@ -11,16 +11,13 @@ class HearingMeasurements(Measurements):
 
     Attributes:
         time_listened_s: How long the sense has listened, by the end of the
-            frame, in seconds: the sound's own clock. It starts at 0 and
-            only goes up, 20 ms per frame, even when chunks of sound arrive
-            late or bunched up. Detectors that track the sound over time
-            use this clock.
+            frame: the sound's own clock, 20 ms per frame even when the sound
+            arrives late or bunched up. Track the sound with it.
         level_dbfs: How loud the frame is. 0 dBFS is the loudest sound the
             microphones can report.
         voice_probability: How much the sound sounds like a voice, from 0
-            (no voice) to 1, by Silero VAD. It judges 32 ms at a time: this
-            is its latest answer, on sound that ends in this frame or up to
-            32 ms before.
+            (no voice) to 1, by Silero VAD: its latest answer, on 32 ms of
+            sound.
     """
 
     time_listened_s: float

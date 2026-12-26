@@ -10,12 +10,11 @@ ANTENNA_SIDES = ("right", "left")
 
 @dataclass(frozen=True)
 class TouchMeasurements(Measurements):
-    """Where the antennas are: what every touch detector reads.
+    """Where the antennas are.
 
     Attributes:
         measured_rad: Where each antenna is, in ANTENNA_SIDES order, in
-            radians; None for an antenna switched off from the page, which
-            isn't read.
+            radians; None for an antenna switched off from the page.
     """
 
     measured_rad: tuple[float | None, float | None]

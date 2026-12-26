@@ -27,21 +27,18 @@ class VisionSense(Sense):
     NAME = "vision"
     # Looking for a face: the whole image, 5 times a second.
     PERIOD_S = 0.2
-    # Tracking a face in view: a crop around it, asked 15 times a second. The
-    # face-tracking spike's values: about 9 images a second on the robot, for
-    # the same CPU (21 ms a crop against 40 ms the whole image).
+    # Tracking a face in view: a crop around it. The robot reaches about 9 images a
+    # second, for the same CPU (21 ms a crop against 40 ms the whole image).
     TRACKING_PERIOD_S = 0.067
     CROP_FACE_WIDTHS = 2.5
     MIN_CROP_SIDE_PX = 48
     # The crop is shrunk to about this width before the SDK's FaceDetector.
     CROP_PX = 112
-    # Wide enough to find a face up to about 2.5 m; each doubling costs about
-    # twice the time to find faces.
+    # Wide enough to find a face up to about 2.5 m.
     ANALYSED_WIDTH_PX = 320
     # Below this, what the SDK's FaceDetector reports is noise, not a face it saw.
     MIN_FACE_SCORE = 0.3
-    # How long before it arrives the camera took an image. Tuned on the robot
-    # in the face-tracking spike: 0.05, 0.1 and 0.15 s tried.
+    # How long before it arrives the camera took an image. Tuned on the robot.
     IMAGE_AGE_S = 0.05
 
     def __init__(
@@ -60,9 +57,8 @@ class VisionSense(Sense):
             robot: Read only: where the head was, to place the crop.
             vision: Read only: where the face in view is tracked, to crop around it.
             face_detector: Finds the faces in one image: the SDK's FaceDetector
-                (YuNet) by default; a stand-in in tests.
-                Not one of our detectors: it has no memory, no threshold of
-                ours, and records no fact.
+                (YuNet) by default; a stand-in in tests. Not one of our
+                detectors.
         """
         super().__init__(reachy_mini, settings)
         self._robot = robot
@@ -124,8 +120,7 @@ class VisionSense(Sense):
         """Predict where the face in view is, in the camera frame of the image taken at taken_at.
 
         Where it was last seen: between two images, a face moves less than a
-        crop. Placed with the head pose of the image. None if no face is in
-        view, or it is behind the camera.
+        crop. None if no face is in view, or it is behind the camera.
         """
         vision = self._vision.snapshot()
         measured_pose = self._robot.snapshot().measured_pose_at(taken_at)
@@ -158,9 +153,8 @@ class VisionSense(Sense):
     def _detect(self, image, small_image, step: int, roi: ImageBox, camera: CameraInfo):
         """Return the faces found in the region, in the analysed image, and the region searched.
 
-        A crop, CROP_FACE_WIDTHS wide, is cut from the camera's whole image,
-        sharper than the analysed one, and shrunk to about CROP_PX. A crop with
-        no face, and the whole image is searched.
+        A crop is cut from the camera's whole image, sharper than the analysed
+        one. If it has no face, the whole image is searched.
         """
         whole = ImageBox.whole(camera)
         if roi != whole:
