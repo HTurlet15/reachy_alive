@@ -4,6 +4,7 @@ import logging
 import time
 
 from reachy_mini import ReachyMini
+from reachy_mini_safeshell import SafeShell
 from websockets.exceptions import ConnectionClosed
 
 from reachy_alive.control.commands import CommandedPose, MeasuredPose, RobotCommand
@@ -70,6 +71,7 @@ class RobotController:
         finally:
             self._set_move_playing(robot, False)
 
+        safe_shell = SafeShell(reachy_mini)
         self.sound_player.start()
         try:
             tick_due_at = time.monotonic()
@@ -89,7 +91,7 @@ class RobotController:
 
                 # Step 3 - Write: the command to the robot, and what was sent.
                 command = self.motion_generator.tick(now, proposal)
-                self._execute(command, reachy_mini, robot, snapshot)
+                self._execute(command, safe_shell, robot, snapshot)
                 tick_due_at = self._wait_for_next_tick(tick_due_at + self.TICK_S)
         finally:
             # Before going to sleep, which plays its own sound.
@@ -109,7 +111,7 @@ class RobotController:
     def _execute(
         self,
         command: RobotCommand,
-        reachy_mini: ReachyMini,
+        safe_shell: SafeShell,
         robot: RobotState,
         snapshot: StateSnapshot,
     ) -> None:
@@ -117,22 +119,25 @@ class RobotController:
 
         Args:
             command: This tick's command.
-            reachy_mini: Connected robot instance.
+            safe_shell: Sends the pose to the robot, corrected near the body shell.
             robot: Where to record what was sent.
             snapshot: The state at this tick.
         """
         for sound in command.sounds:
             self.sound_player.play(sound)
-        reachy_mini.set_target(
-            head=command.T_world_head,
-            antennas=command.antennas_rad,
-            body_yaw=command.body_yaw_world_rad,
+        sent = safe_shell.set_target(
+            command.T_world_head, command.antennas_rad, command.body_yaw_world_rad
+        )
+        # The pose sent, which can differ from the command. None: no head was sent this tick.
+        T_world_head, body_yaw_world_rad = sent or (
+            command.T_world_head,
+            command.body_yaw_world_rad,
         )
         commanded_pose = CommandedPose(
             at=time.monotonic(),
-            T_world_head=command.T_world_head,
+            T_world_head=T_world_head,
             antennas_rad=command.antennas_rad,
-            body_yaw_world_rad=command.body_yaw_world_rad,
+            body_yaw_world_rad=body_yaw_world_rad,
         )
         robot.record_commanded_pose(commanded_pose)
         self.recorder.record("commanded_pose", commanded_pose)

@@ -53,7 +53,7 @@ def test_robot_command_sends_the_pose_to_the_robot(fake_reachy_mini):
 
     fake_reachy_mini.set_target.assert_called_once()
     sent = fake_reachy_mini.set_target.call_args.kwargs
-    assert sent["head"] is head
+    np.testing.assert_allclose(sent["head"], head, atol=1e-6)  # SafeShell sends its own array
     assert sent["antennas"] is antennas
 
 
@@ -262,7 +262,7 @@ def test_the_sound_player_runs_as_long_as_the_loop_and_stops_before_sleep(fake_r
 def test_breathing_leaves_the_body_where_it_is(fake_reachy_mini):
     run_one_tick(RobotCommand(T_world_head=np.eye(4), antennas_rad=np.zeros(2)), fake_reachy_mini)
 
-    assert fake_reachy_mini.set_target.call_args.kwargs["body_yaw"] is None
+    assert fake_reachy_mini.set_target.call_args.kwargs["body_yaw"] == 0.0  # as measured
 
 
 def test_robot_command_records_the_body_yaw_it_sends(fake_reachy_mini):
