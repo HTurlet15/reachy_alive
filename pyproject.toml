@@ -23,6 +23,8 @@ dependencies = [
     # score (Face.score); robots update from Reachy Mini Control.
     # uv.lock pins the exact version used for development.
     "reachy-mini>=1.16.0,<2",
+    # Keeps the head and its rods off the body shell. A pre-release for now.
+    "reachy-mini-safeshell>=0.1.0a5,<0.2",
     "soundfile",
     # Imported for its ConnectionClosed, which the SDK raises at us.
     "websockets",

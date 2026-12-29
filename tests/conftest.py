@@ -25,7 +25,12 @@ def fake_reachy_mini():
     any real hardware, so move tests can assert on what was
     sent, with no physical robot required.
     """
-    return MagicMock()
+    robot = MagicMock()
+    # SafeShell starts from the measured pose, and set_target returns the pose sent.
+    robot.get_current_head_pose.return_value = np.eye(4)
+    robot.get_current_joint_positions.return_value = [0.0] * 7, [0.0, 0.0]
+    robot.set_target.return_value = None
+    return robot
 
 
 class FakeRecording:
